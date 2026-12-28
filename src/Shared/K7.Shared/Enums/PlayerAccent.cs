@@ -6,7 +6,7 @@ namespace K7.Shared.Enums;
 /// </summary>
 public enum PlayerAccent
 {
-    /// <summary>The usual color of the player: the color of the cover for music, red for video.</summary>
+    /// <summary>The color of what plays: its cover for music, its backdrop for a video.</summary>
     Auto,
 
     /// <summary>The accent color of the theme.</summary>

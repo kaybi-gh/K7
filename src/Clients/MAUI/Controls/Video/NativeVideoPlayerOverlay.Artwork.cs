@@ -1,5 +1,8 @@
+using K7.Clients.Shared.UI.Helpers;
 using K7.Server.Domain.Enums;
 using K7.Shared.Dtos.Entities.Medias;
+using K7.Shared.Enums;
+using K7.Shared.Interfaces;
 using SkiaSharp;
 
 namespace K7.Clients.MAUI.Controls.Video;
@@ -39,6 +42,9 @@ public sealed partial class NativeVideoPlayerOverlay
     private Size _posterSize;
     private Guid? _logoMediaId;
     private Size _logoSize;
+    private Guid? _colorMediaId;
+    private bool _colorLoaded;
+    private string? _mediaColor;
 
     /// <summary>Loads what the skin asks for and drops the rest. Main thread only.</summary>
     private void RefreshSkinArtwork()
@@ -64,7 +70,78 @@ public sealed partial class NativeVideoPlayerOverlay
                 _ = LoadLogoAsync(mediaId);
         }
 
+        RefreshProgressColor();
         LayoutSkinArtwork();
+    }
+
+    // Color of the progress and of the volume, the same as in the web player.
+    private void RefreshProgressColor()
+    {
+        var mediaColor = _theme?.Settings.VideoAccent == PlayerAccent.Auto;
+        var mediaId = mediaColor ? _player.Source?.MediaId : null;
+        if (mediaId != _colorMediaId)
+        {
+            _colorMediaId = mediaId;
+            _mediaColor = null;
+            _colorLoaded = false;
+            if (mediaId is { } id)
+                _ = LoadMediaColorAsync(id);
+        }
+
+        ApplyProgressColor();
+    }
+
+    private void ApplyProgressColor()
+    {
+        Color? color = null;
+        // White until the color of the media is known: another color first would show as a flash.
+        if (_theme is not null && (_colorMediaId is null || _colorLoaded || _theme.Settings.VideoAccent == PlayerAccent.Theme))
+        {
+            Color.TryParse(
+                PlayerAccentCss.VideoProgress(
+                    _mediaColor,
+                    _theme.Settings.AccentColor ?? _theme.Theme.Palette.Accent,
+                    _theme.Settings.VideoAccent == PlayerAccent.Theme),
+                out color);
+        }
+
+        NativeSeekBar.ProgressColor = color ?? NativeSeekBar.DefaultProgressColor;
+        _seekBar.Invalidate();
+        _volumeSlider.Invalidate();
+    }
+
+    private async Task LoadMediaColorAsync(Guid mediaId)
+    {
+        string? color = null;
+        try
+        {
+            if (_mediaService is not null)
+                color = PlayerAccentCss.MediaColor(await GetMediaOrSerieAsync(_mediaService, mediaId).ConfigureAwait(false));
+        }
+        catch (Exception ex)
+        {
+            NativeVideoDebug.Log("Media color load fail: " + ex.GetType().Name);
+        }
+
+        MainThread.BeginInvokeOnMainThread(() =>
+        {
+            // Another title started while this one was loading.
+            if (_colorMediaId != mediaId)
+                return;
+
+            _mediaColor = color;
+            _colorLoaded = true;
+            ApplyProgressColor();
+        });
+    }
+
+    // An episode has the logo and the color of its series.
+    private static async Task<MediaDto?> GetMediaOrSerieAsync(IMediaService mediaService, Guid mediaId)
+    {
+        var media = await mediaService.GetMediaAsync(mediaId).ConfigureAwait(false);
+        return media is SerieEpisodeDto episode
+            ? await mediaService.GetMediaAsync(episode.SerieId).ConfigureAwait(false)
+            : media;
     }
 
     private void LayoutSkinArtwork()
@@ -126,10 +203,7 @@ public sealed partial class NativeVideoPlayerOverlay
             if (_mediaService is null || _server is null)
                 return;
 
-            var media = await _mediaService.GetMediaAsync(mediaId).ConfigureAwait(false);
-            if (media is SerieEpisodeDto episode)
-                media = await _mediaService.GetMediaAsync(episode.SerieId).ConfigureAwait(false);
-
+            var media = await GetMediaOrSerieAsync(_mediaService, mediaId).ConfigureAwait(false);
             var path = media?.Pictures?.FirstOrDefault(p => p.Type == MetadataPictureType.Logo)?
                 .GetUri(MetadataPictureSize.Medium)?.OriginalString;
             var url = _server.GetAbsoluteUri(path)?.AbsoluteUri;

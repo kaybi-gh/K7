@@ -125,4 +125,10 @@
   <data name="ControlsSectionDescription" xml:space="preserve"><value>Barre de progression, durée des sauts et bandes-annonces</value></data>
   <data name="EpisodesSection" xml:space="preserve"><value>Intro, outro et épisode suivant</value></data>
   <data name="EpisodesSectionDescription" xml:space="preserve"><value>Génériques à passer et enchaînement des épisodes</value></data>
+  <data name="ThemeSongsSection" xml:space="preserve"><value>Thème musical</value></data>
+  <data name="ThemeSongsSectionDescription" xml:space="preserve"><value>Musique de fond sur les pages des films et des séries</value></data>
+  <data name="PlayThemeSongs" xml:space="preserve"><value>Activer le thème musical</value></data>
+  <data name="PlayThemeSongsHint" xml:space="preserve"><value>Joue le thème en fond sur la page série ou film lorsqu'un fichier thème est disponible.</value></data>
+  <data name="DisableThemeSongsOnDevice" xml:space="preserve"><value>Désactiver sur ce périphérique</value></data>
+  <data name="DisableThemeSongsOnDeviceHint" xml:space="preserve"><value>Coupe le thème uniquement sur cet appareil, même si le thème musical est activé pour votre compte.</value></data>
 </root>

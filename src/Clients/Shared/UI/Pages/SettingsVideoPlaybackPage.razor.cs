@@ -64,6 +64,7 @@ public partial class SettingsVideoPlaybackPage : IDisposable
     private HdmiAutoFrameRateMode _hdmiAfrDefault = HdmiAutoFrameRateMode.Disabled;
     private DolbyVisionDecodeMode _dvDecode = DolbyVisionDecodeMode.Native;
     private DolbyVisionDecodeMode _dvDecodeDefault = DolbyVisionDecodeMode.Native;
+    private bool _themeSongsOffOnDevice;
     private bool _showDeviceAdvanced;
     private bool _showExoBuffer;
     private bool _showHdmiAfr;
@@ -138,7 +139,7 @@ public partial class SettingsVideoPlaybackPage : IDisposable
             || (_showHdmiAfr && _dvDecode != _dvDecodeDefault)
             || (_showMpcExternal && !WindowsMpcPlaybackSettings.IsDefault(CurrentMpcOptions())));
 
-    private bool ResetDisabled => !IsDirty && !_hasUserOverride && !HasDeviceVideoOverride;
+    private bool ResetDisabled => !IsDirty && !_hasUserOverride && !HasDeviceVideoOverride && !_themeSongsOffOnDevice;
 
     public void Dispose()
     {
@@ -155,6 +156,7 @@ public partial class SettingsVideoPlaybackPage : IDisposable
 
     protected override async Task OnInitializedAsync()
     {
+        _themeSongsOffOnDevice = DeviceStorage.Get(PreferenceKeys.THEME_SONGS_DISABLED_ON_DEVICE) == true;
         try
         {
             _libraries = await LibraryService.GetLibrariesAsync();
@@ -324,6 +326,13 @@ public partial class SettingsVideoPlaybackPage : IDisposable
         _formTracker.Capture(GetFormState());
     }
 
+    private void OnThemeSongsOffOnDeviceChanged(bool off)
+    {
+        _themeSongsOffOnDevice = off;
+        DeviceStorage.Set(PreferenceKeys.THEME_SONGS_DISABLED_ON_DEVICE, off);
+        _saveStatus = SettingsSaveState.Saved;
+    }
+
     private void OnVideoPolicyChanged(VideoPlaybackPolicySettingsDto value)
     {
         _videoPolicy = value;
@@ -453,6 +462,8 @@ public partial class SettingsVideoPlaybackPage : IDisposable
                 UserPreferencesService.ResetUserVideoPlaybackPolicySettingsAsync(),
                 UserPreferencesService.ResetUserTrackSelectionPreferencesAsync(_selectedLibraryId));
             await ReloadInheritedSettingsAsync();
+            _themeSongsOffOnDevice = false;
+            DeviceStorage.Remove(PreferenceKeys.THEME_SONGS_DISABLED_ON_DEVICE);
             _audioPassthrough = true;
             _exoBuffer = ExoVideoBufferSize.Auto;
             _hdmiAfr = _hdmiAfrDefault;

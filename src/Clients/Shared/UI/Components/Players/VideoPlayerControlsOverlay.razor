@@ -25,7 +25,7 @@
 @inject InactivityPromptTracker InactivityTracker
 @inject IStringLocalizer<SharedResource> S
 
-<div class="video-controls-overlay @(IsOverlayVisible ? "controls-visible" : "controls-hidden") @SkinClasses.VideoControls(Skin)" tabindex="0" @ref="_overlayRef"
+<div class="video-controls-overlay @(IsOverlayVisible ? "controls-visible" : "controls-hidden") @SkinClasses.VideoControls(Skin)" style="--video-accent: @ProgressColor" tabindex="0" @ref="_overlayRef"
      data-sn-layer="@(SyncPlaySidebarOpen ? null : "overlay")"
      data-sn-layer-close=".video-player-close-btn"
      @onmousemove="OnOverlayMouseMove" @onclick="OnOverlayTap"
@@ -89,8 +89,9 @@
                                     Step="0.01"
                                     Immediate="true"
                                     Value="@PlayerService.Volume"
-                                    ValueChanged="PlayerService.SetVolume"
-                                    Class="volume-slider" />
+                                    Muted="PlayerService.IsMuted"
+                                    ValueChanged="PlayerService.SetUserVolume"
+                                    Vertical="true" />
                                 </div>
                             </div>
                         }

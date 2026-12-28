@@ -1,5 +1,8 @@
 using System.Text.RegularExpressions;
 using K7.Clients.Shared.UI.Helpers;
+using K7.Server.Domain.Enums;
+using K7.Shared.Dtos.Entities.Medias;
+using K7.Shared.Dtos.Entities;
 using K7.Shared.Theming;
 
 namespace K7.Clients.ComponentTests.Helpers;
@@ -8,6 +11,32 @@ namespace K7.Clients.ComponentTests.Helpers;
 public class PlayerAccentCssTests
 {
     private const string Gold = "#d9b060";
+
+    [Test]
+    public void VideoProgress_ShouldBeALightTintOfTheMedia()
+    {
+        PlayerAccentCss.VideoProgress("0,0,0", Gold, useTheme: false).Should().Be("#949494");
+        ThemeColorMath.ContrastRatio(PlayerAccentCss.VideoProgress("120,10,10", Gold, useTheme: false), "#0a0a0a")
+            .Should().BeGreaterThan(PlayerAccentCss.ThemeContrast);
+    }
+
+    [TestCase("120,10,10", true)]
+    [TestCase(null, false)]
+    public void VideoProgress_ShouldTakeTheTheme_WhenAskedOrWithoutAMediaColor(string? color, bool useTheme)
+    {
+        PlayerAccentCss.VideoProgress(color, Gold, useTheme).Should().Be(Gold);
+    }
+
+    [Test]
+    public void MediaColor_ShouldPreferTheBackdrop_AsThePageDoes()
+    {
+        var poster = new MetadataPictureDto { Id = Guid.NewGuid(), Type = MetadataPictureType.Poster, DominantColor = "1,2,3" };
+        var backdrop = new MetadataPictureDto { Id = Guid.NewGuid(), Type = MetadataPictureType.Backdrop, DominantColor = "4,5,6" };
+
+        PlayerAccentCss.MediaColor(new MovieDto { Id = Guid.NewGuid(), Pictures = [poster, backdrop] }).Should().Be("4,5,6");
+        PlayerAccentCss.MediaColor(new MovieDto { Id = Guid.NewGuid(), Pictures = [poster, backdrop with { DominantColor = null }] }).Should().Be("1,2,3");
+        PlayerAccentCss.MediaColor(null).Should().BeNull();
+    }
 
     [TestCase("0,0,0")]
     [TestCase("106,88,94")]

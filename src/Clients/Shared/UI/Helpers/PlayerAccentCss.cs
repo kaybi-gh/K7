@@ -1,11 +1,12 @@
 using K7.Clients.Shared.Helpers;
+using K7.Server.Domain.Enums;
+using K7.Shared.Dtos.Entities.Medias;
 using K7.Shared.Theming;
 
 namespace K7.Clients.Shared.UI.Helpers;
 
 /// <summary>
-/// Colors of the controls of the full screen music player. The player is dark whatever the
-/// theme, and a dark cover gave a dark button with a dark icon: both colors are kept readable here.
+/// Colors of the controls of the players. A player is dark whatever the theme, and a dark cover gave a dark button with a dark icon: both colors are kept readable here.
 /// </summary>
 public static class PlayerAccentCss
 {
@@ -15,7 +16,35 @@ public static class PlayerAccentCss
     /// <summary>Contrast of the accent of the theme with the dark player.</summary>
     public const double ThemeContrast = 3;
 
+    /// <summary>Progress of a video while the color of the media is being read.</summary>
+    public const string NeutralProgress = "#ffffff";
+
+    // Share of white, as in the controls of the music player.
+    private const double Lightening = 0.58;
+
     private const string PlayerBackground = "#0a0a0a";
+
+    /// <summary>
+    /// Progress and volume of the video player, web and native (#rrggbb): the lighter tint of the
+    /// color of the media, like the music player, or the accent of the theme.
+    /// </summary>
+    /// <param name="mediaColor">Color of the media (<see cref="MediaColor"/>), null when it has none.</param>
+    /// <param name="themeAccent">Accent of the theme (#rrggbb), used without a media color or when the user prefers it.</param>
+    /// <param name="useTheme">The progress takes the accent of the theme.</param>
+    public static string VideoProgress(string? mediaColor, string themeAccent, bool useTheme)
+    {
+        var color = DominantColorCss.ToHexColor(mediaColor);
+        return useTheme || !ThemeColorMath.IsHex(color)
+            ? ThemeColorMath.EnsureContrast(themeAccent, PlayerBackground, ThemeContrast)
+            : ThemeColorMath.Mix(color!, "#ffffff", Lightening);
+    }
+
+    /// <summary>The color the page of the media has: the one of its backdrop, or else of its poster.</summary>
+    public static string? MediaColor(MediaDto? media) =>
+        ColorOf(media, MetadataPictureType.Backdrop) ?? ColorOf(media, MetadataPictureType.Poster);
+
+    private static string? ColorOf(MediaDto? media, MetadataPictureType type) =>
+        media?.Pictures?.FirstOrDefault(p => p.Type == type && !string.IsNullOrWhiteSpace(p.DominantColor))?.DominantColor;
 
     /// <summary>
     /// Inline variables of the player. <c>--player-accent-source</c> is the color before any

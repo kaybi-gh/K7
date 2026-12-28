@@ -10,12 +10,12 @@ namespace K7.Clients.MAUI.Controls.Video;
 /// </summary>
 public sealed class NativeSeekBar : GraphicsView
 {
-    /// <summary>Color of the played part when no skin changes it.</summary>
-    public static readonly Color DefaultProgressColor = Color.FromArgb("#CCE50914");
+    /// <summary>Color of the played part until the one of the media is known.</summary>
+    public static readonly Color DefaultProgressColor = Color.FromArgb(PlayerAccentCss.NeutralProgress);
 
     /// <summary>
     /// Color of the played part. One player at a time: the overlay sets it from the appearance
-    /// settings (red by default, or the accent of the theme).
+    /// settings (the color of the media, or the accent of the theme).
     /// </summary>
     public static Color ProgressColor { get; set; } = DefaultProgressColor;
 
@@ -235,6 +235,9 @@ public sealed class NativeSeekBar : GraphicsView
         private const float TrackHeight = 6f;
         private const float TrackHeightFocused = 8f;
 
+        // Half of the handle and the air next to it, like the bar of the web player.
+        private const float HandleRoom = 4f;
+
         public void Draw(ICanvas canvas, RectF dirtyRect)
         {
             var player = owner.Player;
@@ -248,29 +251,39 @@ public sealed class NativeSeekBar : GraphicsView
             var bufferedTime = player?.BufferedTime ?? 0;
             var chapters = owner.Chapters;
 
+            // The line of the web seek bar: under the pointer or while the position is being changed.
+            // The bar opens around it, and is whole the rest of the time.
+            var handleX = dirtyRect.Width * (float)Math.Clamp(currentTime / duration, 0, 1);
+            var showHandle = owner._dragging || owner._hovering || owner.IsKeyEditing;
+            var cutAt = showHandle ? handleX : (float?)null;
+
             if (chapters.Count == 0)
             {
-                DrawSolidTrack(canvas, dirtyRect, trackY, trackHeight, duration, currentTime, bufferedTime);
+                DrawSolidTrack(canvas, dirtyRect, trackY, trackHeight, duration, currentTime, bufferedTime, cutAt);
             }
             else
             {
                 DrawChapterTubes(
-                    canvas, dirtyRect, trackY, trackHeight, duration, currentTime, bufferedTime, chapters);
+                    canvas, dirtyRect, trackY, trackHeight, duration, currentTime, bufferedTime, chapters, cutAt);
             }
 
             // Where playback still is, and where Back returns.
             if (owner.IsKeyEditing)
             {
                 var origin = Math.Clamp((player?.CurrentTime ?? 0) / duration, 0, 1);
-                canvas.StrokeColor = Colors.White;
-                canvas.StrokeSize = 2;
-                canvas.DrawCircle(dirtyRect.Width * (float)origin, trackY, 6);
+                canvas.FillColor = Color.FromArgb("#B3FFFFFF");
+                canvas.FillRoundedRectangle(
+                    new RectF(dirtyRect.Width * (float)origin - 1, trackY - 7, 2, 14),
+                    1);
             }
 
-            var current = Math.Clamp(currentTime / duration, 0, 1);
-            var thumbX = dirtyRect.Width * (float)current;
+            if (!showHandle)
+                return;
+
             canvas.FillColor = Colors.White;
-            canvas.FillCircle(thumbX, trackY, owner._dragging || owner._hovering ? 8 : 6);
+            canvas.FillRoundedRectangle(
+                new RectF(handleX - 2, trackY - 10, 4, 20),
+                2);
         }
 
         private static void DrawSolidTrack(
@@ -280,23 +293,38 @@ public sealed class NativeSeekBar : GraphicsView
             float trackHeight,
             double duration,
             double currentTime,
-            double bufferedTime)
+            double bufferedTime,
+            float? cutAt)
         {
-            var trackRect = new RectF(0, trackY - trackHeight / 2f, dirtyRect.Width, trackHeight);
             canvas.FillColor = Color.FromArgb("#4DFFFFFF");
-            canvas.FillRoundedRectangle(trackRect, 4);
+            FillBar(canvas, new RectF(0, trackY - trackHeight / 2f, dirtyRect.Width, trackHeight), cutAt);
 
             var buffered = Math.Clamp(bufferedTime / duration, 0, 1);
             canvas.FillColor = Color.FromArgb("#33FFFFFF");
-            canvas.FillRoundedRectangle(
-                new RectF(0, trackY - trackHeight / 2f, dirtyRect.Width * (float)buffered, trackHeight),
-                4);
+            FillBar(canvas, new RectF(0, trackY - trackHeight / 2f, dirtyRect.Width * (float)buffered, trackHeight), cutAt);
 
             var current = Math.Clamp(currentTime / duration, 0, 1);
             canvas.FillColor = ProgressColor;
-            canvas.FillRoundedRectangle(
-                new RectF(0, trackY - trackHeight / 2f, dirtyRect.Width * (float)current, trackHeight),
-                4);
+            FillBar(canvas, new RectF(0, trackY - trackHeight / 2f, dirtyRect.Width * (float)current, trackHeight), cutAt);
+        }
+
+        // A bar, in two parts with rounded ends when the handle stands in it.
+        private static void FillBar(ICanvas canvas, RectF bar, float? cutAt)
+        {
+            if (cutAt is not { } x || x + HandleRoom <= bar.Left || x - HandleRoom >= bar.Right)
+            {
+                FillPart(canvas, bar, bar.Left, bar.Right);
+                return;
+            }
+
+            FillPart(canvas, bar, bar.Left, x - HandleRoom);
+            FillPart(canvas, bar, x + HandleRoom, bar.Right);
+        }
+
+        private static void FillPart(ICanvas canvas, RectF bar, float left, float right)
+        {
+            if (right > left)
+                canvas.FillRoundedRectangle(new RectF(left, bar.Y, right - left, bar.Height), 4);
         }
 
         private static void DrawChapterTubes(
@@ -307,7 +335,8 @@ public sealed class NativeSeekBar : GraphicsView
             double duration,
             double currentTime,
             double bufferedTime,
-            IReadOnlyList<SeekBarChapterBuilder.Marker> chapters)
+            IReadOnlyList<SeekBarChapterBuilder.Marker> chapters,
+            float? cutAt)
         {
             var segments = new List<(double Start, double End)>(chapters.Count);
             for (var i = 0; i < chapters.Count; i++)
@@ -321,7 +350,7 @@ public sealed class NativeSeekBar : GraphicsView
 
             if (segments.Count == 0)
             {
-                DrawSolidTrack(canvas, dirtyRect, trackY, trackHeight, duration, currentTime, bufferedTime);
+                DrawSolidTrack(canvas, dirtyRect, trackY, trackHeight, duration, currentTime, bufferedTime, cutAt);
                 return;
             }
 
@@ -338,25 +367,21 @@ public sealed class NativeSeekBar : GraphicsView
                 var tube = new RectF(left, trackY - trackHeight / 2f, width, trackHeight);
 
                 canvas.FillColor = Color.FromArgb("#4DFFFFFF");
-                canvas.FillRoundedRectangle(tube, 4);
+                FillBar(canvas, tube, cutAt);
 
                 // Buffered relative to this segment.
                 var bufferedInSeg = Math.Clamp((bufferedTime - start) / (end - start), 0, 1);
                 if (bufferedInSeg > 0)
                 {
                     canvas.FillColor = Color.FromArgb("#33FFFFFF");
-                    canvas.FillRoundedRectangle(
-                        new RectF(left, tube.Y, width * (float)bufferedInSeg, trackHeight),
-                        4);
+                    FillBar(canvas, new RectF(left, tube.Y, width * (float)bufferedInSeg, trackHeight), cutAt);
                 }
 
                 var progressInSeg = Math.Clamp((currentTime - start) / (end - start), 0, 1);
                 if (progressInSeg > 0)
                 {
                     canvas.FillColor = ProgressColor;
-                    canvas.FillRoundedRectangle(
-                        new RectF(left, tube.Y, width * (float)progressInSeg, trackHeight),
-                        4);
+                    FillBar(canvas, new RectF(left, tube.Y, width * (float)progressInSeg, trackHeight), cutAt);
                 }
             }
         }

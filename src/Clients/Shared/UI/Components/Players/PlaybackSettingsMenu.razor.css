@@ -39,8 +39,8 @@
 
 .playback-settings-panel {
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-lg);
   box-shadow: var(--shadow-lg, 0 10px 25px -5px rgba(0, 0, 0, 0.4));
   min-width: 12.5rem;
   max-width: min(22rem, calc(100vw - 1rem));
@@ -57,7 +57,7 @@
   gap: var(--space-2);
   min-height: var(--playback-settings-header-h);
   padding: var(--space-2) var(--space-3);
-  border-bottom: 1px solid var(--color-border);
+  background: linear-gradient(to right, transparent, var(--color-border-subtle) 10%, var(--color-border-subtle) 90%, transparent) bottom / 100% 1px no-repeat;
 }
 
 .playback-settings-title {
@@ -82,7 +82,7 @@
   height: 1.75rem;
   padding: 0;
   border: none;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   background: transparent;
   color: var(--color-text-muted);
   cursor: pointer;
@@ -124,7 +124,7 @@
   padding: var(--space-2) var(--space-4);
   margin: var(--space-1) var(--space-1);
   border: none;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   background: none;
   color: var(--color-text);
   font-size: var(--text-sm);
@@ -148,7 +148,7 @@
 .playback-settings-body ::deep .k7-menu-item {
   margin: var(--space-1) var(--space-1);
   width: calc(100% - var(--space-1) * 2);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
 }
 
 .playback-settings-body ::deep .k7-menu-item:hover {
@@ -160,6 +160,11 @@
   background: var(--color-surface-hover);
   outline: 2px solid var(--color-accent);
   outline-offset: -2px;
+}
+
+/* Only the current choice carries a mark, on the right: no column for icons that are not there. */
+.playback-settings-body ::deep .k7-menu-item-icon {
+  display: none;
 }
 
 .playback-settings-nav-label {
@@ -189,7 +194,7 @@
 
   .playback-settings-stack {
     position: fixed;
-    inset: auto 0 var(--k7-safe-bottom) 0;
+    inset: auto var(--k7-sheet-gap) calc(var(--k7-safe-bottom) + var(--k7-sheet-gap)) var(--k7-sheet-gap);
     flex-direction: column;
     gap: 0;
     align-items: stretch;
@@ -199,22 +204,22 @@
   /* Remote used to force top: 100% which parked the fixed sheet below the viewport. */
   .playback-settings-menu--remote .playback-settings-stack {
     top: auto;
-    bottom: var(--k7-safe-bottom);
-    left: 0;
-    right: 0;
+    bottom: calc(var(--k7-safe-bottom) + var(--k7-sheet-gap));
+    left: var(--k7-sheet-gap);
+    right: var(--k7-sheet-gap);
   }
 
   .playback-settings-panel {
     width: 100%;
     max-width: 100%;
     min-width: unset;
-    border: none;
-    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
-    border-top: 1px solid var(--color-border);
-    box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.4);
+    box-sizing: border-box;
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-xl);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
     max-height: 85dvh;
     overflow-y: auto;
-    padding-bottom: calc(var(--space-4) + var(--k7-safe-bottom));
+    padding-bottom: var(--space-2);
   }
 
   .playback-settings-panel--detail {
@@ -240,17 +245,11 @@
 
   .playback-settings-nav-item {
     min-height: 3rem;
-    padding: var(--space-3) var(--space-5);
-    margin: 0;
-    width: 100%;
-    border-radius: 0;
+    padding: var(--space-3) calc(var(--space-5) - var(--space-1));
+    margin: 0 var(--space-1);
+    width: calc(100% - var(--space-1) * 2);
+    border-radius: var(--radius-md);
     font-size: var(--text-base, 1rem);
-  }
-
-  .playback-settings-body ::deep .k7-menu-item:hover,
-  .playback-settings-body ::deep .k7-menu-item:focus,
-  .playback-settings-body ::deep .k7-menu-item:focus-visible {
-    border-radius: 0;
   }
 
   .playback-settings-body {
@@ -259,19 +258,19 @@
   }
 
   .playback-settings-body ::deep .k7-menu-item {
-    margin: 0;
-    width: 100%;
+    margin: 0 var(--space-1);
+    width: calc(100% - var(--space-1) * 2);
     min-height: 3rem;
-    padding: var(--space-3) var(--space-5);
+    padding: var(--space-3) calc(var(--space-5) - var(--space-1));
     font-size: var(--text-base, 1rem);
-    border-radius: 0;
+    border-radius: var(--radius-md);
   }
 
   .playback-settings-panel--detail .playback-settings-header {
     position: sticky;
     top: 0;
     z-index: 1;
-    background: var(--color-surface);
+    background: linear-gradient(to right, transparent, var(--color-border-subtle) 10%, var(--color-border-subtle) 90%, transparent) bottom / 100% 1px no-repeat, var(--color-surface);
   }
 }
 

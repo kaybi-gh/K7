@@ -29,8 +29,10 @@ public partial class VideoPlayerControlsOverlay : IAsyncDisposable
     private bool _showChapterTicks = true;
     private IReadOnlyList<MediaSegmentDto>? _mediaSegments;
     private Guid? _segmentsMediaId;
-    private Guid? _logoMediaId;
+    private Guid? _lookMediaId;
+    private bool _lookLoaded;
     private string? _logoUrl;
+    private string? _mediaColor;
     private DeviceType _deviceType;
     private bool _showOverlay = true;
     private bool _isMenuOpen = false;
@@ -177,7 +179,7 @@ public partial class VideoPlayerControlsOverlay : IAsyncDisposable
         PlayerService.PlayerUxSettingsChanged += OnVideoPlayerUxSettingsChanged;
         ThemeService.ThemeOnChange += OnSkinChanged;
         await EnsureMediaSegmentsLoadedAsync(PlayerService.Source?.MediaId);
-        _ = EnsureLogoLoadedAsync(PlayerService.Source?.MediaId);
+        _ = EnsureMediaLookLoadedAsync(PlayerService.Source?.MediaId);
         if (DeviceService.GetClientType() == ClientType.Web)
         {
             await JSRuntime.InvokeVoidAsync("hideBodyScroll", true);
@@ -697,7 +699,7 @@ public partial class VideoPlayerControlsOverlay : IAsyncDisposable
     private void AdjustVolume(double delta)
     {
         var newVolume = Math.Clamp(PlayerService.Volume + delta, 0, 1);
-        PlayerService.SetVolume(newVolume);
+        PlayerService.SetUserVolume(newVolume);
         _hudIcon = delta > 0 ? Phosphor.SpeakerHigh : Phosphor.SpeakerLow;
         ShowHud($"{(int)Math.Round(newVolume * 100)}%");
     }
@@ -1017,7 +1019,7 @@ public partial class VideoPlayerControlsOverlay : IAsyncDisposable
             // Always drive PlayerService so Direct (LibVLC/WASAPI) and HLS (Video.js)
             // share one volume. Platform handlers sync native session gain when needed.
             var newVolume = Math.Clamp(PlayerService.Volume + delta, 0, 1);
-            PlayerService.SetVolume(newVolume);
+            PlayerService.SetUserVolume(newVolume);
             _hudIcon = Phosphor.SpeakerHigh;
             _hudText = $"{(int)Math.Round(newVolume * 100)}%";
             _swipeBarPercent = newVolume * 100;
@@ -1142,7 +1144,7 @@ public partial class VideoPlayerControlsOverlay : IAsyncDisposable
         RequestRender();
         _ = SoftCancelSeekBarEditingAsync();
         _ = EnsureMediaSegmentsLoadedAsync(source.MediaId);
-        _ = EnsureLogoLoadedAsync(source.MediaId);
+        _ = EnsureMediaLookLoadedAsync(source.MediaId);
         _ = FocusOverlayRootAsync();
     }
 
@@ -1157,12 +1159,20 @@ public partial class VideoPlayerControlsOverlay : IAsyncDisposable
 
     private K7.Shared.Theming.AppearanceSettingsDto Skin => ThemeService.Settings;
 
+    // White until the color of the media is known: another color first would show as a flash.
+    private string ProgressColor => Skin.VideoAccent == K7.Shared.Enums.PlayerAccent.Auto && _lookMediaId is not null && !_lookLoaded
+        ? PlayerAccentCss.NeutralProgress
+        : PlayerAccentCss.VideoProgress(
+            _mediaColor,
+            Skin.AccentColor ?? ThemeService.Theme.Palette.Accent,
+            Skin.VideoAccent == K7.Shared.Enums.PlayerAccent.Theme);
+
     // A TV drives the player with its remote: buttons in the picture would only be in the way.
     private bool ShowCenterControls => Skin.VideoCenterControls && _deviceType != Server.Domain.Enums.DeviceType.TV;
 
     private void OnSkinChanged()
     {
-        _ = EnsureLogoLoadedAsync(PlayerService.Source?.MediaId);
+        _ = EnsureMediaLookLoadedAsync(PlayerService.Source?.MediaId);
         RequestRender();
     }
 
@@ -1173,19 +1183,21 @@ public partial class VideoPlayerControlsOverlay : IAsyncDisposable
     }
 
     /// <summary>
-    /// Logo of what is playing, for the "logo instead of the title" skin: the logo of the movie,
-    /// or of the series of an episode. Only looked up when the skin asks for it.
+    /// Logo and color of what is playing, for the skins that show them: the ones of the movie, or
+    /// of the series of an episode. Only looked up when the skin asks for one of them.
     /// </summary>
-    private async Task EnsureLogoLoadedAsync(Guid? mediaId)
+    private async Task EnsureMediaLookLoadedAsync(Guid? mediaId)
     {
-        if (!Skin.VideoLogo)
+        if (!Skin.VideoLogo && Skin.VideoAccent != K7.Shared.Enums.PlayerAccent.Auto)
             return;
 
-        if (mediaId == _logoMediaId)
+        if (mediaId == _lookMediaId)
             return;
 
-        _logoMediaId = mediaId;
+        _lookMediaId = mediaId;
+        _lookLoaded = false;
         _logoUrl = null;
+        _mediaColor = null;
         if (mediaId is null)
         {
             RequestRender();
@@ -1199,18 +1211,23 @@ public partial class VideoPlayerControlsOverlay : IAsyncDisposable
                 media = await MediaService.GetMediaAsync(episode.SerieId);
 
             // Another title started while this one was loading.
-            if (_logoMediaId != mediaId)
+            if (_lookMediaId != mediaId)
                 return;
 
+            _mediaColor = PlayerAccentCss.MediaColor(media);
             _logoUrl = ApiClient.GetAbsoluteUri(
                 media?.Pictures?.FirstOrDefault(p => p.Type == Server.Domain.Enums.MetadataPictureType.Logo)?
                     .GetUri(Server.Domain.Enums.MetadataPictureSize.Medium)?.OriginalString)?.AbsoluteUri;
         }
         catch
         {
+            if (_lookMediaId != mediaId)
+                return;
+
             _logoUrl = null;
         }
 
+        _lookLoaded = true;
         RequestRender();
     }
 
@@ -1377,7 +1394,7 @@ public partial class VideoPlayerControlsOverlay : IAsyncDisposable
     {
         if (double.TryParse(e.Value?.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var volume))
         {
-            PlayerService.SetVolume(volume);
+            PlayerService.SetUserVolume(volume);
         }
     }
 

@@ -1328,7 +1328,8 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
         AttachVolumeHover();
         left.Children.Add(_volumeButton);
 
-        _volumeSlider.Value = DisplayedVolume;
+        _volumeSlider.Value = _player.Volume;
+        _volumeSlider.IsMuted = _player.IsMuted;
         _volumeSlider.ValueChanged += (_, value) =>
         {
             CancelVolumeHoverHide();
@@ -1484,12 +1485,6 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
     private void ApplySkin()
     {
         var skin = _theme?.Settings;
-
-        Color? accent = null;
-        if (skin?.VideoAccent == K7.Shared.Enums.PlayerAccent.Theme && _theme is not null)
-            Color.TryParse(skin.AccentColor ?? _theme.Theme.Palette.Accent, out accent);
-        NativeSeekBar.ProgressColor = accent ?? NativeSeekBar.DefaultProgressColor;
-        _seekBar.Invalidate();
 
         // Two lines: the buttons on the first one, the progress bar across the second.
         var stacked = skin?.VideoControls == K7.Shared.Enums.VideoControlsLayout.Stacked;
@@ -2035,7 +2030,8 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
         _volumeButton.Text = _player.IsMuted || volume <= 0.001
             ? NativePlayerGlyphs.SpeakerMuted
             : volume < 0.4 ? NativePlayerGlyphs.SpeakerLow : NativePlayerGlyphs.SpeakerHigh;
-        _volumeSlider.Value = _player.IsMuted ? 0 : volume;
+        _volumeSlider.Value = _player.Volume;
+        _volumeSlider.IsMuted = _player.IsMuted;
         _fullscreenButton.Text = _player.IsFullScreen
             ? NativePlayerGlyphs.FullscreenExit
             : NativePlayerGlyphs.FullscreenEnter;
@@ -2627,7 +2623,8 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
 
     private void AdjustVolume(double delta)
     {
-        var next = Math.Clamp(DisplayedVolume + delta, 0, 1);
+        // From where the bar is, muted or not: moving the volume brings the sound back.
+        var next = Math.Clamp(_player.Volume + delta, 0, 1);
         ApplyUserVolume(next);
         ShowHud($"{(int)(next * 100)}%", NativePlayerGlyphs.SpeakerHigh);
         UpdateTransport();

@@ -64,7 +64,7 @@
                                     @foreach (var track in Remote.AudioTracks)
                                     {
                                         <K7MenuItem @key="track.Index" OnClick="@(() => OnRemoteAudioSelected(track.Index))"
-                                                    Icon="@(Remote.SelectedAudioTrackIndex == track.Index ? "check-circle" : null)">
+                                                    Radio="true" Checked="@(Remote.SelectedAudioTrackIndex == track.Index)">
                                             @{ var remoteAudioLang = SupportedLanguages.FindByCode(AudioLanguageCode(track.Language, track.Name)); }
                                             @if (remoteAudioLang is not null)
                                             {
@@ -79,7 +79,7 @@
                                     @foreach (var track in PlayerService.AudioTracks)
                                     {
                                         <K7MenuItem @key="track.Index" OnClick="@(() => OnAudioTrackSelected(track))"
-                                                    Icon="@(PlayerService.SelectedAudioTrack?.Index == track.Index ? "check-circle" : null)">
+                                                    Radio="true" Checked="@(PlayerService.SelectedAudioTrack?.Index == track.Index)">
                                             @{ var audioLang = SupportedLanguages.FindByCode(AudioLanguageCode(track.Language, track.Name)); }
                                             @if (audioLang is not null)
                                             {
@@ -94,13 +94,13 @@
                                 @if (RemoteSession)
                                 {
                                     <K7MenuItem OnClick="@(() => OnRemoteSubtitleSelected(-1))"
-                                                Icon="@(Remote.SelectedSubtitleTrackIndex is null or < 0 ? "check-circle" : null)">
+                                                Radio="true" Checked="@(Remote.SelectedSubtitleTrackIndex is null or < 0)">
                                         @L["SubtitlesOff"]
                                     </K7MenuItem>
                                     @foreach (var track in Remote.SubtitleTracks)
                                     {
                                         <K7MenuItem @key="track.Index" OnClick="@(() => OnRemoteSubtitleSelected(track.Index))"
-                                                    Icon="@(Remote.SelectedSubtitleTrackIndex == track.Index ? "check-circle" : null)">
+                                                    Radio="true" Checked="@(Remote.SelectedSubtitleTrackIndex == track.Index)">
                                             @{ var remoteSubLang = SupportedLanguages.FindByCode(track.Language ?? ""); }
                                             @if (remoteSubLang is not null)
                                             {
@@ -113,13 +113,13 @@
                                 else
                                 {
                                     <K7MenuItem OnClick="@(() => OnSubtitleTrackSelected(null))"
-                                                Icon="@(PlayerService.SelectedSubtitleTrack is null ? "check-circle" : null)">
+                                                Radio="true" Checked="@(PlayerService.SelectedSubtitleTrack is null)">
                                         @L["SubtitlesOff"]
                                     </K7MenuItem>
                                     @foreach (var track in PlayerService.SubtitleTracks)
                                     {
                                         <K7MenuItem @key="track.Index" OnClick="@(() => OnSubtitleTrackSelected(track))"
-                                                    Icon="@(PlayerService.SelectedSubtitleTrack?.Index == track.Index ? "check-circle" : null)">
+                                                    Radio="true" Checked="@(PlayerService.SelectedSubtitleTrack?.Index == track.Index)">
                                             @{ var subLang = SupportedLanguages.FindByCode(track.Language ?? ""); }
                                             @if (subLang is not null)
                                             {
@@ -134,7 +134,7 @@
                                 @foreach (var quality in PlayerService.AvailableQualities)
                                 {
                                     <K7MenuItem @key="quality.Label" OnClick="@(() => OnQualitySelected(quality))"
-                                                Icon="@(PlayerService.SelectedQuality == quality ? "check-circle" : null)">
+                                                Radio="true" Checked="@(PlayerService.SelectedQuality == quality)">
                                         @(quality.IsAuto ? L["QualityAuto"] : quality.Label)
                                     </K7MenuItem>
                                 }
@@ -143,7 +143,7 @@
                                 @foreach (var speed in _playbackSpeedOptions)
                                 {
                                     <K7MenuItem @key="speed" OnClick="@(() => OnSpeedSelected(speed))"
-                                                Icon="@(IsCurrentSpeed(speed) ? "check-circle" : null)">
+                                                Radio="true" Checked="@(IsCurrentSpeed(speed))">
                                         @(speed == 1.0 ? L["SpeedNormal"] : $"{speed}x")
                                     </K7MenuItem>
                                 }
@@ -152,7 +152,7 @@
                                 @foreach (var mode in _aspectRatioOptions)
                                 {
                                     <K7MenuItem @key="mode" OnClick="@(() => OnAspectRatioSelected(mode))"
-                                                Icon="@(IsCurrentAspectRatio(mode) ? "check-circle" : null)">
+                                                Radio="true" Checked="@(IsCurrentAspectRatio(mode))">
                                         @GetAspectRatioLabel(mode)
                                     </K7MenuItem>
                                 }
