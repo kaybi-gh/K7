@@ -1,4 +1,4 @@
-<!-- english: a1fc1955 -->
+<!-- english: 88c3da26 -->
 
 # Créer des comptes
 
@@ -52,7 +52,7 @@ Sans le droit de transcoder, une personne regarde les vidéos en qualité d'orig
 - Réunir deux comptes d'une même personne : [**Fusionner avec un autre compte**](#fusionner-deux-comptes).
 - Donner un nouveau mot de passe : **Réinitialiser le mot de passe**.
 - Fermer une bibliothèque à quelqu'un : **Accès aux bibliothèques**.
-- Masquer un seul titre à quelqu'un : **Masquer pour un utilisateur**, dans le menu de sa carte.
+- Masquer un seul titre à quelqu'un : **Plus > Masquer**, dans le menu de sa carte, puis cochez les comptes.
 - Mettre un compte en pause : coupez **Actif** dans sa fiche. Le site web et les applications refusent alors la connexion, et les sessions ouvertes se ferment en une minute environ. Les mots de passe d'application et les clés API ne marchent plus non plus. Tout est gardé, et vous pouvez le rallumer.
 - Retirer quelqu'un : **Supprimer le compte**. Sa progression et ses listes partent avec, pour de bon.
 - Savoir ce qu'elle a changé dans ses réglages : **Réglages personnalisés**.

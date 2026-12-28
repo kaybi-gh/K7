@@ -36,7 +36,8 @@
   <data name="Settings" xml:space="preserve"><value>Paramètres</value></data>
   <data name="Admin" xml:space="preserve"><value>Administration</value></data>
   <data name="Menu" xml:space="preserve"><value>Menu</value></data>
-  <data name="SwitchUser" xml:space="preserve"><value>Changer d'utilisateur</value></data>
+  <data name="SwitchUser" xml:space="preserve"><value>Changer de profil</value></data>
+  <data name="Quit" xml:space="preserve"><value>Quitter</value></data>
   <data name="Logout" xml:space="preserve"><value>Déconnexion</value></data>
   <data name="Login" xml:space="preserve"><value>Connexion</value></data>
   <data name="Connected" xml:space="preserve"><value>Connecté</value></data>

@@ -1,0 +1,28 @@
+@namespace K7.Clients.Shared.UI.Components.Dialogs
+@inject IStringLocalizer<QuitDialog> L
+
+<div class="k7-dialog-content quit-dialog">
+    @if (AppExit.CanExit)
+    {
+        <button type="button" class="quit-dialog__choice focusable" data-initial-focus data-testid="quit-close"
+                @onclick="() => Choose(QuitChoice.Close)">
+            <span class="quit-dialog__icon"><K7Icon Icon="@Phosphor.Power" /></span>
+            <span class="quit-dialog__text">
+                <span class="quit-dialog__label">@L["Close"]</span>
+                <span class="quit-dialog__hint">@L["CloseHint"]</span>
+            </span>
+        </button>
+    }
+    <button type="button" class="quit-dialog__choice focusable" data-testid="quit-sign-out"
+            @onclick="() => Choose(QuitChoice.SignOut)">
+        <span class="quit-dialog__icon"><K7Icon Icon="@Phosphor.SignOut" /></span>
+        <span class="quit-dialog__text">
+            <span class="quit-dialog__label">@L["SignOut"]</span>
+            <span class="quit-dialog__hint">@L["SignOutHint"]</span>
+        </span>
+    </button>
+</div>
+
+<div class="k7-dialog-actions">
+    <K7Button Variant="text" OnClick="Cancel">@L["Cancel"]</K7Button>
+</div>

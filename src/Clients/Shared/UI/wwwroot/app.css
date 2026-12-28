@@ -315,7 +315,10 @@ html.platform-tv *::after {
     -webkit-backdrop-filter: none !important;
 }
 
-html.platform-tv .app-nav-popover.open,
+html.platform-tv .app-nav-popover.open {
+    opacity: 1;
+}
+
 html.platform-tv .k7-menu-dropdown.k7-menu-dropdown--open.k7-menu-dropdown--placed,
 html.platform-tv .k7-select-dropdown.k7-select-dropdown--open.k7-select-dropdown--placed {
     background: var(--color-surface);
@@ -577,16 +580,59 @@ html.platform-tv .k7-menu-back {
     font-size: var(--text-base);
 }
 
-html.platform-tv .app-nav-popover .nav-icon {
-    font-size: var(--text-2xl);
+html.platform-tv .k7-menu-action {
+    width: 2.5rem;
+    height: 2.5rem;
+    font-size: var(--text-lg);
 }
 
+/* -- Profile popover (avatar menu) --------------------------------------- */
+
 html.platform-tv .app-nav-popover-username {
-    font-size: var(--text-base);
+    font-size: var(--text-xl);
 }
 
 html.platform-tv .app-nav-popover-status {
+    font-size: var(--text-base);
+}
+
+/* The type grows with the root size on TV: the avatar, the icons and the air follow it. */
+html.platform-tv .app-nav-popover {
+    width: 27rem;
+}
+
+html.platform-tv .app-nav-account {
+    padding: var(--space-3) var(--space-5) var(--space-3) var(--space-3);
+}
+
+html.platform-tv .app-nav-account .app-nav-account-profile {
+    gap: var(--space-5);
+    padding: var(--space-3) var(--space-4);
+}
+
+html.platform-tv .app-nav-account-profile .k7-avatar {
+    width: 3.5rem;
+    height: 3.5rem;
+    font-size: var(--text-2xl);
+}
+
+html.platform-tv .app-nav-account-group .k7-menu-item-count {
+    min-width: 1.75rem;
+    height: 1.75rem;
     font-size: var(--text-sm);
+}
+
+html.platform-tv .app-nav-account-group {
+    padding: var(--space-3) var(--space-2);
+}
+
+html.platform-tv .app-nav-account-group .k7-menu-item {
+    gap: var(--space-4);
+}
+
+html.platform-tv .app-nav-account-actions {
+    gap: var(--space-3);
+    padding: var(--space-4);
 }
 
 /* -- PersonRole avatar --------------------------------------------------- */

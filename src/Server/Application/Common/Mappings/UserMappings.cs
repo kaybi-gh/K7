@@ -8,7 +8,7 @@ public static class UserMappings
 {
     extension(User domain)
     {
-        public UserDto ToUserDto(bool includePinHash = false, string? avatarUrl = null) => new()
+        public UserDto ToUserDto(bool includePinHash = false, string? avatarUrl = null, string? avatarDominantColor = null) => new()
         {
             Id = domain.Id,
             IdentityUserId = domain.IdentityUserId,
@@ -16,6 +16,7 @@ public static class UserMappings
             UserName = domain.UserName,
             DisplayName = domain.DisplayName,
             AvatarUrl = avatarUrl,
+            AvatarDominantColor = avatarDominantColor,
             Role = domain.Role,
             Created = domain.Created,
             IsActive = domain.IsActive,

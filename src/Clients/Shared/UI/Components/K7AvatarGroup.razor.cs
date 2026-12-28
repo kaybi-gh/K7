@@ -6,6 +6,7 @@ public sealed record K7AvatarGroupItem
 {
     public Guid? UserId { get; init; }
     public string? Image { get; init; }
+    public string? DominantColor { get; init; }
     public string? Letter { get; init; }
 }
 

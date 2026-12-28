@@ -4,6 +4,8 @@ namespace K7.Clients.MAUI.Services;
 
 public sealed class AppExitService : IAppExitService
 {
+    public bool CanExit => !OperatingSystem.IsIOS() || OperatingSystem.IsMacCatalyst();
+
     public void Exit()
     {
 #if ANDROID

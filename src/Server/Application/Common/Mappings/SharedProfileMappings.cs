@@ -12,7 +12,9 @@ public static class SharedProfileMappings
             IReadOnlyDictionary<Guid, string?> identityUserIds,
             IReadOnlyDictionary<Guid, string?> avatarUrls,
             string? avatarUrl = null,
-            bool includePinHash = false) => new()
+            bool includePinHash = false,
+            IReadOnlyDictionary<Guid, string?>? avatarColors = null,
+            string? avatarDominantColor = null) => new()
             {
                 Id = group.Id,
                 Name = group.Name,
@@ -25,6 +27,7 @@ public static class SharedProfileMappings
                 AgeRestrictionEnabled = group.AgeRestrictionEnabled,
                 HideUnratedTitles = group.HideUnratedTitles,
                 AvatarUrl = avatarUrl,
+                AvatarDominantColor = avatarDominantColor,
                 Members = group.Members
                 .OrderBy(m => m.UserId == group.HostUserId ? 0 : 1)
                 .Select(m => new SharedProfileMemberDto
@@ -32,7 +35,8 @@ public static class SharedProfileMappings
                     UserId = m.UserId,
                     IdentityUserId = identityUserIds.GetValueOrDefault(m.UserId),
                     DisplayName = displayNames.GetValueOrDefault(m.UserId),
-                    AvatarUrl = avatarUrls.GetValueOrDefault(m.UserId)
+                    AvatarUrl = avatarUrls.GetValueOrDefault(m.UserId),
+                    AvatarDominantColor = avatarColors?.GetValueOrDefault(m.UserId)
                 })
                 .ToList()
             };

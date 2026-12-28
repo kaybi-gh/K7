@@ -29345,6 +29345,12 @@
               "string"
             ]
           },
+          "avatarDominantColor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "members": {
             "type": "array",
             "items": {
@@ -29400,6 +29406,12 @@
             ]
           },
           "avatarUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "avatarDominantColor": {
             "type": [
               "null",
               "string"

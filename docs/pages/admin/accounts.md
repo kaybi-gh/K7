@@ -50,7 +50,7 @@ Without the right to transcode, a person watches videos in original quality only
 - Join two accounts of one person: [**Merge with another account**](#merge-two-accounts).
 - Give a new password: **Reset password**.
 - Close a library to someone: **Library access**.
-- Hide a single title from someone: **Hide for user**, in the menu of its card.
+- Hide a single title from someone: **More > Hide**, in the menu of its card, then tick the accounts.
 - Pause an account: turn off **Active** in its sheet. The website and the apps then refuse the sign-in, and open sessions close within about a minute. App passwords and API keys stop working too. Everything is kept, and you can turn it back on.
 - Remove someone: **Delete the account**. Their progress and lists go with it, for good.
 - Know what they changed in their settings: **Customized settings**.

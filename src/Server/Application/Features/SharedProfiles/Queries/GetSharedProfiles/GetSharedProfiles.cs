@@ -47,10 +47,10 @@ public class GetSharedProfilesQueryHandler(IApplicationDbContext context, IUser 
             .Where(p => p.SharedProfileId != null
                         && groupIds.Contains(p.SharedProfileId.Value)
                         && p.Type == MetadataPictureType.SharedProfileAvatar)
-            .Select(p => new { p.SharedProfileId, p.Id })
+            .Select(p => new { p.SharedProfileId, p.Id, p.DominantColor })
             .ToDictionaryAsync(
                 p => p.SharedProfileId!.Value,
-                p => (string?)$"/api/metadata-pictures/{p.Id}",
+                p => (Url: $"/api/metadata-pictures/{p.Id}", p.DominantColor),
                 cancellationToken);
 
         return groups
@@ -58,7 +58,9 @@ public class GetSharedProfilesQueryHandler(IApplicationDbContext context, IUser 
                 userInfo.DisplayNames,
                 userInfo.IdentityUserIds,
                 userInfo.AvatarUrls,
-                profileAvatarMap.GetValueOrDefault(g.Id)))
+                profileAvatarMap.GetValueOrDefault(g.Id).Url,
+                avatarColors: userInfo.AvatarColors,
+                avatarDominantColor: profileAvatarMap.GetValueOrDefault(g.Id).DominantColor))
             .ToList();
     }
 }
@@ -68,7 +70,8 @@ internal static class SharedProfileUserInfoLoader
     internal sealed record UserInfo(
         IReadOnlyDictionary<Guid, string?> DisplayNames,
         IReadOnlyDictionary<Guid, string?> IdentityUserIds,
-        IReadOnlyDictionary<Guid, string?> AvatarUrls);
+        IReadOnlyDictionary<Guid, string?> AvatarUrls,
+        IReadOnlyDictionary<Guid, string?> AvatarColors);
 
     internal static async Task<UserInfo> LoadAsync(
         IApplicationDbContext context,
@@ -76,7 +79,7 @@ internal static class SharedProfileUserInfoLoader
         CancellationToken cancellationToken)
     {
         if (userIds.Count == 0)
-            return new UserInfo(new Dictionary<Guid, string?>(), new Dictionary<Guid, string?>(), new Dictionary<Guid, string?>());
+            return new UserInfo(new Dictionary<Guid, string?>(), new Dictionary<Guid, string?>(), new Dictionary<Guid, string?>(), new Dictionary<Guid, string?>());
 
         var users = await context.Users
             .AsNoTracking()
@@ -84,15 +87,18 @@ internal static class SharedProfileUserInfoLoader
             .Select(u => new { u.Id, u.DisplayName, u.IdentityUserId })
             .ToListAsync(cancellationToken);
 
-        var avatarMap = await context.MetadataPictures
+        var avatars = await context.MetadataPictures
             .AsNoTracking()
             .Where(p => p.UserId != null && userIds.Contains(p.UserId.Value) && p.Type == MetadataPictureType.UserAvatar)
-            .Select(p => new { p.UserId, p.Id })
-            .ToDictionaryAsync(p => p.UserId!.Value, p => (string?)$"/api/metadata-pictures/{p.Id}", cancellationToken);
+            .Select(p => new { p.UserId, p.Id, p.DominantColor })
+            .ToListAsync(cancellationToken);
+
+        var avatarUrls = avatars.ToDictionary(p => p.UserId!.Value, p => (string?)$"/api/metadata-pictures/{p.Id}");
+        var avatarColors = avatars.ToDictionary(p => p.UserId!.Value, p => p.DominantColor);
 
         var displayNames = users.ToDictionary(u => u.Id, u => u.DisplayName);
         var identityUserIds = users.ToDictionary(u => u.Id, u => u.IdentityUserId);
 
-        return new UserInfo(displayNames, identityUserIds, avatarMap);
+        return new UserInfo(displayNames, identityUserIds, avatarUrls, avatarColors);
     }
 }

@@ -6,6 +6,7 @@ public sealed record SharedProfileMemberDto
     public string? IdentityUserId { get; init; }
     public string? DisplayName { get; init; }
     public string? AvatarUrl { get; init; }
+    public string? AvatarDominantColor { get; init; }
 }
 
 public sealed record SharedProfileDto
@@ -21,6 +22,7 @@ public sealed record SharedProfileDto
     public bool AgeRestrictionEnabled { get; init; }
     public bool HideUnratedTitles { get; init; } = true;
     public string? AvatarUrl { get; init; }
+    public string? AvatarDominantColor { get; init; }
     public required IReadOnlyList<SharedProfileMemberDto> Members { get; init; }
 }
 

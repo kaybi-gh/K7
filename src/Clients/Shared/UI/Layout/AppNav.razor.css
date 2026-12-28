@@ -255,15 +255,29 @@
     position: fixed;
     z-index: calc(var(--z-drawer) + 10);
     visibility: hidden;
+    /* The tint of the avatar (its picture, its letter, or the first two members of a shared profile)
+       fades out behind the account. It is painted on the card, up to its outer edge: the outline then
+       takes the tint too, instead of a dark line around it. */
+    --account-tint-strength: 42%;
+    background-color: var(--color-surface);
+    background-image:
+        linear-gradient(to bottom, transparent, var(--color-surface)),
+        linear-gradient(to right,
+            color-mix(in srgb, var(--account-tint, var(--color-accent)) var(--account-tint-strength), var(--color-surface)),
+            color-mix(in srgb, var(--account-tint-end, var(--color-surface)) var(--account-tint-strength), var(--color-surface)) 85%);
+    background-origin: border-box;
+    background-size: 100% 6.5rem;
+    background-repeat: no-repeat;
 }
 
 /* Desktop: dropdown below nav bar */
 @media (min-width: 600px) {
     .app-nav-popover {
         top: calc(var(--nav-height) + var(--space-2));
-        min-width: 240px;
-        background: var(--color-surface);
-        border: 1px solid var(--color-border);
+        width: 20rem;
+        max-height: calc(100dvh - var(--nav-height) - var(--space-4));
+        overflow-y: auto;
+        border: 1px solid var(--color-border-subtle);
         border-radius: var(--radius-xl);
         box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
         opacity: 0;
@@ -283,23 +297,20 @@
         right: var(--space-5);
     }
 
-    .app-nav-popover-inner {
-        padding: var(--space-2) 0;
-    }
 }
 
-/* Mobile: slide-up panel — fullscreen for explore, card for profile */
+/* Mobile: a floating card above the bottom bar, clear of the edges of the screen */
 @media (max-width: 599.98px) {
     .app-nav-popover {
-        left: 0;
-        right: 0;
-        bottom: calc(var(--nav-height) + var(--k7-safe-bottom));
+        left: var(--k7-sheet-gap);
+        right: var(--k7-sheet-gap);
+        bottom: calc(var(--nav-height) + var(--k7-safe-bottom) + var(--k7-sheet-gap));
         z-index: var(--z-dropdown, 1000);
         max-height: 75dvh;
         overflow-y: auto;
-        background: var(--color-surface);
-        border-radius: var(--radius-xl) var(--radius-xl) 0 0;
-        border-top: 1px solid var(--color-border);
+        border: 1px solid var(--color-border-subtle);
+        border-radius: var(--radius-xl);
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
         opacity: 0;
         transform: translateY(100%);
         transition: transform var(--transition-normal), opacity var(--transition-normal), visibility var(--transition-normal);
@@ -312,21 +323,105 @@
         transform: translateY(0);
     }
 
-    .app-nav-popover-inner {
-        padding: var(--space-2) 0 var(--space-4);
-    }
-
     .app-nav-label {
         display: none !important;
     }
 }
 
-/* Profile header */
-.app-nav-popover-user {
+/* Account: the avatar opens the profile, a wheel the settings. */
+.app-nav-account {
     display: flex;
     align-items: center;
-    gap: var(--space-3);
-    padding: var(--space-4) var(--space-4) var(--space-3);
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-4) var(--space-2) var(--space-2);
+}
+
+.app-nav-account ::deep .app-nav-account-profile {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: var(--space-4);
+    min-width: 0;
+    min-height: 5rem;
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-lg);
+    color: var(--color-text);
+    text-decoration: none;
+    transition: background var(--transition-fast);
+}
+
+.app-nav-account ::deep .app-nav-account-profile:hover,
+.app-nav-account ::deep .app-nav-account-profile:focus-visible {
+    background: var(--color-surface-hover);
+}
+
+.app-nav-account ::deep .app-nav-account-profile:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: -2px;
+}
+
+/* On the edge of the avatar, half over it, cut out of the card. */
+.app-nav-account ::deep .connection-badge {
+    width: 1rem;
+    height: 1rem;
+    border-width: 0.15rem;
+    border-color: var(--color-surface);
+}
+
+.app-nav-account ::deep .app-nav-account-settings {
+    border: 1px solid var(--color-border-subtle);
+    background: color-mix(in srgb, var(--color-text) 5%, transparent);
+    color: var(--color-text-secondary);
+}
+
+.app-nav-account ::deep .app-nav-account-settings:hover,
+.app-nav-account-action:hover {
+    background: var(--color-surface-hover);
+    color: var(--color-text);
+}
+
+/* Entries, then what acts on the account: a hairline that fades out over each block. */
+.app-nav-account-group,
+.app-nav-account-actions {
+    padding: var(--space-2) var(--space-1);
+    background: linear-gradient(to right, transparent, var(--color-border-subtle) 10%, var(--color-border-subtle) 90%, transparent) top / 100% 1px no-repeat;
+}
+
+.app-nav-account-actions {
+    display: flex;
+    gap: var(--space-2);
+    padding: var(--space-3);
+}
+
+.app-nav-account-action {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    min-height: 2.5rem;
+    padding: var(--space-1) var(--space-2);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-md);
+    background: color-mix(in srgb, var(--color-text) 5%, transparent);
+    color: var(--color-text-secondary);
+    font: inherit;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background var(--transition-fast), color var(--transition-fast);
+}
+
+.app-nav-account-action:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+}
+
+@media (max-width: 599.98px) {
+    .app-nav-account-action {
+        min-height: 2.75rem;
+    }
 }
 
 .app-nav-popover-user-info {
@@ -337,7 +432,7 @@
 }
 
 .app-nav-popover-username {
-    font-size: var(--text-sm);
+    font-size: var(--text-lg);
     font-weight: 600;
     color: var(--color-text);
     white-space: nowrap;
@@ -363,11 +458,11 @@
     will-change: transform;
 }
 
-.app-nav-popover-user:hover .app-nav-popover-viewing-group {
+.app-nav-account:hover .app-nav-popover-viewing-group {
     overflow: visible;
 }
 
-.app-nav-popover-user:hover .app-nav-popover-viewing-group-inner {
+.app-nav-account:hover .app-nav-popover-viewing-group-inner {
     display: inline-block;
     width: auto;
     overflow: visible;
@@ -381,7 +476,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .app-nav-popover-user:hover .app-nav-popover-viewing-group-inner {
+    .app-nav-account:hover .app-nav-popover-viewing-group-inner {
         display: block;
         width: 100%;
         overflow: hidden;
@@ -392,18 +487,27 @@
 }
 
 .app-nav-popover-status {
-    font-size: var(--text-xs);
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    font-size: var(--text-sm);
     color: var(--color-text-secondary);
 }
 
+/* Same arrow as the lines of the menus that lead further. */
+.app-nav-popover-status ::deep .k7-icon {
+    font-size: 0.75em;
+    opacity: 0.8;
+}
+
 .k7-menu-item-count {
-    min-width: 18px;
-    height: 18px;
-    padding: 0 4px;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 6px;
     border-radius: var(--radius-full);
-    background: var(--color-accent);
-    color: var(--color-on-fill);
-    font-size: var(--text-2xs);
+    background: color-mix(in srgb, var(--color-accent) 18%, transparent);
+    color: var(--color-accent-text);
+    font-size: var(--text-xs);
     font-weight: 700;
     display: inline-flex;
     align-items: center;
@@ -579,7 +683,7 @@
 
     .app-nav-player ::deep .mini-player-content {
         display: flex;
-        padding: 4px 8px 4px 12px;
+        padding: 4px 8px 4px 4px;
         gap: 0;
         min-height: auto;
     }

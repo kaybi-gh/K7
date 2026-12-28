@@ -1,4 +1,4 @@
-<!-- english: c96dbda7 -->
+<!-- english: 88915f67 -->
 
 # Choisir ce que vous partagez
 
@@ -28,7 +28,7 @@ Les serveurs liés sont ceux qu'un administrateur a reliés directement au vôtr
 
 ## Deux réglages de plus
 
-- **Flouter les avis tant que le média n'a pas été vu** cache ce que les autres ont écrit sur un titre jusqu'à ce que vous l'ayez vu.
+- **Masquer les avis tant que le média n'a pas été vu** cache ce que les autres ont écrit sur un titre jusqu'à ce que vous l'ayez vu.
 - **Compter mes lectures dans l'activité du serveur** fait compter vos lectures dans des lignes comme « Populaire sur ce serveur ». Votre nom n'y apparaît jamais.
 
 > [!NOTE]

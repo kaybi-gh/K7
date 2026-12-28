@@ -259,6 +259,23 @@ controls across a wide screen:
   users or items is a search field over a `K7CheckboxList` with avatar or icon, name and a
   secondary line. Viewers, help texts, picker grids and confirmations are not forms and stay
   as they are.
+- A right click anywhere on a line of a list opens the menu of its three dots
+  (`navigation.js`). A menu always stays whole on the screen: without room above or below, it
+  slides over its button. Too high for the screen, it scrolls: an end that hides entries fades out under an
+  arrow, and a mouse on the arrow, or a click or a tap, scrolls the menu (`_followMenuScroll` in `navigation.js`).
+- A right click with a mouse opens a menu at the pointer, flipped when it would leave the window. The three
+  dots keep it under their button, phones show a floating card, and TV keeps the corner of the card.
+- An open menu or select follows its button when the window changes size, and becomes the card of the phones below
+  600 px, or the other way round (`_replaceOpenOverlays` in `navigation.js`).
+- On phones every menu and select is a floating card at the bottom: `--k7-sheet-gap` (tokens.css) keeps it clear of
+  the edges of the screen and of the bottom bar, and its rows keep a little air so that the focus ring is whole.
+- The menu of the avatar (`AppNav`): the avatar and the name open the profile, the wheel opens the settings, then
+  the entries in blocks told apart by the faded hairline, then what acts on the account as outlined buttons. The tint
+  behind the avatar (`--account-tint`) is the main color of its picture (`AvatarDominantColor`) or the color of its
+  letter. A shared profile without a picture blends the colors of its first two members (`--account-tint-end`).
+  It is painted on the card itself, under its outline, so that the outline takes the tint too.
+- In an app, "Quit" opens `QuitDialog`: close K7 (`IAppExitService`, not offered on iOS) or sign out, which removes
+  the profile from the device. Picking a line is the answer. A browser only has "Sign out", without a dialog.
 - Action menus (card context menus, "..." menus) share one structure: `K7MenuSection`s in a
   fixed order - play (one `Primary` entry at most), then go to, my state and add to, then manage and
   more, destructive (`Danger`, always last). A label says what happens: "Continue the series", not "Play".

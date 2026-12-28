@@ -7,6 +7,7 @@ public sealed class LocalUser
     public required string UserName { get; set; }
     public string? DisplayName { get; set; }
     public string? AvatarUrl { get; set; }
+    public string? AvatarDominantColor { get; set; }
     public string? Email { get; set; }
     public bool HasPin { get; set; }
     public string? PinHash { get; set; }

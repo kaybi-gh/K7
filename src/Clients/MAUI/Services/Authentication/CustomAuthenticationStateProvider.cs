@@ -1005,6 +1005,7 @@ public class CustomAuthenticationStateProvider : AuthenticationStateProvider, IC
                     ?? existing?.Email,
             RefreshToken = currentRefreshToken,
             AvatarUrl = existing?.AvatarUrl,
+            AvatarDominantColor = existing?.AvatarDominantColor,
             DisplayName = existing?.DisplayName,
             UserId = existing?.UserId,
             HasPin = existing?.HasPin ?? false
@@ -1024,6 +1025,7 @@ public class CustomAuthenticationStateProvider : AuthenticationStateProvider, IC
                 if (serverUser.DisplayName is not null)
                     localUser.DisplayName = serverUser.DisplayName;
                 localUser.AvatarUrl = serverUser.AvatarUrl;
+                localUser.AvatarDominantColor = serverUser.AvatarDominantColor;
             }
         }
         catch { }

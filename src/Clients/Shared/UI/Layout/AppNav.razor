@@ -90,114 +90,126 @@
 <AuthorizeView>
     <Authorized>
         <div class="app-nav-popover app-nav-popover--profile @(_profileMenuOpen ? "open" : "")"
+             style="@AccountTintStyle"
              @ref="_profilePopoverRef"
              data-sn-layer="@(_profileMenuOpen ? "popover" : null)"
              data-sn-layer-close=".app-nav-backdrop">
             <div class="app-nav-popover-inner">
-                <div class="app-nav-popover-user">
-                    @if (!string.IsNullOrEmpty(_sharedAvatarUrl))
-                    {
-                        <K7Avatar Image="@_sharedAvatarUrl" Letter="@_sharedAvatarLetter">
-                            <span class="connection-badge connection-badge--@_badgeClass"></span>
-                        </K7Avatar>
-                    }
-                    else if (_sharedAvatarMembers is { Count: > 0 })
-                    {
-                        <K7AvatarGroup Members="_sharedAvatarMembers">
-                            <span class="connection-badge connection-badge--@_badgeClass"></span>
-                        </K7AvatarGroup>
-                    }
-                    else
-                    {
-                        <K7Avatar Image="@_avatarUrl" Letter="@_avatarInitial" UserId="@_userId">
-                            <span class="connection-badge connection-badge--@_badgeClass"></span>
-                        </K7Avatar>
-                    }
-                    <div class="app-nav-popover-user-info">
-                        <span class="app-nav-popover-username">@context.User.Identity?.Name</span>
-                        @if (!string.IsNullOrEmpty(_viewingGroupLabel))
+                <div class="app-nav-account">
+                    <NavLink class="app-nav-account-profile focusable" href="@ProfileHref" @onclick="CloseAll" data-testid="app-nav-my-profile">
+                        @if (!string.IsNullOrEmpty(_sharedAvatarUrl))
                         {
-                            <span class="app-nav-popover-viewing-group text-muted text-sm">
-                                <span class="app-nav-popover-viewing-group-inner">@string.Format(L["ViewingAsGroup"], _viewingGroupLabel)</span>
-                            </span>
+                            <K7Avatar Size="lg" Image="@_sharedAvatarUrl" Letter="@_sharedAvatarLetter">
+                                <span class="connection-badge connection-badge--@_badgeClass"></span>
+                            </K7Avatar>
                         }
-                        <span class="app-nav-popover-status">@_badgeTitle</span>
-                    </div>
-                </div>
-                <hr class="k7-menu-divider" />
-                @if (_userId is { } profileUserId)
-                {
-                    <NavLink class="k7-menu-item focusable" href="@($"/users/{profileUserId}")" @onclick="CloseAll">
-                        <span class="k7-menu-item-icon"><K7Icon Icon="@Phosphor.UserCircle" /></span>
-                        <span class="k7-menu-item-text">@L["MyProfile"]</span>
-                    </NavLink>
-                }
-                @if (News.Shown)
-                {
-                    <NavLink class="k7-menu-item focusable" href="@MySpaceRequestsPage.BasePath" @onclick="CloseAll" data-testid="app-nav-my-requests">
-                        <span class="k7-menu-item-icon"><K7Icon Icon="@Phosphor.Tray" /></span>
-                        <span class="k7-menu-item-text">@L["MyRequests"]</span>
-                        @if (News.Count > 0)
+                        else if (_sharedAvatarMembers is { Count: > 0 })
                         {
-                            <span class="k7-menu-item-count" title="@string.Format(L["MyRequestsNews"], News.Count)">@News.Count</span>
+                            <K7AvatarGroup Members="_sharedAvatarMembers">
+                                <span class="connection-badge connection-badge--@_badgeClass"></span>
+                            </K7AvatarGroup>
                         }
-                    </NavLink>
-                    @* The queue an administrator decides on, one click away, with what waits in it. *@
-                    <AuthorizeView Roles="Administrator" Context="queueCtx">
-                        <NavLink class="k7-menu-item focusable" href="@AdminMediaRequestsPanel.BasePath" @onclick="CloseAll" data-testid="app-nav-requests-to-handle">
-                            <span class="k7-menu-item-icon"><K7Icon Icon="@Phosphor.ListChecks" /></span>
-                            <span class="k7-menu-item-text">@L["RequestsToHandle"]</span>
-                            @if (News.ToHandle > 0)
+                        else
+                        {
+                            <K7Avatar Size="lg" Image="@_avatarUrl" Letter="@_avatarInitial" UserId="@_userId">
+                                <span class="connection-badge connection-badge--@_badgeClass"></span>
+                            </K7Avatar>
+                        }
+                        <span class="app-nav-popover-user-info">
+                            <span class="app-nav-popover-username">@context.User.Identity?.Name</span>
+                            @if (!string.IsNullOrEmpty(_viewingGroupLabel))
                             {
-                                <span class="k7-menu-item-count" title="@string.Format(L["RequestsToHandleCount"], News.ToHandle)">@News.ToHandle</span>
+                                <span class="app-nav-popover-viewing-group text-muted text-sm">
+                                    <span class="app-nav-popover-viewing-group-inner">@string.Format(L["ViewingAsGroup"], _viewingGroupLabel)</span>
+                                </span>
+                            }
+                            @* The dot already says "connected": words only when something is wrong. *@
+                            <span class="app-nav-popover-status">
+                                @if (_connected)
+                                {
+                                    @L["MyProfile"]
+                                    <K7Icon Icon="@Phosphor.CaretRight" IconSize="@K7IconSize.Sm" />
+                                }
+                                else
+                                {
+                                    @_badgeTitle
+                                }
+                            </span>
+                        </span>
+                    </NavLink>
+                    <K7IconButton Icon="@Phosphor.Gear" Href="/settings" Class="app-nav-account-settings"
+                                  AriaLabel="@L["Settings"]" title="@L["Settings"]" OnClick="CloseAll" />
+                </div>
+                <div class="app-nav-account-group">
+                    @if (News.Shown)
+                    {
+                        <NavLink class="k7-menu-item focusable" href="@MySpaceRequestsPage.BasePath" @onclick="CloseAll" data-testid="app-nav-my-requests">
+                            <span class="k7-menu-item-icon"><K7Icon Icon="@Phosphor.Tray" /></span>
+                            <span class="k7-menu-item-text">@L["MyRequests"]</span>
+                            @if (News.Count > 0)
+                            {
+                                <span class="k7-menu-item-count" title="@string.Format(L["MyRequestsNews"], News.Count)">@News.Count</span>
                             }
                         </NavLink>
-                    </AuthorizeView>
-                }
-                @if (ShowSessionsLink)
-                {
-                    <NavLink class="k7-menu-item focusable" href="/sessions" @onclick="CloseAll">
-                        <span class="k7-menu-item-icon"><K7Icon Icon="@Phosphor.Queue" /></span>
-                        <span class="k7-menu-item-text">@L["Sessions"]</span>
-                        @if (NowPlayingCount > 0)
-                        {
-                            <span class="k7-menu-item-count">@NowPlayingCount</span>
-                        }
-                    </NavLink>
-                }
-                <button class="k7-menu-item focusable" type="button" @onclick="OpenSyncPlayDialog">
-                    <span class="k7-menu-item-icon"><K7Icon Icon="@Phosphor.UsersThree" /></span>
-                    <span class="k7-menu-item-text">@L["SyncPlay"]</span>
-                    @if (SyncPlay.IsInGroup)
-                    {
-                        <span class="k7-menu-item-badge"></span>
                     }
-                </button>
-                <NavLink class="k7-menu-item focusable" href="/settings" @onclick="CloseAll">
-                    <span class="k7-menu-item-icon"><K7Icon Icon="@Phosphor.Gear" /></span>
-                    <span class="k7-menu-item-text">@L["Settings"]</span>
-                </NavLink>
-                <AuthorizeView Roles="Administrator" Context="adminCtx">
-                    <NavLink class="k7-menu-item focusable" href="/admin" @onclick="CloseAll">
-                        <span class="k7-menu-item-icon"><K7Icon Icon="@Phosphor.ShieldCheck" /></span>
-                        <span class="k7-menu-item-text">@L["Admin"]</span>
-                        @if (_adminStreamCount > 0)
+                    @if (ShowSessionsLink)
+                    {
+                        <NavLink class="k7-menu-item focusable" href="/sessions" @onclick="CloseAll">
+                            <span class="k7-menu-item-icon"><K7Icon Icon="@Phosphor.Queue" /></span>
+                            <span class="k7-menu-item-text">@L["Sessions"]</span>
+                            @if (NowPlayingCount > 0)
+                            {
+                                <span class="k7-menu-item-count">@NowPlayingCount</span>
+                            }
+                        </NavLink>
+                    }
+                    <button class="k7-menu-item focusable" type="button" @onclick="OpenSyncPlayDialog">
+                        <span class="k7-menu-item-icon"><K7Icon Icon="@Phosphor.UsersThree" /></span>
+                        <span class="k7-menu-item-text">@L["SyncPlay"]</span>
+                        @if (SyncPlay.IsInGroup)
                         {
-                            <span class="k7-menu-item-count">@_adminStreamCount</span>
+                            <span class="k7-menu-item-badge"></span>
                         }
-                    </NavLink>
-                </AuthorizeView>
-                @if (DeviceService.GetClientType() != ClientType.Web)
-                {
-                    <button class="k7-menu-item focusable" type="button" @onclick="SwitchUser">
-                        <span class="k7-menu-item-icon"><K7Icon Icon="@Phosphor.UserSwitch" /></span>
-                        <span class="k7-menu-item-text">@L["SwitchUser"]</span>
                     </button>
-                }
-                <button class="k7-menu-item focusable" type="button" @onclick="Logout">
-                    <span class="k7-menu-item-icon"><K7Icon Icon="@Phosphor.SignOut" /></span>
-                    <span class="k7-menu-item-text">@L["Logout"]</span>
-                </button>
+                </div>
+                <AuthorizeView Roles="Administrator" Context="adminCtx">
+                    <div class="app-nav-account-group">
+                        @* The queue an administrator decides on, one click away, with what waits in it. *@
+                        @if (News.Shown)
+                        {
+                            <NavLink class="k7-menu-item focusable" href="@AdminMediaRequestsPanel.BasePath" @onclick="CloseAll" data-testid="app-nav-requests-to-handle">
+                                <span class="k7-menu-item-icon"><K7Icon Icon="@Phosphor.ListChecks" /></span>
+                                <span class="k7-menu-item-text">@L["RequestsToHandle"]</span>
+                                @if (News.ToHandle > 0)
+                                {
+                                    <span class="k7-menu-item-count" title="@string.Format(L["RequestsToHandleCount"], News.ToHandle)">@News.ToHandle</span>
+                                }
+                            </NavLink>
+                        }
+                        <NavLink class="k7-menu-item focusable" href="/admin" @onclick="CloseAll">
+                            <span class="k7-menu-item-icon"><K7Icon Icon="@Phosphor.ShieldCheck" /></span>
+                            <span class="k7-menu-item-text">@L["Admin"]</span>
+                            @if (_adminStreamCount > 0)
+                            {
+                                <span class="k7-menu-item-count">@_adminStreamCount</span>
+                            }
+                        </NavLink>
+                    </div>
+                </AuthorizeView>
+                <div class="app-nav-account-actions">
+                    @if (IsNativeApp)
+                    {
+                        <button class="app-nav-account-action focusable" type="button" @onclick="SwitchUser" data-testid="app-nav-switch-profile">
+                            <K7Icon Icon="@Phosphor.UserSwitch" />
+                            <span>@L["SwitchUser"]</span>
+                        </button>
+                    }
+                    @* An app can be closed: "Quit" asks what is meant, signing out loses the profile. *@
+                    <button class="app-nav-account-action focusable" type="button" @onclick="QuitAsync" data-testid="app-nav-quit">
+                        <K7Icon Icon="@(AppExit.CanExit ? Phosphor.Power : Phosphor.SignOut)" />
+                        <span>@(AppExit.CanExit ? L["Quit"] : L["Logout"])</span>
+                    </button>
+                </div>
             </div>
         </div>
     </Authorized>

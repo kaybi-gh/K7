@@ -1,10 +1,15 @@
 using K7.Clients.ComponentTests.Discovery;
 using K7.Clients.Shared.Interfaces;
+using K7.Clients.Shared.Models;
 using K7.Clients.Shared.Services;
+using K7.Clients.Shared.UI.Components;
+using K7.Clients.Shared.UI.Components.Dialogs;
 using K7.Clients.Shared.UI.Components.Players;
 using K7.Clients.Shared.UI.Layout;
+using K7.Server.Domain.Enums;
 using K7.Shared.Dtos;
 using K7.Shared.Dtos.Discovery;
+using K7.Shared.Dtos.SharedProfiles;
 using K7.Shared.Interfaces;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
@@ -21,6 +26,12 @@ namespace K7.Clients.ComponentTests.Components;
 public class AppNavTests
 {
     private IDiscoveryService _discovery = null!;
+    private IDeviceService _device = null!;
+    private IAppExitService _exit = null!;
+    private IAudioPlayerService _audio = null!;
+    private IK7DialogService _dialogs = null!;
+    private ICustomAuthenticationStateProvider _authentication = null!;
+    private ISharedProfileSessionService _sharedProfile = null!;
     private MyRequestsNewsService _news = null!;
 
     private BunitContext CreateContext(bool requests, bool issues = false, int news = 0, int toHandle = 0, bool admin = false)
@@ -49,13 +60,23 @@ public class AppNavTests
         ctx.Services.AddSingleton(new NowPlayingService(hub, Substitute.For<IDeviceStorageService>()));
         ctx.Services.AddSingleton(musicSessions);
         ctx.Services.AddSingleton(Substitute.For<ISpatialNavService>());
-        ctx.Services.AddSingleton(Substitute.For<ICustomAuthenticationStateProvider>());
-        ctx.Services.AddSingleton(Substitute.For<IDeviceService>());
+        _authentication = Substitute.For<ICustomAuthenticationStateProvider>();
+        _device = Substitute.For<IDeviceService>();
+        _device.GetClientType().Returns(ClientType.Web);
+        _exit = Substitute.For<IAppExitService>();
+        _audio = Substitute.For<IAudioPlayerService>();
+        _dialogs = Substitute.For<IK7DialogService>();
+        _sharedProfile = Substitute.For<ISharedProfileSessionService>();
+        _sharedProfile.ActiveGroup.Returns((SharedProfileDto?)null);
+        ctx.Services.AddSingleton(_authentication);
+        ctx.Services.AddSingleton(_device);
+        ctx.Services.AddSingleton(_exit);
+        ctx.Services.AddSingleton(_audio);
         ctx.Services.AddSingleton(Substitute.For<IUserAdminService>());
         ctx.Services.AddSingleton(Substitute.For<ILocalUserService>());
         ctx.Services.AddSingleton(Substitute.For<ISyncPlayService>());
-        ctx.Services.AddSingleton(Substitute.For<ISharedProfileSessionService>());
-        ctx.Services.AddSingleton(Substitute.For<IK7DialogService>());
+        ctx.Services.AddSingleton(_sharedProfile);
+        ctx.Services.AddSingleton(_dialogs);
         ctx.Services.AddSingleton(Substitute.For<IK7Snackbar>());
         ctx.Services.AddSingleton(Substitute.For<IK7ServerService>());
         ctx.Services.AddSingleton(typeof(IStringLocalizer<>), typeof(EchoLocalizer<>));
@@ -162,6 +183,114 @@ public class AppNavTests
 
         cut.FindAll("[data-testid='app-nav-my-requests'] .k7-menu-item-count").Should().BeEmpty();
         _discovery.Received(1).MarkMyMediaRequestsSeenAsync(Arg.Any<CancellationToken>());
+    }
+
+    private void UseApp(QuitChoice? answer)
+    {
+        _device.GetClientType().Returns(ClientType.Native);
+        _exit.CanExit.Returns(true);
+        var dialog = Substitute.For<IK7DialogReference>();
+        dialog.Result.Returns(Task.FromResult(answer is { } choice ? K7DialogResult.Ok(choice) : K7DialogResult.Cancel()));
+        _dialogs.ShowAsync<QuitDialog>(Arg.Any<string>(), Arg.Any<K7DialogParameters?>(), Arg.Any<K7DialogOptions?>()).Returns(dialog);
+    }
+
+    [Test]
+    public void Quit_ShouldSignOutAtOnce_WhenInABrowser()
+    {
+        using var ctx = CreateContext(requests: false);
+        var cut = ctx.Render<AppNav>();
+
+        cut.Find("[data-testid='app-nav-quit']").Click();
+
+        cut.FindAll("[data-testid='app-nav-switch-profile']").Should().BeEmpty();
+        _authentication.Received(1).LogoutAsync(Arg.Any<CancellationToken>());
+        _exit.DidNotReceive().Exit();
+    }
+
+    [Test]
+    public void Quit_ShouldCloseTheAppAndStaySignedIn_WhenCloseIsPicked()
+    {
+        using var ctx = CreateContext(requests: false);
+        UseApp(QuitChoice.Close);
+        var cut = ctx.Render<AppNav>();
+
+        cut.Find("[data-testid='app-nav-quit']").Click();
+
+        cut.FindAll("[data-testid='app-nav-switch-profile']").Should().ContainSingle();
+        _audio.Received(1).Stop();
+        _exit.Received(1).Exit();
+        _authentication.DidNotReceive().LogoutAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public void Quit_ShouldSignOut_WhenSignOutIsPicked()
+    {
+        using var ctx = CreateContext(requests: false);
+        UseApp(QuitChoice.SignOut);
+        var cut = ctx.Render<AppNav>();
+
+        cut.Find("[data-testid='app-nav-quit']").Click();
+
+        _authentication.Received(1).LogoutAsync(Arg.Any<CancellationToken>());
+        _exit.DidNotReceive().Exit();
+    }
+
+    [Test]
+    public void Quit_ShouldDoNothing_WhenTheDialogIsCanceled()
+    {
+        using var ctx = CreateContext(requests: false);
+        UseApp(answer: null);
+        var cut = ctx.Render<AppNav>();
+
+        cut.Find("[data-testid='app-nav-quit']").Click();
+
+        _exit.DidNotReceive().Exit();
+        _authentication.DidNotReceive().LogoutAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public void Menu_ShouldBlendTheColorsOfTheFirstTwoMembers_WhenTheSharedProfileHasNoPicture()
+    {
+        using var ctx = CreateContext(requests: false);
+        var second = Guid.NewGuid();
+        _sharedProfile.ActiveGroup.Returns(new SharedProfileDto
+        {
+            Id = Guid.NewGuid(),
+            Name = "Salon",
+            HostUserId = Guid.NewGuid(),
+            HasPin = false,
+            Members =
+            [
+                new SharedProfileMemberDto { UserId = Guid.NewGuid(), AvatarUrl = "/a", AvatarDominantColor = "10,20,30" },
+                new SharedProfileMemberDto { UserId = second, DisplayName = "Lou" },
+                new SharedProfileMemberDto { UserId = Guid.NewGuid(), DisplayName = "Max" }
+            ]
+        });
+
+        var cut = ctx.Render<AppNav>();
+
+        cut.Find(".app-nav-popover").GetAttribute("style").Should()
+            .Be($"--account-tint: rgb(10, 20, 30);--account-tint-end: {K7Avatar.GetColorForUser(second)};");
+    }
+
+    [Test]
+    public void Menu_ShouldTakeTheColorOfItsPicture_WhenTheSharedProfileHasOne()
+    {
+        using var ctx = CreateContext(requests: false);
+        _sharedProfile.ActiveGroup.Returns(new SharedProfileDto
+        {
+            Id = Guid.NewGuid(),
+            Name = "Salon",
+            HostUserId = Guid.NewGuid(),
+            HasPin = false,
+            AvatarUrl = "/api/metadata-pictures/1",
+            AvatarDominantColor = "200,100,50",
+            Members = [new SharedProfileMemberDto { UserId = Guid.NewGuid(), DisplayName = "Lou" }]
+        });
+
+        var cut = ctx.Render<AppNav>();
+
+        cut.Find(".app-nav-popover").GetAttribute("style").Should().Be("--account-tint: rgb(200, 100, 50);");
     }
 
     [TestCase("/explore", "app-nav-item--explore")]

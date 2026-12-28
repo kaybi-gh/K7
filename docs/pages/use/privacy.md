@@ -26,7 +26,7 @@ Linked servers are the ones an administrator connected directly to yours.
 
 ## Two more settings
 
-- **Blur reviews until the media has been watched** hides what others wrote about a title until you have seen it.
+- **Hide reviews until the media has been watched** hides what others wrote about a title until you have seen it.
 - **Count what I play in the server activity** lets your plays count in the rows such as "Popular on this server". Your name never shows there.
 
 > [!NOTE]

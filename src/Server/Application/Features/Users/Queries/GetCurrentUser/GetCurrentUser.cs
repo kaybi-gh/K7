@@ -5,7 +5,7 @@ using K7.Server.Domain.Enums;
 
 namespace K7.Server.Application.Features.Users.Queries.GetCurrentUser;
 
-public record GetCurrentUserResult(User User, Guid? AvatarPictureId);
+public record GetCurrentUserResult(User User, Guid? AvatarPictureId, string? AvatarDominantColor = null);
 
 public record GetCurrentUserQuery : IRequest<GetCurrentUserResult>;
 
@@ -37,11 +37,11 @@ public class GetCurrentUserQueryHandler(
             user.Role = roles.FirstOrDefault() ?? Roles.Guest;
         }
 
-        var avatarPictureId = await context.MetadataPictures
+        var avatar = await context.MetadataPictures
             .Where(p => p.UserId == userId && p.Type == MetadataPictureType.UserAvatar)
-            .Select(p => (Guid?)p.Id)
+            .Select(p => new { p.Id, p.DominantColor })
             .FirstOrDefaultAsync(cancellationToken);
 
-        return new GetCurrentUserResult(user, avatarPictureId);
+        return new GetCurrentUserResult(user, avatar?.Id, avatar?.DominantColor);
     }
 }

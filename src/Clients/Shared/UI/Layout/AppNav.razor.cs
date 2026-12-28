@@ -24,13 +24,16 @@ public partial class AppNav : IDisposable
     private ElementReference _profileButtonRef;
     private DotNetObjectReference<LayerCloseCallback>? _profileCloseRef;
     private string _activeNav = "/";
+    private bool _connected;
     private string _badgeClass = "offline";
     private string _badgeTitle = string.Empty;
     private string? _avatarUrl;
+    private string? _avatarColor;
     private Guid? _userId;
     private string _avatarInitial = "?";
     private string? _viewingGroupLabel;
     private string? _sharedAvatarUrl;
+    private string? _sharedAvatarColor;
     private string _sharedAvatarLetter = "?";
     private IReadOnlyList<K7AvatarGroupItem>? _sharedAvatarMembers;
     private bool _chatOpen;
@@ -60,6 +63,8 @@ public partial class AppNav : IDisposable
     [Inject] private NowPlayingService NowPlaying { get; set; } = default!;
     [Inject] private IMusicSessionApi MusicSessions { get; set; } = default!;
     [Inject] private MyRequestsNewsService News { get; set; } = default!;
+    [Inject] private IAppExitService AppExit { get; set; } = default!;
+    [Inject] private IAudioPlayerService AudioPlayer { get; set; } = default!;
 
     private int NowPlayingCount => NowPlaying.OtherDeviceSessions.Count;
 
@@ -75,6 +80,42 @@ public partial class AppNav : IDisposable
         NowPlayingCount > 0 || _savedSessionCount > 0 || !_savedSessionsKnown;
 
     public bool IsAnyMenuOpen => _profileMenuOpen;
+
+    private bool IsNativeApp => DeviceService.GetClientType() != ClientType.Web;
+
+    private string ProfileHref => _userId is { } id ? $"/users/{id}" : "/settings/account";
+
+    /// <summary>
+    /// Color behind the avatar in the menu: the one of the picture, or of the letter. A shared
+    /// profile without its own picture goes from its first member shown to the second.
+    /// </summary>
+    private string AccountTintStyle
+    {
+        get
+        {
+            if (!string.IsNullOrEmpty(_sharedAvatarUrl))
+                return DominantColorCss.ToVariableStyle("--account-tint", _sharedAvatarColor);
+
+            if (_sharedAvatarMembers is { Count: > 0 } members)
+            {
+                var first = AvatarColor(members[0].Image, members[0].DominantColor, members[0].UserId);
+                var second = members.Count > 1
+                    ? AvatarColor(members[1].Image, members[1].DominantColor, members[1].UserId)
+                    : null;
+                return DominantColorCss.ToVariableStyle("--account-tint", first)
+                    + DominantColorCss.ToVariableStyle("--account-tint-end", second);
+            }
+
+            return DominantColorCss.ToVariableStyle("--account-tint", AvatarColor(_avatarUrl, _avatarColor, _userId));
+        }
+    }
+
+    // A picture whose color is not known yet keeps the default of the style sheet: the color of
+    // the letter would have nothing to do with it.
+    private static string? AvatarColor(string? image, string? dominantColor, Guid? userId) =>
+        !string.IsNullOrEmpty(image) ? dominantColor
+        : userId is { } id ? K7Avatar.GetColorForUser(id)
+        : null;
 
     protected override async Task OnInitializedAsync()
     {
@@ -110,6 +151,7 @@ public partial class AppNav : IDisposable
             {
                 _userId = me.Id;
                 _avatarUrl = me.AvatarUrl;
+                _avatarColor = me.AvatarDominantColor;
                 var name = SystemUserLabel.ForName(me.DisplayName ?? me.UserName, S);
                 _avatarInitial = string.IsNullOrEmpty(name) ? "?" : name[..1].ToUpperInvariant();
             }
@@ -117,6 +159,7 @@ public partial class AppNav : IDisposable
             {
                 _userId = null;
                 _avatarUrl = null;
+                _avatarColor = null;
                 _avatarInitial = "?";
             }
         }
@@ -146,6 +189,7 @@ public partial class AppNav : IDisposable
 
             _userId = local.UserId;
             _avatarUrl = local.AvatarUrl;
+            _avatarColor = local.AvatarDominantColor;
             var name = SystemUserLabel.ForName(local.DisplayName ?? local.UserName, S);
             _avatarInitial = string.IsNullOrEmpty(name) ? "?" : name[..1].ToUpperInvariant();
         }
@@ -302,6 +346,7 @@ public partial class AppNav : IDisposable
 
     private void UpdateBadge(HubConnectionState state)
     {
+        _connected = state == HubConnectionState.Connected;
         (_badgeClass, _badgeTitle) = state switch
         {
             HubConnectionState.Connected => ("connected", L["Connected"]),
@@ -322,6 +367,36 @@ public partial class AppNav : IDisposable
     {
         CloseAll();
         await CustomAuthenticationStateProvider.LoginAsync();
+    }
+
+    /// <summary>
+    /// In the browser there is only signing out. An app asks first: people press this to close
+    /// K7, and signing out takes their profile off the device.
+    /// </summary>
+    private async Task QuitAsync()
+    {
+        if (!IsNativeApp)
+        {
+            await Logout();
+            return;
+        }
+
+        CloseAll();
+        var dialog = await DialogService.ShowAsync<QuitDialog>(
+            AppExit.CanExit ? L["Quit"] : L["Logout"],
+            options: new K7DialogOptions { MaxWidth = K7DialogMaxWidth.ExtraSmall, FullWidth = true });
+        var result = await dialog.Result;
+        if (result is null || result.Canceled || result.Data is not QuitChoice choice)
+            return;
+
+        if (choice == QuitChoice.SignOut)
+        {
+            await Logout();
+            return;
+        }
+
+        AudioPlayer.Stop();
+        AppExit.Exit();
     }
 
     private async Task Logout()
@@ -537,6 +612,7 @@ public partial class AppNav : IDisposable
     {
         var activeGroup = SharedProfileSession?.ActiveGroup;
         _sharedAvatarUrl = activeGroup?.AvatarUrl;
+        _sharedAvatarColor = activeGroup?.AvatarDominantColor;
         _sharedAvatarLetter = string.IsNullOrEmpty(activeGroup?.Name)
             ? "?"
             : activeGroup.Name[..1].ToUpperInvariant();
@@ -546,6 +622,7 @@ public partial class AppNav : IDisposable
                 {
                     UserId = m.UserId,
                     Image = m.AvatarUrl,
+                    DominantColor = m.AvatarDominantColor,
                     Letter = GetMemberInitial(m.DisplayName)
                 })
                 .ToList()

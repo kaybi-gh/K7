@@ -49,6 +49,7 @@
             <K7Button OnClick="ShowSelectLocalUser">Choose a local user</K7Button>
             <K7Button OnClick="ShowCreateSharedProfile">Create a shared profile</K7Button>
             <K7Button OnClick="ShowLeaveSharedProfile">Leave a shared profile</K7Button>
+            <K7Button OnClick="ShowQuit">Quit or sign out</K7Button>
             <K7Button OnClick="ShowSharedProfileHost">Host settings</K7Button>
             <K7Button OnClick="ShowReassignHistory">Reassign playback history</K7Button>
         </div>
@@ -509,6 +510,9 @@
         p.Add(x => x.OtherMembers, _sharedProfile.Members);
         return DialogService.ShowAsync<LeaveSharedProfileDialog>("Leave shared profile", p);
     }
+
+    private Task ShowQuit() =>
+        DialogService.ShowAsync<QuitDialog>("Quit", options: new K7DialogOptions { MaxWidth = K7DialogMaxWidth.ExtraSmall, FullWidth = true });
 
     private Task ShowSharedProfileHost()
     {

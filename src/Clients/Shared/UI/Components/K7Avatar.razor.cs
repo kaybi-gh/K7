@@ -83,7 +83,8 @@ public partial class K7Avatar
         }
     }
 
-    private static string GetColorForUser(Guid userId)
+    /// <summary>Color of the letter shown for an account without a picture.</summary>
+    public static string GetColorForUser(Guid userId)
     {
         var hash = Math.Abs(userId.GetHashCode());
         return Palette[hash % Palette.Length];

@@ -901,6 +901,7 @@ public partial class SettingsAccountPage
             return;
 
         local.AvatarUrl = avatarUrl;
+        local.AvatarDominantColor = null;
         LocalUserService.SaveOrUpdate(local);
     }
 }
