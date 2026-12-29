@@ -49,6 +49,7 @@ public partial class K7VirtualGrid<TItem> : IAsyncDisposable
     private bool _observing;
     private bool _disposed;
     private bool _pendingProviderRefresh;
+    private bool _providerAnswered;
 
     private List<List<TItem>> _rows = [];
     private bool _syncedGlideLetters;
@@ -332,6 +333,12 @@ public partial class K7VirtualGrid<TItem> : IAsyncDisposable
                 TotalRows = totalRows
             };
             SyncKeyNavExtent();
+            if (!_providerAnswered)
+            {
+                _providerAnswered = true;
+                _ = InvokeAsync(StateHasChanged);
+            }
+
             return new ItemsProviderResult<List<TItem>>(rows, totalRows);
         }
         catch (OperationCanceledException) when (request.CancellationToken.IsCancellationRequested)
@@ -433,6 +440,9 @@ public partial class K7VirtualGrid<TItem> : IAsyncDisposable
             ? $"{columns} height: {_estimatedRowHeight}px;"
             : columns;
     }
+
+    private int FirstRowCount =>
+        _containerHeight > 0 ? Math.Clamp((int)Math.Ceiling(_containerHeight / _estimatedRowHeight), 1, 6) : 3;
 
     private bool HasContent() =>
         Items is { Count: > 0 } || ItemsProvider is not null;

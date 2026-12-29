@@ -23,7 +23,7 @@
              style="@(string.IsNullOrEmpty(DisplayCoverUrl) ? null : $"background-image: url('{DisplayCoverUrl}')")">
         </div>
 
-        <div class="fullscreen-player-content" @onclick:stopPropagation="true">
+        <div class="fullscreen-player-content" data-initial-focus=".fullscreen-fab-wrap .k7-fab" @onclick:stopPropagation="true">
             @if (IsSyncPlayMode && SyncPlay.ShowReactions)
             {
                 <SyncPlayReactionOverlay />

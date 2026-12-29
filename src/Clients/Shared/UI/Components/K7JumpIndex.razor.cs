@@ -57,6 +57,8 @@ public partial class K7JumpIndex : IAsyncDisposable
             return;
 
         _dragging = false;
+        // The same letter can be picked again after the list was scrolled away from it.
+        _activeLabel = null;
         _ = InvokeAsync(StateHasChanged);
     }
 
@@ -65,7 +67,8 @@ public partial class K7JumpIndex : IAsyncDisposable
         if (_disposed)
             return;
 
-        _activeLabel = label;
+        // Not kept as the active letter: browseView.js lights the one of the title in focus, and
+        // this one would stay lit wherever the list goes next.
         await OnJumpRequested.InvokeAsync(label);
     }
 

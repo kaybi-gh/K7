@@ -408,6 +408,109 @@ html[data-theme="default-light"] .media-hero-name {
    ============================================================ */
 
 @media (min-width: 600px) {
+    /* ---------- The title block always holds in the hero ---------- */
+
+    /* Its logo takes the room the text leaves and gets smaller in a low window. When even the
+       smallest logo does not fit, the hero grows with its content instead of cutting it. */
+    .media-hero-main {
+        min-height: fit-content !important;
+    }
+
+    .media-hero-backdrop-zone:has(> .media-hero-logo:not(.k7-img-wrap--custom-fallback)) {
+        display: flex;
+        flex: 1 1 4rem;
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: flex-end;
+        min-height: 4rem;
+    }
+
+    /* Under a long summary the logo reaches the top of the page: it stops below the back arrow. */
+    .media-hero-main > .k7-back-btn ~ .media-hero > .media-hero-backdrop-zone {
+        padding-top: 4.5rem;
+        /* The arrow, then the smallest logo. */
+        min-height: 8.5rem;
+    }
+
+    .media-hero-backdrop-zone > .media-hero-logo:not(.k7-img-wrap--custom-fallback) {
+        display: flex;
+        flex: 0 1 auto;
+        flex-direction: column;
+        align-items: flex-start;
+        min-height: 0;
+    }
+
+    .media-hero-backdrop-zone > .media-hero-logo .k7-img {
+        flex: 0 1 auto;
+        min-height: 0;
+    }
+
+    /* These sizes follow their content: the logo keeps its own height. */
+    :is(.media-pages--size-half, .media-pages--size-third) .media-hero-backdrop-zone:has(> .media-hero-logo) {
+        flex: 1 0 auto;
+    }
+
+    /* ---------- The veil behind the title block ---------- */
+
+    /* The scrims of the backdrop only darken its sides: over a light picture the overview, wider
+       than them, could not be read. This one stands behind the title block, wherever the page
+       puts it (at the bottom, or on top of the seasons on a TV), and leaves the rest alone. In the
+       color of the page, tinted by the artwork, like on a phone. Not on
+       the page of a person, whose backdrop has stronger scrims of its own. */
+    :is(.movie-page, .serie-page, .episode-page) .media-hero-main > .media-hero {
+        position: relative;
+    }
+
+    :is(.movie-page, .serie-page, .episode-page) .media-hero-main > .media-hero::before {
+        content: "";
+        position: absolute;
+        z-index: -1;
+        left: 0;
+        bottom: -5rem;
+        width: min(100% + 10rem, 66rem, 100vw);
+        height: min(100% + 5rem, 46rem);
+        pointer-events: none;
+        background: radial-gradient(
+            ellipse 100% 74% at 0% 68%,
+            color-mix(in srgb, var(--media-wash-color) 80%, transparent) 0%,
+            color-mix(in srgb, var(--media-wash-color) 70%, transparent) 44%,
+            color-mix(in srgb, var(--media-wash-color) 32%, transparent) 74%,
+            transparent 100%
+        );
+        -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 48%, #000 78%, transparent 100%);
+        mask-image: linear-gradient(to bottom, transparent 0%, #000 48%, #000 78%, transparent 100%);
+    }
+
+    /* Never past the title block when the sections of the page follow it: the block is above
+       them, the veil would darken their first heading. */
+    :is(.movie-page, .serie-page, .episode-page) .media-hero-main > .media-hero:not(:has(~ :not(.media-hero-scroll-hint)))::before {
+        bottom: 0;
+        height: min(100%, 46rem);
+        -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 48%, #000 84%, transparent 100%);
+        mask-image: linear-gradient(to bottom, transparent 0%, #000 48%, #000 84%, transparent 100%);
+    }
+
+    /* On an edge it stops with the artwork: the bottom of the card, or the line of the cut. Only
+       where the title block does too: the seasons of a TV stand between it and the edge. */
+    :is(.media-pages--hero-cut, .media-pages--hero-banner):is(.media-pages--size-half, .media-pages--size-third) :is(.movie-page, .serie-page, .episode-page) .media-hero-main > .media-hero:not(:has(~ :not(.media-hero-scroll-hint)))::before {
+        bottom: 0;
+        width: min(100% + 10rem, 66rem, 100vw - 2 * var(--space-10));
+        height: min(100%, 42rem);
+        border-end-start-radius: inherit;
+        -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 48%);
+        mask-image: linear-gradient(to bottom, transparent 0%, #000 48%);
+    }
+
+    .media-pages--hero-banner :is(.movie-page, .serie-page, .episode-page) .media-hero-main > .media-hero {
+        border-end-start-radius: var(--radius-xl);
+    }
+
+    /* The card ends above the bottom of the hero. */
+    .media-pages--hero-banner:is(.media-pages--size-half, .media-pages--size-third) :is(.movie-page, .serie-page, .episode-page) .media-hero-main > .media-hero:not(:has(~ :not(.media-hero-scroll-hint)))::before {
+        bottom: var(--media-card-margin);
+        height: min(100% - 2 * var(--media-card-margin), 42rem);
+    }
+
     /* ---------- Size of the backdrop: half or a third of the screen ---------- */
 
     /* The hero stops taking the whole screen, so what follows shows without scrolling. It never

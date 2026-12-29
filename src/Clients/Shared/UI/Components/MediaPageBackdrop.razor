@@ -6,7 +6,7 @@
      aria-hidden="true">
     @if (_resolvedImageUrl is not null)
     {
-        <img class="media-page-backdrop__image"
+        <img class="media-page-backdrop__image @(_opensOnKnownImage == true ? "media-page-backdrop__image--known" : "")"
              src="@_resolvedImageUrl"
              alt=""
              decoding="async"

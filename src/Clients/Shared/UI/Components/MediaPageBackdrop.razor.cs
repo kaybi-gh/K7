@@ -52,6 +52,13 @@ public partial class MediaPageBackdrop : IAsyncDisposable
     [Parameter]
     public bool SoftStillBlurEnabled { get; set; }
 
+    /// <summary>
+    /// A picture given to <see cref="ApplyFocusedImage"/> is decoded and starts to fade in: the
+    /// moment to change what goes with it, such as the color of the page.
+    /// </summary>
+    [Parameter]
+    public EventCallback<string> OnFocusedImageShown { get; set; }
+
     private ElementReference _rootRef;
     private IJSObjectReference? _module;
     private bool _scrollAttached;
@@ -62,6 +69,8 @@ public partial class MediaPageBackdrop : IAsyncDisposable
     private string? _resolvedSecondaryImageUrl;
     private (string? Image, string? HighRes, string? Secondary, string? SecondaryHighRes) _resolvedInputs;
     private bool _hasResolvedInputs;
+    // Decided once: the picture the page opens on was already on screen, a fade would blink.
+    private bool? _opensOnKnownImage;
     private readonly string?[] _layerUrls = [null, null];
     private readonly bool[] _layerSoft = [false, false];
     private int _activeLayer;
@@ -101,6 +110,7 @@ public partial class MediaPageBackdrop : IAsyncDisposable
             _resolvedSecondaryImageUrl = PickHeroImageUrl(SecondaryImageUrl, SecondaryHighResImageUrl, width);
             _resolvedInputs = inputs;
             _hasResolvedInputs = _lastViewportCssWidth is not null;
+            _opensOnKnownImage ??= MediaBackdropMemory.Contains(ImageUrl);
         }
 
         if (_disposed || _module is null)
@@ -351,6 +361,7 @@ public partial class MediaPageBackdrop : IAsyncDisposable
         _activeLayer = targetLayer;
         _focusedLayerVisible = true;
         await SafeStateHasChangedAsync();
+        await InvokeAsync(() => OnFocusedImageShown.InvokeAsync(url));
     }
 
     private async Task SafeStateHasChangedAsync()

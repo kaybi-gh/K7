@@ -151,6 +151,29 @@
 }
 
 /* Queue page of phones: no number and no remove button, which needs a pointer to show. */
+/* Read from a couch: the lines of a list on a TV are larger than on a desk. */
+html.platform-tv .queue-item-title {
+    font-size: var(--text-lg);
+}
+
+html.platform-tv .queue-item-artist,
+html.platform-tv .queue-item-index,
+html.platform-tv .queue-item-duration {
+    font-size: var(--text-base);
+}
+
+html.platform-tv ::deep .queue-item-cover,
+html.platform-tv ::deep .queue-item-cover-placeholder {
+    /* The picture sets its own size inline. */
+    width: 56px !important;
+    height: 56px !important;
+}
+
+html.platform-tv ::deep .queue-item-cover img {
+    width: 100% !important;
+    height: 100% !important;
+}
+
 .fullscreen-player-queue--compact .queue-item-index,
 .fullscreen-player-queue--compact ::deep .queue-item-remove {
     display: none;

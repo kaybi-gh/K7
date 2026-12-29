@@ -1,4 +1,5 @@
 using K7.Clients.Shared.UI.Components;
+using K7.Clients.Shared.UI.Helpers;
 
 namespace K7.Clients.ComponentTests.Components;
 
@@ -55,6 +56,24 @@ public class MediaPageBackdropTests
             .Add(x => x.ScrollFadeEnabled, false));
 
         ImageSrc(cut).Should().Be("https://img.test/a.jpg");
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public void FirstRender_ShouldSkipTheFade_OnlyWhenTheImageWasAlreadyOnScreen(bool known)
+    {
+        using var ctx = new BunitContext();
+        ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+        SetupModule(ctx);
+        var url = $"https://img.test/{Guid.NewGuid():N}.jpg";
+        if (known)
+            MediaBackdropMemory.Remember(Guid.NewGuid().ToString(), url);
+
+        var cut = ctx.Render<MediaPageBackdrop>(p => p
+            .Add(x => x.ImageUrl, url)
+            .Add(x => x.ScrollFadeEnabled, false));
+
+        cut.FindAll(".media-page-backdrop__image--known").Should().HaveCount(known ? 1 : 0);
     }
 
     [TestCase(1920, "https://img.test/capped.jpg")]

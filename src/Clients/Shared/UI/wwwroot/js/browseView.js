@@ -1241,6 +1241,12 @@ export function initVirtualKeyNav(scrollRoot, itemHeight, options = {}) {
     const onScroll = () => {
         if (_waitingForRow)
             tryFulfillPendingFocus();
+        // Back at the top from elsewhere (toolbar, bar of the app): no title is in focus any more.
+        if (_jumpLetter && scrollRoot.scrollTop <= 0) {
+            const active = document.activeElement;
+            const index = jumpIndexElement();
+            if (!scrollRoot.contains(active) && !(index && index.contains(active))) markJumpLetter('');
+        }
     };
     scrollRoot.addEventListener('scroll', onScroll, { passive: true });
     _gridKeyHandlers.set(scrollRoot, {

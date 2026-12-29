@@ -164,6 +164,19 @@ var SpatialNav = (function () {
         return null;
     }
 
+    // Where a layer starts: what it asks for with data-initial-focus, else its first control (the
+    // cross of a dialog).
+    function initialFocusOf(container) {
+        var initial = container.querySelector('[data-initial-focus]');
+        if (initial) {
+            var selector = initial.getAttribute('data-initial-focus');
+            return isInitialFocusSelector(selector)
+                ? (container.querySelector(selector) || initial)
+                : initial;
+        }
+        return getFocusables(container)[0] || null;
+    }
+
     function autoFocusLayer(layer) {
         var attempts = 5;
         function tryFocus() {
@@ -191,19 +204,7 @@ var SpatialNav = (function () {
             if (layer.focusSelector) {
                 target = container.querySelector(layer.focusSelector);
             }
-            if (!target) {
-                var initial = container.querySelector('[data-initial-focus]');
-                if (initial) {
-                    var selector = initial.getAttribute('data-initial-focus');
-                    target = isInitialFocusSelector(selector)
-                        ? (container.querySelector(selector) || initial)
-                        : initial;
-                }
-            }
-            if (!target) {
-                var items = getFocusables(container);
-                target = items.length > 0 ? items[0] : null;
-            }
+            if (!target) target = initialFocusOf(container);
             if (target) {
                 target.focus({ preventScroll: true });
             } else if (--attempts > 0) {
@@ -439,6 +440,68 @@ var SpatialNav = (function () {
         } catch (e) {
             if (idx === 0) carouselRoot.__embla.scrollTo(0, true);
         }
+    }
+
+    // Up or down while a carousel still slides: the next element is looked for where things are
+    // on screen, and the focused card is not at its place yet. Focus landed a few cards further
+    // in the other row, which then slid to bring that card to its start. Every sliding track is
+    // put where it is going for the time of the key event; Embla writes its real position again
+    // on its next frame, before anything is painted.
+    function placeSlidingCarouselsAtTarget() {
+        document.querySelectorAll('[data-carousel]').forEach(function (root) {
+            if (!root.__embla) return;
+            try {
+                var engine = root.__embla.internalEngine();
+                var target = engine.target.get();
+                if (Math.abs(target - engine.offsetLocation.get()) > 1)
+                    engine.translate.to(target);
+            } catch (e) { /* the search uses the current position */ }
+        });
+    }
+
+    // Focus came from outside this carousel: it stays still when the card shows entirely, and
+    // moves only by what it takes when the card is cut on the right.
+    function scrollCarouselForArrival(el) {
+        var root = el.closest('[data-carousel]');
+        var item = el.closest('[data-carousel-item]');
+        var viewport = root && root.querySelector('[data-carousel-viewport]');
+        var container = root && root.querySelector('.carousel-container');
+        if (!root || !root.__embla || !item || !viewport || !container) {
+            scrollCarouselToElement(el);
+            return;
+        }
+
+        try {
+            var engine = root.__embla.internalEngine();
+            var target = engine.target.get();
+            var itemRect = item.getBoundingClientRect();
+            // From the start of the track, whatever its position on this frame.
+            var left = itemRect.left - container.getBoundingClientRect().left + target;
+            var over = left + itemRect.width - viewport.getBoundingClientRect().width;
+            if (left < -1) {
+                scrollCarouselToElement(el);
+                return;
+            }
+            if (over <= 1) return;
+
+            var snaps = engine.scrollSnaps;
+            for (var i = 0; i < snaps.length; i++) {
+                if (target - snaps[i] >= over) {
+                    root.__embla.scrollTo(i);
+                    return;
+                }
+            }
+            root.__embla.scrollTo(snaps.length - 1);
+        } catch (e) {
+            scrollCarouselToElement(el);
+        }
+    }
+
+    // In a carousel that did not move on arrival, the focused card can be away from the start.
+    // Going left there, the card before is already on screen: scrolling to it would slide the
+    // row the other way.
+    function isScrollNeeded(embla, targetIdx, direction) {
+        return direction !== 'ArrowLeft' || embla.selectedScrollSnap() > targetIdx;
     }
 
     function scheduleScrollCarouselWhenReady(el) {
@@ -702,7 +765,7 @@ var SpatialNav = (function () {
             _carouselStepFramePending = true;
             requestAnimationFrame(function () { _carouselStepFramePending = false; });
             target.focus({ preventScroll: true });
-            if (carousel.__embla) {
+            if (carousel.__embla && isScrollNeeded(carousel.__embla, targetIdx, direction)) {
                 try {
                     var engine = carousel.__embla.internalEngine();
                     engine.scrollBody.useBaseFriction().useDuration(CAROUSEL_HOLD_DURATION);
@@ -715,7 +778,7 @@ var SpatialNav = (function () {
             return true;
         }
 
-        if (carousel.__embla) {
+        if (carousel.__embla && isScrollNeeded(carousel.__embla, targetIdx, direction)) {
             try {
                 carousel.__embla.scrollTo(targetIdx);
             } catch (e) {
@@ -3072,6 +3135,31 @@ var SpatialNav = (function () {
                 e.stopPropagation();
                 return;
             }
+            // The page is still loading and has nothing to focus: Down would land in the top bar.
+            if (arrowKey === 'ArrowDown' && (!el || el === document.body)
+                && !peekLayer() && getFocusablesInPageContent().length === 0) {
+                e.preventDefault();
+                e.stopImmediatePropagation();
+                return;
+            }
+            if (arrowKey === 'ArrowUp' || arrowKey === 'ArrowDown')
+                placeSlidingCarouselsAtTarget();
+            if (el && el.closest('.k7-menu-dropdown--open') && handleMenuPanelNav(el, arrowKey)) {
+                e.preventDefault();
+                e.stopImmediatePropagation();
+                return;
+            }
+            if (el && el.closest('.media-list-row') && handleListRowNav(el, arrowKey)) {
+                e.preventDefault();
+                e.stopImmediatePropagation();
+                return;
+            }
+            if ((arrowKey === 'ArrowLeft' || arrowKey === 'ArrowRight')
+                && el && el.closest('tr.k7-data-table-row') && handleTableRowNav(el, arrowKey)) {
+                e.preventDefault();
+                e.stopImmediatePropagation();
+                return;
+            }
             // Virtual browse grids: keep Up/Down inside the grid (placeholders / next row).
             // Right still reaches the jump-index via SpatialNavigation.
             if ((arrowKey === 'ArrowDown' || arrowKey === 'ArrowUp')
@@ -3189,7 +3277,9 @@ var SpatialNav = (function () {
         rememberPageContentFocus(e.target);
         if (!isAppNavFocusable(e.target)) return;
         var from = e.relatedTarget;
-        if (from && from.closest && !from.closest('.app-nav') && !isInsideInactiveFeedHub(from)) {
+        // A menu that closes gives the focus back to its button: nobody chose the bar.
+        if (from && from.closest && !from.closest('.app-nav') && !isInsideInactiveFeedHub(from)
+            && !isOverlayFocus(from)) {
             _userChoseAppNav = true;
             markPageFocusSettled();
         }
@@ -3203,10 +3293,10 @@ var SpatialNav = (function () {
         if (layer && layer.el) {
             if (!e.target || e.target === document.body) return;
             if (!layer.el.contains(e.target)) {
-                var items = getFocusables(layer.el);
-                if (items.length > 0) {
+                var start = initialFocusOf(layer.el);
+                if (start) {
                     _guardingFocus = true;
-                    items[0].focus({ preventScroll: true });
+                    start.focus({ preventScroll: true });
                     _guardingFocus = false;
                 }
                 return;
@@ -3245,9 +3335,18 @@ var SpatialNav = (function () {
 
     // Focus Scroll Listener
 
+    var _focusCameFrom = null;
+
     document.addEventListener('focus', function (e) {
         var el = e.target;
         if (!el || !el.closest) return;
+        // Not relatedTarget: it is null when the page gave up focus before it set the next one.
+        var from = _focusCameFrom;
+        _focusCameFrom = el;
+        var row = el.closest('[data-carousel]');
+        var scrollRow = row && from && from.isConnected && !row.contains(from)
+            ? scrollCarouselForArrival
+            : scrollCarouselToElement;
 
         setTimeout(function () {
             if (!el.matches || !el.matches(FOCUSABLE)) return;
@@ -3281,13 +3380,13 @@ var SpatialNav = (function () {
                 }
             }
             if (!_carouselNavHandled) {
-                scrollCarouselToElement(el);
+                scrollRow(el);
             }
             var tvScrollRoot = tvScrollRootEarly;
             var hasTvScroll = !!(tvScrollRoot && window.K7 && window.K7.TvDetailScroll && window.K7.TvDetailScroll.hasInstance(tvScrollRoot));
             if (tvScrollRoot && !el.closest('[data-tv-scroll-zone="below"]')) {
                 if (!_carouselNavHandled) {
-                    scrollCarouselToElement(el);
+                    scrollRow(el);
                 }
                 // Only clamp the hero view for the actions row; other hero focusables
                 // (synopsis, etc.) must not yank scroll while browsing below content.
@@ -3601,9 +3700,9 @@ var SpatialNav = (function () {
     function focusFirstFocusableInPage() {
         var layer = peekLayer();
         if (layer) {
-            var items = getFocusables(layer.el);
-            if (items.length > 0) {
-                items[0].focus({ preventScroll: true });
+            var start = initialFocusOf(layer.el);
+            if (start) {
+                start.focus({ preventScroll: true });
                 markPageFocusSettled();
                 return;
             }
@@ -3718,6 +3817,36 @@ var SpatialNav = (function () {
         _selectionModeCallback = null;
         resetPageFocusSettled();
         setTimeout(ensurePageFocus, 150);
+    }
+
+    // A page opened from the account menu: the menu gives the focus back to the avatar when it
+    // closes, and the page would open with nothing in focus. A key pressed meanwhile wins.
+    function followAccountMenu(e) {
+        if (!e.target || !e.target.closest || !e.target.closest('.app-nav-popover')) return;
+        if (!document.documentElement.classList.contains('platform-tv')
+            && document.documentElement.dataset.inputModality !== 'keyboard') return;
+
+        var from = window.location.pathname;
+        var done = false;
+        function onKey() { done = true; }
+        var delays = [300, 700, 1300, 2200];
+        // The key that made this click is still down.
+        setTimeout(function () { window.addEventListener('keydown', onKey, true); }, 0);
+        delays.forEach(function (delay, index) {
+            setTimeout(function () {
+                var active = document.activeElement;
+                var inBar = !active || active === document.body || isAppNavFocusable(active);
+                if (!done && inBar && window.location.pathname !== from && !peekLayer()
+                    && getFocusablesInPageContent().length > 0) {
+                    resetPageFocusSettled();
+                    // Settings: the entry of the page on screen, not the search above it.
+                    var entry = document.querySelector('.page-sidebar a.active.focusable');
+                    if (!entry || !focusTargetElement(entry)) focusFirstInPage();
+                    done = true;
+                }
+                if (index === delays.length - 1) window.removeEventListener('keydown', onKey, true);
+            }, delay);
+        });
     }
 
     // Home Escape
@@ -4056,6 +4185,7 @@ var SpatialNav = (function () {
             e.stopImmediatePropagation();
         }, true);
         document.addEventListener('enhancedload', onPageNavigated);
+        document.addEventListener('click', followAccountMenu, true);
         setTimeout(ensurePageFocus, 200);
 
         document.addEventListener('click', noteSearchIntent, true);
@@ -4685,6 +4815,20 @@ K7.setNativePlayerActive = function (active, windowsWebVideo) {
             setTimeout(function () {
                 requestAnimationFrame(settleAfterNativeVideo);
             }, 220);
+            // The page then reads the progress again and may replace its Play button: the focus
+            // would fall to the top bar. Until a key is pressed, bring it back.
+            var keyPressed = false;
+            var onKey = function () { keyPressed = true; };
+            window.addEventListener('keydown', onKey, true);
+            [600, 1200, 2000].forEach(function (delay, index, delays) {
+                setTimeout(function () {
+                    var active = document.activeElement;
+                    var lost = !active || active === document.body || !!active.closest('.app-nav');
+                    if (!keyPressed && lost && !document.body.classList.contains('native-player-active'))
+                        window.K7.restoreFocusAfterNativeVideo();
+                    if (index === delays.length - 1) window.removeEventListener('keydown', onKey, true);
+                }, delay);
+            });
         });
     }
 };
@@ -7300,7 +7444,7 @@ K7.PagePosition = (function () {
     var HOLD_FOCUS_MS = 1200;
     // Pages settle their scroll and focus shortly after they render: keep the position that long.
     var SETTLE_MS = 700;
-    var NOT_PAGE = '.app-nav, .k7-menu-dropdown, .k7-select-dropdown, .k7-search-select-dropdown, .k7-dialog-backdrop, .k7-dialog-paper, [data-sn-layer]';
+    var NOT_PAGE = '.app-nav, .page-sidebar, .k7-menu-dropdown, .k7-select-dropdown, .k7-search-select-dropdown, .k7-dialog-backdrop, .k7-dialog-paper, [data-sn-layer]';
 
     var _entries = {};
     var _current = position();
@@ -7320,10 +7464,9 @@ K7.PagePosition = (function () {
         return document.querySelector('.page-route');
     }
 
-    // Settings and admin have their own way back (zones).
+    // Pages with an index have their own way back (zones).
     function isExcluded(root) {
-        return !root || !!root.querySelector('.k7-settings-split, .k7-settings-sidebar')
-            || /^\/(settings|admin)(\/|$)/.test(window.location.pathname);
+        return !root || !!root.querySelector('.k7-settings-split, .k7-settings-sidebar');
     }
 
     function carouselTitle(carousel) {
@@ -7462,7 +7605,13 @@ K7.PagePosition = (function () {
         if (!run) return;
         var now = performance.now();
         var root = routeRoot();
-        if (now - run.start > WAIT_MS || hubPage() || !root) {
+        var hub = hubPage();
+        // Leaving a hub page (Discover) for the one before it: it is still up for a moment.
+        if (hub && !run.switched && now - run.start <= SWITCH_MS) {
+            requestAnimationFrame(step);
+            return;
+        }
+        if (now - run.start > WAIT_MS || hub || !root) {
             stop();
             return;
         }
@@ -7516,7 +7665,9 @@ K7.PagePosition = (function () {
         _restore = {
             entry: entry,
             start: performance.now(),
-            before: root ? Array.from(root.querySelectorAll('h1, img, [data-carousel], .focusable')).slice(0, 80) : [],
+            // The sidebar stays from one page of the menu to the next.
+            before: root ? Array.from(root.querySelectorAll('h1, img, [data-carousel], .focusable'))
+                .filter(function (el) { return !el.closest('.page-sidebar'); }).slice(0, 80) : [],
             switched: false,
             contentAt: 0,
             settledAt: 0

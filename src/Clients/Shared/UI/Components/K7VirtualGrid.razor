@@ -36,6 +36,21 @@
     }
     else if (ItemsProvider is not null && _containerWidth > 0)
     {
+        @if (!_providerAnswered)
+        {
+            @* The first rows take a moment to mount on a TV box: the shape of the tiles meanwhile. *@
+            <div class="k7-virtual-grid-first-rows" aria-hidden="true">
+                @for (var i = 0; i < FirstRowCount; i++)
+                {
+                    <div class="k7-virtual-grid-row @(IsCompactGrid ? "k7-virtual-grid-row--compact" : "")" style="@GetRowGridStyle()">
+                        @for (var j = 0; j < CalculateColumnCount(); j++)
+                        {
+                            <div class="k7-virtual-grid-placeholder-focus"></div>
+                        }
+                    </div>
+                }
+            </div>
+        }
         <Virtualize ItemsProvider="ProvideRowsAsync" Context="row" ItemSize="_estimatedRowHeight"
                     ItemComparer="RowComparer" OverscanCount="OverscanCount" @ref="_virtualizeRef">
             <ItemContent>
