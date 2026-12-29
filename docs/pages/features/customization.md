@@ -50,8 +50,8 @@ A card shows a title, a subtitle and extra details: year, runtime, rating, age r
 
 ## Players
 
-- **Music**: background, layout, cover (square, round, or round with the progress around it), progress (waveform in lines, solid waveform or bar), color of the controls, position of the mini player.
-- **Video**: controls on one or two lines, controls in the middle, poster, logo, color of the progress (the one of the movie or series, or the accent of the theme).
+- **Music**: background, layout, cover (square, round, or round with the progress around it), progress (waveform in lines, solid waveform or bar), color of the controls (the one of the cover, the accent of the theme, or a color of your choice), position of the mini player.
+- **Video**: controls on one or two lines, controls in the middle, poster, logo, color of the progress (the one of the movie or series, the accent of the theme, or a color of your choice).
 
 ## Shortcuts and navigation
 

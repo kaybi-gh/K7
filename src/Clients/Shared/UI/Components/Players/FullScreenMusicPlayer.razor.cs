@@ -239,7 +239,8 @@ public partial class FullScreenMusicPlayer : IAsyncDisposable
     private string AccentStyle => PlayerAccentCss.Style(
         IsRemoteMode ? null : DominantColor,
         Skin.AccentColor ?? ThemeService.Theme.Palette.Accent,
-        Skin.AudioAccent == PlayerAccent.Theme);
+        Skin.AudioAccent,
+        Skin.AudioAccentColor);
 
     private void CommitUiFromCurrentTrack(MusicTrackDto? details)
     {

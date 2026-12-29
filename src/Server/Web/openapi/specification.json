@@ -16443,6 +16443,12 @@
           "audioAccent": {
             "$ref": "#/components/schemas/PlayerAccent"
           },
+          "audioAccentColor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "videoControls": {
             "$ref": "#/components/schemas/VideoControlsLayout"
           },
@@ -16457,6 +16463,12 @@
           },
           "videoAccent": {
             "$ref": "#/components/schemas/PlayerAccent"
+          },
+          "videoAccentColor": {
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "mediaPagesOwn": {
             "type": "boolean"

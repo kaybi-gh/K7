@@ -95,13 +95,14 @@ public sealed partial class NativeVideoPlayerOverlay
     {
         Color? color = null;
         // White until the color of the media is known: another color first would show as a flash.
-        if (_theme is not null && (_colorMediaId is null || _colorLoaded || _theme.Settings.VideoAccent == PlayerAccent.Theme))
+        if (_theme is not null && (_colorMediaId is null || _colorLoaded || _theme.Settings.VideoAccent != PlayerAccent.Auto))
         {
             Color.TryParse(
                 PlayerAccentCss.VideoProgress(
                     _mediaColor,
                     _theme.Settings.AccentColor ?? _theme.Theme.Palette.Accent,
-                    _theme.Settings.VideoAccent == PlayerAccent.Theme),
+                    _theme.Settings.VideoAccent,
+                    _theme.Settings.VideoAccentColor),
                 out color);
         }
 

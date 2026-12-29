@@ -1,7 +1,7 @@
-using K7.Shared.Json;
 using System.Text.Json;
 using K7.Server.Domain.Enums;
 using K7.Shared.Enums;
+using K7.Shared.Json;
 
 namespace K7.Shared.Theming;
 
@@ -26,9 +26,11 @@ public static class AppearanceSkins
         && Enum.IsDefined(settings.AudioSeek)
         && Enum.IsDefined(settings.AudioWaveform)
         && Enum.IsDefined(settings.AudioAccent)
+        && IsColor(settings.AudioAccentColor)
         && Enum.IsDefined(settings.MiniPlayer)
         && Enum.IsDefined(settings.VideoControls)
         && Enum.IsDefined(settings.VideoAccent)
+        && IsColor(settings.VideoAccentColor)
         && settings.MediaPageOverrides is not null
         && settings.MediaPageOverrides.All(p => Enum.IsDefined(p.Key) && IsValid(p.Value));
 
@@ -40,6 +42,8 @@ public static class AppearanceSkins
         && IsKnown(skin.HiddenRows)
         && IsKnown(skin.GridRows ?? MediaPageRows.None)
         && Enum.IsDefined(skin.View);
+
+    private static bool IsColor(string? color) => color is null || ThemeColorMath.IsHex(color);
 
     private static bool IsKnown(MediaPageRows rows) =>
         (rows & ~Enum.GetValues<MediaPageRows>().Aggregate((set, row) => set | row)) == 0;

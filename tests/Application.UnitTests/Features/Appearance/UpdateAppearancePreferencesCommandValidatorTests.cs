@@ -471,6 +471,8 @@ public class UpdateAppearancePreferencesCommandValidatorTests
     public void Validate_ShouldFail_WhenAccentIsNotAHexColor(string accent)
     {
         IsValid(new AppearancePreferencesDto { Default = { AccentColor = accent } }).Should().BeFalse();
+        IsValid(new AppearancePreferencesDto { Default = { AudioAccent = PlayerAccent.Custom, AudioAccentColor = accent } }).Should().BeFalse();
+        IsValid(new AppearancePreferencesDto { Default = { VideoAccent = PlayerAccent.Custom, VideoAccentColor = accent } }).Should().BeFalse();
     }
 
     [Test]

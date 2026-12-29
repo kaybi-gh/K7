@@ -10,5 +10,8 @@ public enum PlayerAccent
     Auto,
 
     /// <summary>The accent color of the theme.</summary>
-    Theme
+    Theme,
+
+    /// <summary>A color picked by the user.</summary>
+    Custom
 }

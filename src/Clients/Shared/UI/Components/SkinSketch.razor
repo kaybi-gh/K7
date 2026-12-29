@@ -1,6 +1,6 @@
 @namespace K7.Clients.Shared.UI.Components
 
-<svg class="skin-sketch @(IsPlayer ? "skin-sketch--player" : null)" viewBox="0 0 120 72" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+<svg class="skin-sketch @(IsPlayer ? "skin-sketch--player" : null)" style="@(Color is null ? null : $"--sketch-custom: {Color}")" viewBox="0 0 120 72" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
     @if (Shapes.Any(shape => shape.Tone is Tone.Fading))
     {
         <defs>

@@ -145,6 +145,14 @@ public partial class SkinPreview
             _ => null
         });
 
+    // Before the first color is picked, the theme gives its own, as in the players.
+    private string? AccentStyle => Kind switch
+    {
+        SkinPreviewKind.AudioPlayer when Settings.AudioAccent is PlayerAccent.Custom => $"--sp-accent: {Settings.AudioAccentColor ?? "var(--color-accent)"};",
+        SkinPreviewKind.VideoPlayer when Settings.VideoAccent is PlayerAccent.Custom => $"--sp-accent: {Settings.VideoAccentColor ?? "var(--color-accent)"};",
+        _ => null
+    };
+
     // A video plays with the phone on its side: only pages and the music player stand upright.
     private string RootClass => Join(
         IsPhone && Kind != SkinPreviewKind.VideoPlayer ? "skin-preview--phone" : null,

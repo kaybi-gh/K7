@@ -1165,7 +1165,8 @@ public partial class VideoPlayerControlsOverlay : IAsyncDisposable
         : PlayerAccentCss.VideoProgress(
             _mediaColor,
             Skin.AccentColor ?? ThemeService.Theme.Palette.Accent,
-            Skin.VideoAccent == K7.Shared.Enums.PlayerAccent.Theme);
+            Skin.VideoAccent,
+            Skin.VideoAccentColor);
 
     // A TV drives the player with its remote: buttons in the picture would only be in the way.
     private bool ShowCenterControls => Skin.VideoCenterControls && _deviceType != Server.Domain.Enums.DeviceType.TV;

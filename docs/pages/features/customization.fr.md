@@ -52,8 +52,8 @@ Une carte affiche un titre, un sous-titre et des informations : année, durée, 
 
 ## Lecteurs
 
-- **Musique** : fond, disposition, pochette (carrée, ronde, ou ronde avec la progression autour), progression (forme d'onde en traits, forme d'onde pleine ou barre), couleur des contrôles, position du mini-lecteur.
-- **Vidéo** : contrôles sur une ou deux lignes, contrôles au centre, affiche, logo, couleur de la progression (celle du film ou de la série, ou l'accent du thème).
+- **Musique** : fond, disposition, pochette (carrée, ronde, ou ronde avec la progression autour), progression (forme d'onde en traits, forme d'onde pleine ou barre), couleur des contrôles (celle de la pochette, l'accent du thème, ou une couleur de votre choix), position du mini-lecteur.
+- **Vidéo** : contrôles sur une ou deux lignes, contrôles au centre, affiche, logo, couleur de la progression (celle du film ou de la série, l'accent du thème, ou une couleur de votre choix).
 
 ## Raccourcis et navigation
 

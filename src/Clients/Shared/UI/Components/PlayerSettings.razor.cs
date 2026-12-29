@@ -13,6 +13,9 @@ namespace K7.Clients.Shared.UI.Components;
 /// </summary>
 public partial class PlayerSettings
 {
+    // What a picked color starts from: the theme already has its own choice.
+    private const string FirstColor = "#ffffff";
+
     /// <summary>The video player instead of the music player.</summary>
     [Parameter] public bool Video { get; set; }
 
@@ -79,7 +82,8 @@ public partial class PlayerSettings
     private IReadOnlyList<PictureChoiceOption<PlayerAccent>> AudioAccentOptions =>
     [
         Option(PlayerAccent.Auto, "AudioAccent_Auto"),
-        Option(PlayerAccent.Theme, "Accent_Theme")
+        Option(PlayerAccent.Theme, "Accent_Theme"),
+        Option(PlayerAccent.Custom, "Accent_Custom")
     ];
 
     private IReadOnlyList<PictureChoiceOption<MiniPlayerPlacement>> MiniPlayerOptions =>
@@ -97,7 +101,8 @@ public partial class PlayerSettings
     private IReadOnlyList<PictureChoiceOption<PlayerAccent>> VideoAccentOptions =>
     [
         Option(PlayerAccent.Auto, "VideoAccent_Auto"),
-        Option(PlayerAccent.Theme, "Accent_Theme")
+        Option(PlayerAccent.Theme, "Accent_Theme"),
+        Option(PlayerAccent.Custom, "Accent_Custom")
     ];
 
     private PictureChoiceOption<TValue> Option<TValue>(TValue value, string label) where TValue : struct, Enum =>
@@ -107,8 +112,11 @@ public partial class PlayerSettings
             builder.AddComponentParameter(1, nameof(SkinSketch.Choice), (Enum)value);
             builder.AddComponentParameter(2, nameof(SkinSketch.Video), Video);
             builder.AddComponentParameter(3, nameof(SkinSketch.Ring), !Video && AudioPlayerChoices.IsRing(Settings));
+            builder.AddComponentParameter(4, nameof(SkinSketch.Color), (Video ? Settings.VideoAccentColor : Settings.AudioAccentColor) ?? FirstColor);
             builder.CloseComponent();
         });
+
+    private static string? ColorOf(PlayerAccent accent) => accent is PlayerAccent.Custom ? FirstColor : null;
 
     private Task ChangeAsync(Action<AppearanceSettingsDto> change) => OnChange.InvokeAsync(change);
 }

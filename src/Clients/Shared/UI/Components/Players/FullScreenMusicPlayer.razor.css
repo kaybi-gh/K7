@@ -9,8 +9,8 @@
     --dominant-color: 128,128,128;
     /* Set inline by PlayerAccentCss, which keeps them readable. */
     --player-accent: var(--color-accent);
-    --player-accent-source: var(--color-accent);
     --player-on-accent: var(--color-text-on-accent);
+    --player-icon: var(--color-accent-text);
     /* Shared by the phone and the wide layouts, and without a step in between: nothing jumps when
        the window goes from one to the other. */
     --player-top: calc(clamp(4px, calc(3.2vw - 9px), 16px) + var(--k7-safe-top));
@@ -409,8 +409,22 @@ a:is(.fullscreen-player-artist, .fullscreen-player-album):hover {
 
 /* One look of the controls on every device: large play, solid skips, quiet ends. */
 .fullscreen-player-controls ::deep .k7-icon-btn {
+    position: relative;
     width: 48px;
     height: 48px;
+    color: var(--player-icon);
+}
+
+/* On or off cannot be told by the color: every control has the same one. */
+.fullscreen-player-controls ::deep .k7-icon-btn--active::after {
+    content: "";
+    position: absolute;
+    bottom: 5px;
+    left: calc(50% - 2px);
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: currentColor;
 }
 
 .fullscreen-player-controls > ::deep .k7-icon-btn:first-child:not(.k7-icon-btn--active, :hover, :focus-visible),
@@ -936,12 +950,6 @@ a:is(.fullscreen-player-artist, .fullscreen-player-album):hover {
 
 .fullscreen-player--ring ::deep .artwork-image {
     box-shadow: var(--media-artwork-shadow, 0 8px 32px rgba(0, 0, 0, 0.5));
-}
-
-/* Lighter than the cover color, on every device: a dark cover gave dull controls. */
-.fullscreen-player:not(.fullscreen-player--accent-theme) .fullscreen-player-content {
-    --player-accent: color-mix(in srgb, var(--player-accent-source) 42%, #fff);
-    --player-on-accent: #141214;
 }
 
 .artwork-ring {

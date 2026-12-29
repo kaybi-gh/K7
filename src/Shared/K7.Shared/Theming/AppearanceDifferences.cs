@@ -83,13 +83,17 @@ internal static class AppearanceDifferences
             SettingOverrideDetailDto.AddDifference(details, "AudioTitle", own.AudioTitle.ToString(), server.AudioTitle.ToString(), scopes);
         SettingOverrideDetailDto.AddDifference(details, "AudioArtwork", AudioPlayerChoices.Cover(own).ToString(), AudioPlayerChoices.Cover(server).ToString(), scopes);
         SettingOverrideDetailDto.AddDifference(details, "AudioProgress", AudioPlayerChoices.Progress(own).ToString(), AudioPlayerChoices.Progress(server).ToString(), scopes);
-        SettingOverrideDetailDto.AddDifference(details, "AudioAccent", own.AudioAccent.ToString(), server.AudioAccent.ToString(), scopes);
+        SettingOverrideDetailDto.AddDifference(details, "AudioAccent", Accent(own.AudioAccent, own.AudioAccentColor), Accent(server.AudioAccent, server.AudioAccentColor), scopes);
         SettingOverrideDetailDto.AddDifference(details, "MiniPlayer", MiniPlayer(own), MiniPlayer(server), scopes);
         return details;
 
         static string MiniPlayer(AppearanceSettingsDto set) =>
             set.MiniPlayer == MiniPlayerPlacement.Auto ? "Bar" : set.MiniPlayer.ToString();
     }
+
+    // A picked color says more than the fact that there is one.
+    private static string Accent(PlayerAccent accent, string? color) =>
+        accent is PlayerAccent.Custom && color is not null ? color : accent.ToString();
 
     public static List<SettingOverrideDetailDto> VideoPlayer(AppearanceSettingsDto own, AppearanceSettingsDto server, string[] scopes)
     {
@@ -98,7 +102,7 @@ internal static class AppearanceDifferences
         SettingOverrideDetailDto.AddDifference(details, "VideoCenterControls", own.VideoCenterControls, server.VideoCenterControls, scopes);
         SettingOverrideDetailDto.AddDifference(details, "VideoPoster", own.VideoPoster, server.VideoPoster, scopes);
         SettingOverrideDetailDto.AddDifference(details, "VideoLogo", own.VideoLogo, server.VideoLogo, scopes);
-        SettingOverrideDetailDto.AddDifference(details, "VideoAccent", own.VideoAccent.ToString(), server.VideoAccent.ToString(), scopes);
+        SettingOverrideDetailDto.AddDifference(details, "VideoAccent", Accent(own.VideoAccent, own.VideoAccentColor), Accent(server.VideoAccent, server.VideoAccentColor), scopes);
         return details;
     }
 

@@ -74,6 +74,9 @@ public sealed record AppearanceSettingsDto
 
     public PlayerAccent AudioAccent { get; set; }
 
+    /// <summary>The color (<c>#rrggbb</c>) of <see cref="PlayerAccent.Custom"/>. Kept while another choice is on.</summary>
+    public string? AudioAccentColor { get; set; }
+
     public VideoControlsLayout VideoControls { get; set; }
 
     /// <summary>Adds play and skip buttons in the middle of the picture.</summary>
@@ -86,6 +89,9 @@ public sealed record AppearanceSettingsDto
     public bool VideoLogo { get; set; }
 
     public PlayerAccent VideoAccent { get; set; }
+
+    /// <inheritdoc cref="AudioAccentColor"/>
+    public string? VideoAccentColor { get; set; }
 
     /// <summary>
     /// True once the user set up their media pages: they keep their choices, whatever they are,
@@ -272,6 +278,7 @@ public sealed record AppearanceSettingsDto
         AudioSeek = other.AudioSeek;
         AudioWaveform = other.AudioWaveform;
         AudioAccent = other.AudioAccent;
+        AudioAccentColor = other.AudioAccentColor;
         MiniPlayer = other.MiniPlayer;
     }
 
@@ -282,6 +289,7 @@ public sealed record AppearanceSettingsDto
         VideoPoster = other.VideoPoster;
         VideoLogo = other.VideoLogo;
         VideoAccent = other.VideoAccent;
+        VideoAccentColor = other.VideoAccentColor;
     }
 
     /// <summary>
@@ -327,6 +335,7 @@ public sealed record AppearanceSettingsDto
         AudioSeek = AudioSeekStyle.Waveform;
         AudioWaveform = AudioWaveformStyle.Lines;
         AudioAccent = PlayerAccent.Auto;
+        AudioAccentColor = null;
         MiniPlayer = MiniPlayerPlacement.Auto;
     }
 
@@ -338,5 +347,6 @@ public sealed record AppearanceSettingsDto
         VideoPoster = false;
         VideoLogo = false;
         VideoAccent = PlayerAccent.Auto;
+        VideoAccentColor = null;
     }
 }

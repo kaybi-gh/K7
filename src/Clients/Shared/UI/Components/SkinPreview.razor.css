@@ -483,11 +483,6 @@
 /* The music player of a phone, drawn like the phone layout of FullScreenMusicPlayer whatever the
    layout picked for the other devices. These rules name the player too, so they win over the
    ones of the centered layout. */
-.skin-preview--phone.skin-preview--audio:not(.sp-audio--accent-theme) {
-    /* The player lightens the color of the cover on phones. */
-    --sp-accent: color-mix(in srgb, var(--sp-sample) 42%, #fff);
-}
-
 .skin-preview--phone.skin-preview--audio .sp-audio-view {
     flex-direction: column;
     justify-content: space-between;
@@ -593,13 +588,19 @@
 /* ---------- Music player ---------- */
 
 .skin-preview--audio {
-    /* The player lightens the color of the cover. */
-    --sp-accent: color-mix(in srgb, var(--sp-sample) 42%, #fff);
+    /* The player softens the color of the cover with a little white (ThemeColorMath.Tint). */
+    --sp-accent: color-mix(in srgb, var(--color-chart-4) 75%, #fff);
     display: flex;
     align-items: center;
     justify-content: center;
     background: #0a0a0a;
     color: #fff;
+}
+
+/* A cover and a movie have a color, which the controls take: a grey sample gave white ones. */
+.skin-preview--audio,
+.skin-preview--video {
+    --sp-sample: color-mix(in srgb, var(--color-chart-4) 55%, var(--color-surface-2));
 }
 
 .sp-audio--accent-theme {
@@ -807,14 +808,14 @@
     justify-content: center;
 }
 
-.sp-transport .sp-dot--main {
+.sp-transport .sp-dot {
     background: var(--sp-accent);
 }
 
 /* ---------- Video player ---------- */
 
 .skin-preview--video {
-    --sp-accent: color-mix(in srgb, var(--sp-sample) 42%, #fff);
+    --sp-accent: color-mix(in srgb, var(--color-chart-4) 75%, #fff);
     background: #0a0a0a;
     color: #fff;
 }

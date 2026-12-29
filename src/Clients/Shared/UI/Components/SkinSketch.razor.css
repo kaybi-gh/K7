@@ -43,6 +43,15 @@
     fill: var(--color-accent);
 }
 
+/* The color of the media: the same on its picture and on the controls. */
+.skin-sketch__sample {
+    fill: var(--color-chart-4);
+}
+
+.skin-sketch__custom {
+    fill: var(--sketch-custom, var(--sketch-text));
+}
+
 .skin-sketch__stage {
     fill: #0a0a0a;
 }

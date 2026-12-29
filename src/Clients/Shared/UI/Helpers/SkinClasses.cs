@@ -167,6 +167,7 @@ public static class SkinClasses
             RoundArtwork(settings) ? "fullscreen-player--round" : null,
             IsRing(settings) ? "fullscreen-player--ring" : null,
             settings.AudioSeek == AudioSeekStyle.PlainRing ? "fullscreen-player--ring-plain" : null,
+            // For the preview: the player has the color itself, in a variable.
             settings.AudioAccent == PlayerAccent.Theme ? "fullscreen-player--accent-theme" : null);
 
     /// <summary>Classes of the controls of the video player.</summary>

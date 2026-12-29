@@ -46,8 +46,12 @@
             <K7PictureChoice TValue="PlayerAccent"
                              Options="VideoAccentOptions"
                              Value="Settings.VideoAccent"
-                             ValueChanged="@(v => ChangeAsync(s => s.VideoAccent = v))"
+                             ValueChanged="@(v => ChangeAsync(s => { s.VideoAccent = v; s.VideoAccentColor ??= ColorOf(v); }))"
                              AriaLabel="@L["VideoAccent"]" />
+            @if (Settings.VideoAccent is PlayerAccent.Custom)
+            {
+                <K7ColorPicker Value="@(Settings.VideoAccentColor ?? FirstColor)" ValueChanged="@(v => ChangeAsync(s => s.VideoAccentColor = v))" />
+            }
         </K7SettingRow>
     </SkinSettingsSection>
 }
@@ -103,8 +107,12 @@ else
             <K7PictureChoice TValue="PlayerAccent"
                              Options="AudioAccentOptions"
                              Value="Settings.AudioAccent"
-                             ValueChanged="@(v => ChangeAsync(s => s.AudioAccent = v))"
+                             ValueChanged="@(v => ChangeAsync(s => { s.AudioAccent = v; s.AudioAccentColor ??= ColorOf(v); }))"
                              AriaLabel="@L["AudioAccent"]" />
+            @if (Settings.AudioAccent is PlayerAccent.Custom)
+            {
+                <K7ColorPicker Value="@(Settings.AudioAccentColor ?? FirstColor)" ValueChanged="@(v => ChangeAsync(s => s.AudioAccentColor = v))" />
+            }
         </K7SettingRow>
         @if (Scope != DeviceType.Phone)
         {

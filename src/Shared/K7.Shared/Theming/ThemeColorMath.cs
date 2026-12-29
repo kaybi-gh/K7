@@ -8,6 +8,13 @@ public static class ThemeColorMath
     public const string DarkInk = "#1c1611";
     public const string LightInk = "#fbf7ef";
 
+    // Under this, a color is a grey: its hue is an accident.
+    private const double MinimumChroma = 0.055;
+    private const double MinimumSaturation = 0.5;
+    private const double SaturationGain = 2.5;
+    private const double TintWhite = 0.25;
+    private const double MaximumLightness = 0.8;
+
     public static bool IsHex(string? value)
     {
         if (value is null || value.Length != 7 || value[0] != '#')
@@ -70,6 +77,54 @@ public static class ThemeColorMath
         }
 
         return target;
+    }
+
+    /// <summary>
+    /// The hue of <paramref name="color"/> made to stand out on <paramref name="background"/>, a
+    /// dark one: livelier, light enough for <paramref name="minimumRatio"/>, then softened with a
+    /// little white. A dull color stays discreet instead of turning into a bright one it never was,
+    /// and a grey stays grey.
+    /// </summary>
+    public static string Tint(string color, string background, double minimumRatio) =>
+        Mix(Vivid(color, background, minimumRatio), "#ffffff", TintWhite);
+
+    private static string Vivid(string color, string background, double minimumRatio)
+    {
+        var (r, g, b) = Parse(color);
+        var max = Math.Max(r, Math.Max(g, b)) / 255d;
+        var min = Math.Min(r, Math.Min(g, b)) / 255d;
+        var chroma = max - min;
+        if (chroma < MinimumChroma)
+            return EnsureContrast(color, background, minimumRatio);
+
+        var hue = max == r / 255d ? (g - b) / 255d / chroma % 6
+            : max == g / 255d ? (b - r) / 255d / chroma + 2
+            : (r - g) / 255d / chroma + 4;
+        var lightness = (max + min) / 2;
+        var saturation = chroma / (1 - Math.Abs(2 * lightness - 1));
+        saturation = Math.Max(saturation, Math.Min(MinimumSaturation, saturation * SaturationGain));
+
+        for (var level = Math.Min(lightness, MaximumLightness); level < 1; level += 0.02)
+        {
+            var candidate = FromHsl(hue, saturation, level);
+            if (ContrastRatio(candidate, background) >= minimumRatio)
+                return candidate;
+        }
+
+        return "#ffffff";
+    }
+
+    // The hue goes from 0 to 6.
+    private static string FromHsl(double hue, double saturation, double lightness)
+    {
+        var chroma = (1 - Math.Abs(2 * lightness - 1)) * saturation;
+        return ToHex(Channel(0), Channel(8), Channel(4));
+
+        int Channel(int offset)
+        {
+            var k = (offset + hue * 2 + 12) % 12;
+            return (int)Math.Round((lightness - chroma / 2 * Math.Max(-1, Math.Min(Math.Min(k - 3, 9 - k), 1))) * 255);
+        }
     }
 
     private static (int R, int G, int B) Parse(string hex)

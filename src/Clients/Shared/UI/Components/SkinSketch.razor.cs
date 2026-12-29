@@ -31,6 +31,9 @@ public partial class SkinSketch
     /// <summary>For the color of the controls: draws the video player instead of the music player.</summary>
     [Parameter] public bool Video { get; set; }
 
+    /// <summary>The color picked for <see cref="PlayerAccent.Custom"/>.</summary>
+    [Parameter] public string? Color { get; set; }
+
     /// <summary>For the progress of the music player: draws it around the cover.</summary>
     [Parameter] public bool Ring { get; set; }
 
@@ -197,12 +200,24 @@ public partial class SkinSketch
 
     private static IEnumerable<Shape> AudioAccent(PlayerAccent accent)
     {
-        var tone = accent is PlayerAccent.Theme ? Tone.Accent : Tone.Light;
-        return [Stage, Image(10, 16, 40, 40), Rest(60, 24, 50, 5), new(tone, 60, 24, 24, 5), new(tone, 76, 37, 18, 18, 9)];
+        var tone = AccentTone(accent);
+        return [Stage, new(accent is PlayerAccent.Auto ? Tone.Sample : Tone.Image, 10, 16, 40, 40, 3), Rest(60, 24, 50, 5), new(tone, 60, 24, 24, 5), new(tone, 76, 37, 18, 18, 9)];
     }
 
     private static IEnumerable<Shape> VideoAccent(PlayerAccent accent) =>
-        [Dim, Rest(10, 48, 100, 7, 3), new(accent is PlayerAccent.Theme ? Tone.Accent : Tone.Light, 10, 48, 52, 7, 3)];
+        [
+            Dim,
+            .. accent is PlayerAccent.Auto ? new[] { new Shape(Tone.Sample, 10, 9, 100, 30, 3) } : [],
+            Rest(10, 48, 100, 7, 3),
+            new(AccentTone(accent), 10, 48, 52, 7, 3)
+        ];
+
+    private static Tone AccentTone(PlayerAccent accent) => accent switch
+    {
+        PlayerAccent.Theme => Tone.Accent,
+        PlayerAccent.Custom => Tone.Custom,
+        _ => Tone.Sample
+    };
 
     private static IEnumerable<Shape> Cards(double top, double height) =>
         Enumerable.Range(0, 4).Select(i => Rest(10 + i * 26, top, 22, height, 3));
@@ -247,6 +262,8 @@ public partial class SkinSketch
         Title,
         Rest,
         Accent,
+        Sample,
+        Custom,
         Stage
     }
 
