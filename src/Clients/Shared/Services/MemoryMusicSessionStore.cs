@@ -9,6 +9,7 @@ public sealed class MemoryMusicSessionStore : IMusicSessionStore
 {
     private readonly Dictionary<string, string> _json = [];
     private readonly HashSet<string> _synced = [];
+    private readonly HashSet<string> _deletePending = [];
 
     public MusicSessionSnapshotDto? Read(string scopeKey)
     {
@@ -35,5 +36,15 @@ public sealed class MemoryMusicSessionStore : IMusicSessionStore
             _synced.Add(scopeKey);
         else
             _synced.Remove(scopeKey);
+    }
+
+    public bool IsDeletePending(string scopeKey) => _deletePending.Contains(scopeKey);
+
+    public void SetDeletePending(string scopeKey, bool pending)
+    {
+        if (pending)
+            _deletePending.Add(scopeKey);
+        else
+            _deletePending.Remove(scopeKey);
     }
 }

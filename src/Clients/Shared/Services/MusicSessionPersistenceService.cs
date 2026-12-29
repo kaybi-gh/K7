@@ -36,6 +36,9 @@ public sealed class MusicSessionPersistenceService : IMusicSessionPersistence, I
     private readonly AudioPlayerSettingsApplier _settingsApplier;
     private readonly ILogger<MusicSessionPersistenceService> _logger;
 
+    // One server write at a time: an upload still running must not land after the delete of a stop.
+    private readonly SemaphoreSlim _serverWrites = new(1, 1);
+
     private string? _scopeKey;
     private string? _boundUser;
     private int _bindVersion;
@@ -383,22 +386,45 @@ public sealed class MusicSessionPersistenceService : IMusicSessionPersistence, I
         var revision = _localRevision;
         try
         {
-            await _api.UpsertMusicSessionAsync(new UpsertMusicSessionRequest
+            await _serverWrites.WaitAsync(cancellationToken).ConfigureAwait(false);
+            try
             {
-                DeviceId = deviceId,
-                PositionOnly = positionOnly,
-                Snapshot = snapshot
-            }, cancellationToken).ConfigureAwait(false);
-            if (version != _bindVersion || scope != _scopeKey)
-                return;
+                if (version != _bindVersion || scope != _scopeKey || _audio.Queue.Count == 0)
+                    return;
+
+                // Not cancelled once sent: the server may apply it anyway, and the next write
+                // must know that it is over.
+                await _api.UpsertMusicSessionAsync(new UpsertMusicSessionRequest
+                {
+                    DeviceId = deviceId,
+                    PositionOnly = positionOnly,
+                    Snapshot = snapshot
+                }, CancellationToken.None).ConfigureAwait(false);
+
+                // The queue was emptied meanwhile: the delete that waits behind this upload
+                // still has to run.
+                if (version != _bindVersion || scope != _scopeKey || _audio.Queue.Count == 0)
+                    return;
+
+                if (!_audio.IsQueueExhausted)
+                {
+                    // A position alone does not replace the session that was stopped.
+                    if (!positionOnly)
+                        _store.SetDeletePending(scope, false);
+
+                    if (revision == _localRevision)
+                        _store.SetSynced(scope, true);
+                }
+            }
+            finally
+            {
+                _serverWrites.Release();
+            }
 
             if (_audio.IsQueueExhausted)
             {
                 await DeleteCurrentAsync(CancellationToken.None).ConfigureAwait(false);
-                return;
             }
-            if (revision == _localRevision)
-                _store.SetSynced(scope, true);
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
         {
@@ -412,15 +438,42 @@ public sealed class MusicSessionPersistenceService : IMusicSessionPersistence, I
         var scope = _scopeKey;
         _saveCts?.Cancel();
         _fingerprint = null;
-        if (scope is not null && version == _bindVersion)
-            _store.Delete(scope);
+        if (scope is null)
+            return;
 
-        if (version != _bindVersion || !_connectivity.IsOnline || !TryGetDeviceId(out var deviceId))
+        _store.Delete(scope);
+        _store.SetDeletePending(scope, true);
+        await DeleteOnServerAsync(scope, version, cancellationToken);
+    }
+
+    /// <summary>
+    /// The delete stays pending until the server confirms it, so a stop made offline or just
+    /// before the app closes is finished on the next start instead of restoring the session.
+    /// </summary>
+    private async Task DeleteOnServerAsync(string scope, int version, CancellationToken cancellationToken)
+    {
+        if (!_connectivity.IsOnline || !TryGetDeviceId(out var deviceId))
             return;
 
         try
         {
-            await _api.DeleteMusicSessionAsync(deviceId, cancellationToken);
+            await _serverWrites.WaitAsync(cancellationToken);
+            try
+            {
+                if (version != _bindVersion || scope != _scopeKey)
+                    return;
+
+                // Something else plays since the stop: its upload replaces the old session.
+                if (_remember && _audio.Queue.Count > 0 && !_audio.IsQueueExhausted)
+                    return;
+
+                await _api.DeleteMusicSessionAsync(deviceId, cancellationToken);
+                _store.SetDeletePending(scope, false);
+            }
+            finally
+            {
+                _serverWrites.Release();
+            }
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
         {
@@ -495,7 +548,7 @@ public sealed class MusicSessionPersistenceService : IMusicSessionPersistence, I
 
     private async Task RefillAsync(MusicSessionSnapshotDto snapshot, int version, string? scope)
     {
-        if (snapshot.CurrentMediaId is not Guid mediaId)
+        if (snapshot.CurrentMediaId is null)
             return;
 
         try
@@ -514,10 +567,16 @@ public sealed class MusicSessionPersistenceService : IMusicSessionPersistence, I
             if (version != _bindVersion || scope != _scopeKey)
                 return;
 
-            if (tracks is not { Count: > 0 } || tracks.All(t => t.MediaId != mediaId))
+            // Stopped, or something else was started, while the source was loading.
+            if (_audio.CurrentTrack is not { } current
+                || _audio.SessionSource != snapshot.SourceKind
+                || _audio.SessionSourceId != snapshot.SourceId)
                 return;
 
-            _audio.ReplaceQueueFromSource(tracks, mediaId, snapshot.Shuffle, snapshot.ShuffleSeed);
+            if (tracks is not { Count: > 0 } || tracks.All(t => t.MediaId != current.MediaId))
+                return;
+
+            _audio.ReplaceQueueFromSource(tracks, current.MediaId, snapshot.Shuffle, snapshot.ShuffleSeed);
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
         {
@@ -626,6 +685,16 @@ public sealed class MusicSessionPersistenceService : IMusicSessionPersistence, I
     {
         if (!_connectivity.IsOnline || !TryGetDeviceId(out var deviceId))
             return (local, false);
+
+        if (_scopeKey is { } scope && _store.IsDeletePending(scope))
+        {
+            // The server copy is the one that was stopped. Only a newer local queue counts.
+            if (local is not null)
+                return (local, true);
+
+            await DeleteOnServerAsync(scope, _bindVersion, cancellationToken);
+            return (null, false);
+        }
 
         try
         {

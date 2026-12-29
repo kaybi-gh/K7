@@ -230,6 +230,26 @@ public class FullScreenMusicPlayerTests
         player.FindAll(".seek-bar.scrubbing").Should().BeEmpty();
     }
 
+    [Test]
+    public async Task LongPress_ShouldClearTheQueueAndStopThePlayer()
+    {
+        var audio = CreateAudioService();
+        var hidden = new TaskCompletionSource();
+        audio.HideAsync().Returns(_ =>
+        {
+            hidden.TrySetResult();
+            return Task.CompletedTask;
+        });
+        using var ctx = CreateContext(audio, isHistoryBack: false);
+        var player = ctx.Render<FullScreenMusicPlayer>();
+
+        player.Find(".fullscreen-fab-wrap").TriggerEvent("onpointerdown", new PointerEventArgs());
+        await hidden.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+        audio.Received(1).ClearQueue();
+        audio.Received(1).Stop();
+    }
+
     private static IAudioPlayerService CreateAudioService(Guid? albumId = null)
     {
         var track = new AudioQueueItem

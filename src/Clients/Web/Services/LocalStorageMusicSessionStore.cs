@@ -43,5 +43,18 @@ public sealed class LocalStorageMusicSessionStore(ISyncLocalStorageService local
             localStorage.RemoveItem(SyncedKey(scopeKey));
     }
 
+    public bool IsDeletePending(string scopeKey) =>
+        localStorage.ContainKey(DeletePendingKey(scopeKey));
+
+    public void SetDeletePending(string scopeKey, bool pending)
+    {
+        if (pending)
+            localStorage.SetItem(DeletePendingKey(scopeKey), "1");
+        else
+            localStorage.RemoveItem(DeletePendingKey(scopeKey));
+    }
+
     private static string SyncedKey(string scopeKey) => Prefix + scopeKey + ".synced";
+
+    private static string DeletePendingKey(string scopeKey) => Prefix + scopeKey + ".deleted";
 }

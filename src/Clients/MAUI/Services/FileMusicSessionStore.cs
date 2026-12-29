@@ -65,7 +65,20 @@ public sealed class FileMusicSessionStore : IMusicSessionStore
         File.Move(temp, path, overwrite: true);
     }
 
+    public bool IsDeletePending(string scopeKey) => File.Exists(DeletePendingPath(scopeKey));
+
+    public void SetDeletePending(string scopeKey, bool pending)
+    {
+        var path = DeletePendingPath(scopeKey);
+        if (pending)
+            File.WriteAllText(path, "1");
+        else if (File.Exists(path))
+            File.Delete(path);
+    }
+
     private string SyncedPath(string scopeKey) => PathFor(scopeKey) + ".synced";
+
+    private string DeletePendingPath(string scopeKey) => PathFor(scopeKey) + ".deleted";
 
     private string PathFor(string scopeKey)
     {

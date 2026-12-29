@@ -633,6 +633,9 @@ public partial class FullScreenMusicPlayer : IAsyncDisposable
     private async Task StopAndHide()
     {
         Audio.ToggleFullScreen();
+        // An empty queue is what drops the saved session: without it the queue comes back on
+        // the next start.
+        Audio.ClearQueue();
         Audio.Stop();
         await Audio.HideAsync();
     }

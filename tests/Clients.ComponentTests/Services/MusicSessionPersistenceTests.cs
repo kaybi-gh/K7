@@ -196,6 +196,111 @@ public class MusicSessionPersistenceTests
     }
 
     [Test]
+    public async Task StoppedPlayer_ShouldDropTheSavedSession_WhenTheQueueIsCleared()
+    {
+        var audio = CreateAudio();
+        var store = Substitute.For<IMusicSessionStore>();
+        var deviceId = Guid.NewGuid();
+        var api = Substitute.For<IMusicSessionApi>();
+        var sut = CreateSut(audio, store, remember: true, api: api, online: true, deviceId: deviceId);
+        await sut.BindAndRestoreAsync("user-1");
+        await audio.PlayTracksAsync([Track("Stopped")]);
+        store.ClearReceivedCalls();
+
+        audio.ClearQueue();
+        audio.Stop();
+        await audio.HideAsync();
+
+        store.Received().Delete(Arg.Any<string>());
+        store.DidNotReceive().Write(Arg.Any<string>(), Arg.Any<MusicSessionSnapshotDto>());
+        await api.Received().DeleteMusicSessionAsync(deviceId, Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task StoppedPlayer_ShouldStayEmpty_WhenTheRestoredQueueIsStillLoading()
+    {
+        var audio = CreateAudio();
+        var store = new MemoryMusicSessionStore();
+        var album = Guid.NewGuid();
+        var saved = StoredSnapshot() with { SourceKind = MusicSessionSourceKind.Album, SourceId = album };
+        store.Write("user-1.none", saved);
+        var loading = new TaskCompletionSource<MediaDto?>();
+        var media = Substitute.For<IMediaService>();
+        media.GetMediaAsync(album, Arg.Any<CancellationToken>(), Arg.Any<bool>()).Returns(loading.Task);
+        var sut = CreateSut(audio, store, remember: true, online: false, media: media);
+        await sut.BindAndRestoreAsync("user-1");
+        audio.Queue.Should().ContainSingle();
+
+        audio.ClearQueue();
+        audio.Stop();
+        await audio.HideAsync();
+        loading.SetResult(AlbumWith(album, saved.CurrentMediaId!.Value));
+
+        audio.Queue.Should().BeEmpty();
+        store.Read("user-1.none").Should().BeNull();
+    }
+
+    [Test]
+    public async Task StoppedPlayer_ShouldNotComeBack_WhenTheServerWasUnreachableDuringTheStop()
+    {
+        var store = new MemoryMusicSessionStore();
+        var deviceId = Guid.NewGuid();
+        var api = Substitute.For<IMusicSessionApi>();
+        var audio = CreateAudio();
+        var sut = CreateSut(audio, store, remember: true, api: api, online: true, deviceId: deviceId);
+        await sut.BindAndRestoreAsync("user-1");
+        await audio.PlayTracksAsync([Track("Stopped")]);
+        api.DeleteMusicSessionAsync(deviceId, Arg.Any<CancellationToken>())
+            .Returns(Task.FromException(new HttpRequestException()));
+        audio.ClearQueue();
+        audio.Stop();
+
+        var restartedApi = Substitute.For<IMusicSessionApi>();
+        restartedApi.GetMusicSessionAsync(deviceId, Arg.Any<CancellationToken>()).Returns(StoredSnapshot());
+        var restartedAudio = CreateAudio();
+        var restarted = CreateSut(restartedAudio, store, remember: true, api: restartedApi, online: true, deviceId: deviceId);
+        await restarted.BindAndRestoreAsync("user-1");
+
+        restartedAudio.Queue.Should().BeEmpty();
+        await restartedApi.Received(1).DeleteMusicSessionAsync(deviceId, Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task StoppedPlayer_ShouldDeleteAfterTheRunningUpload()
+    {
+        var store = new MemoryMusicSessionStore();
+        var deviceId = Guid.NewGuid();
+        var upload = new TaskCompletionSource();
+        var calls = new List<string>();
+        var api = Substitute.For<IMusicSessionApi>();
+        api.UpsertMusicSessionAsync(Arg.Any<UpsertMusicSessionRequest>(), Arg.Any<CancellationToken>())
+            .Returns(async _ =>
+            {
+                await upload.Task;
+                calls.Add("upload");
+            });
+        api.DeleteMusicSessionAsync(deviceId, Arg.Any<CancellationToken>())
+            .Returns(_ =>
+            {
+                calls.Add("delete");
+                return Task.CompletedTask;
+            });
+        var audio = CreateAudio();
+        var sut = CreateSut(audio, store, remember: true, api: api, online: true, deviceId: deviceId);
+        await sut.BindAndRestoreAsync("user-1");
+        await audio.PlayTracksAsync([Track("Stopped")]);
+        sut.Flush();
+
+        audio.ClearQueue();
+        audio.Stop();
+        upload.SetResult();
+
+        await WaitUntilAsync(() => calls.Count >= 2);
+        calls.Should().Equal("upload", "delete");
+        store.Read("user-1.none").Should().BeNull();
+    }
+
+    [Test]
     public async Task RepeatAll_ShouldKeepTheSavedSession_WhenTheQueueWraps()
     {
         var audio = CreateAudio();
@@ -422,6 +527,15 @@ public class MusicSessionPersistenceTests
             .Returns(ci => ci.ArgAt<string?>(1));
         return new AudioPlayerService(streamUri, storage);
     }
+
+    private static MusicAlbumDto AlbumWith(Guid albumId, params Guid[] trackIds) =>
+        new()
+        {
+            Id = albumId,
+            Tracks = trackIds
+                .Select(id => new LiteMusicTrackDto { Id = id, IndexedFileId = Guid.NewGuid(), Title = "Album track" })
+                .ToList()
+        };
 
     private static AudioQueueItem Track(string title) =>
         new()
