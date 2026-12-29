@@ -112,7 +112,7 @@ public sealed class Program : GtkMauiApplication
     /// <summary>
     /// Blazor is served from the custom <c>app://</c> scheme. WebKit web processes read the
     /// security registrations at spawn, so the scheme must be CORS-enabled and secure on the
-    /// default context before the first WebView loads, or ES module imports (ApexCharts) fail.
+    /// default context before the first WebView loads, or ES module imports fail.
     /// </summary>
     /// <summary>
     /// The labs host keeps WebKit's bubblewrap sandbox whenever user namespaces work. Inside it

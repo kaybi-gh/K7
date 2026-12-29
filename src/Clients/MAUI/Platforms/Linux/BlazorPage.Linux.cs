@@ -498,7 +498,7 @@ public partial class BlazorPage
     /// <summary>
     /// Blazor content is served from the custom <c>app://</c> scheme. WebKit treats an
     /// unregistered custom scheme as a non-CORS, insecure origin: dynamic <c>import()</c> of
-    /// ES modules (ApexCharts) fails with "Importing a module script failed" and secure-context
+    /// ES modules fails with "Importing a module script failed" and secure-context
     /// APIs are unavailable. Registering the scheme fixes both. Safe to repeat.
     /// Do not mark the scheme local: WebKit then treats it like file and the page stays blank.
     /// </summary>
@@ -563,7 +563,7 @@ public partial class BlazorPage
     private static void InjectLinuxHostMarker(WebKit.WebView webView)
     {
         // The labs scheme handler looks assets up with their query string and answers 404
-        // (Blazor-ApexCharts imports "...js?ver=x"). Blazor's "import" interop builds the URL
+        // (a component library can import "...js?ver=x"). Blazor's "import" interop builds the URL
         // through new URL(...).toString(): drop the query for app:// URLs there.
         // Also keeps the last console warnings / errors and uncaught failures in
         // window.__k7Log for the "web video probe" lines (the WebKit console is not always

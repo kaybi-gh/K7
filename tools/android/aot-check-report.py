@@ -26,7 +26,6 @@ CORELIB_NAMESPACES = {
 
 # Assemblies whose name is not a namespace prefix of their types.
 KNOWN_ASSEMBLIES = {
-    "ApexCharts": "Blazor-ApexCharts",
 }
 
 LOG_LINE = re.compile(r"\s[VDIWEF]\s+(K7-[A-Za-z]+)\s*:\s?(.*)$")

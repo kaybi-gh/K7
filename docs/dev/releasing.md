@@ -124,7 +124,7 @@ The output lands in `src/Clients/MAUI/libvlc/linux-x64` (gitignored). `K7CopyLib
 Release Android is NativeAOT (see [Developing](developing.md)). Reflection that was not compiled ahead of time builds fine and only fails on the device, so run the tour on a real device:
 
 - before a release;
-- after adding or bumping a .NET package the client UI uses: a Blazor component library such as Blazor-ApexCharts, `Microsoft.AspNetCore.Components.*`, MAUI, CommunityToolkit, `System.Text.Json`;
+- after adding or bumping a .NET package the client UI uses: a Blazor component library, `Microsoft.AspNetCore.Components.*`, MAUI, CommunityToolkit, `System.Text.Json`;
 - after adding a JS interop call that passes a new shape (an enum, a nullable, an array of structs, a struct property).
 
 A JS-only library, served from `wwwroot` with no .NET package, does not need it.

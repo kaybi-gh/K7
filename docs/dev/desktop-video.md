@@ -165,11 +165,9 @@ Same split as Windows, driven by the shared desktop glue
   body with no finite length as live, so `currentTime` seeks are ignored. `windowsStreamFetch.js`
   asks the bridge (`GetLocalStreamUrlAsync`) to download the track and serve those bytes from a
   loopback range server when the page carries `window.K7_LINUX_GTK` (user script injected by
-  `BlazorPage.Linux`). Admin charts: the labs
-  WebView handler does not strip query strings, so `ApexChartAssets.Prepare` points the charts
-  at the unversioned Blazor-ApexCharts module on the GTK host, and the GTK host marker script
-  strips the query of `app://` URLs in `URL.prototype.toString` (the path Blazor's `import`
-  interop takes). The Linux device registers `achannels:2` so HLS transcodes are stereo
+  `BlazorPage.Linux`). The labs WebView handler does not strip query strings, so the GTK host
+  marker script drops the query of `app://` URLs in `URL.prototype.toString` (the path Blazor's
+  `import` interop takes). The Linux device registers `achannels:2` so HLS transcodes are stereo
   (WebKitGTK stalls on multichannel AAC), Direct Play keeps the original tracks. F9 in the
   player dumps the GTK stacks and the sidecar label state to the terminal, `vlc clock ...`
   lines trace the raw libvlc clock every 5 seconds. `K7_VLC_DEBUG=1` echoes every libvlc log line
@@ -179,9 +177,7 @@ Same split as Windows, driven by the shared desktop glue
   alpha pass and copy on the vlc-vout thread stalled the decoder fifo (HEVC "Could not find ref
   with POC", frozen picture). Linux HLS (Video.js) never draws the GTK sidecar label (Video.js
   paints the cues) and switches audio tracks in-player like Android, a master reload left
-  WebKitGTK paused. The build also rewrites the
-  Blazor-ApexCharts modules copied to the Linux output (`K7StripModuleVersionQuery`) so their
-  static `import "./apexcharts.esm.js?ver=..."` loses the query the labs handler cannot serve.
+  WebKitGTK paused.
   `Program.ConfigureWebKitSandbox` disables WebKit's bubblewrap sandbox under WSLg (or with
   `K7_WEBKIT_DISABLE_SANDBOX=1`): inside it the web process cannot reach the WSLg PulseAudio
   socket and every HTML5 media element fails ("PulseAudio: Unable to connect"), elsewhere the
@@ -228,7 +224,7 @@ Same split as Windows, driven by the shared desktop glue
   [`WindowsStreamFetchJsBridge`](../../src/Clients/MAUI/Playback/StreamFetch/WindowsStreamFetchJsBridge.cs)
   as Windows (HttpClient with the bearer): the `app://localhost` WebView origin is not in the
   server CORS list. `BlazorPage.Linux` and `Program` also register the `app` scheme as local,
-  CORS-enabled and secure in WebKit, otherwise stylesheets and dynamic `import()` of ES modules (ApexCharts) fail with
+  CORS-enabled and secure in WebKit, otherwise stylesheets and dynamic `import()` of ES modules fail with
   "Importing a module script failed".
 - **Server**: native Linux is a normal native client for Direct Play (`AllowsVideoDirectPlay`)
   and a Video.js consumer for HLS (`UsesVideoJsHlsManifest`, video-only `CODECS`).

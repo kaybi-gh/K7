@@ -159,7 +159,7 @@
     <JsonSerializerIsReflectionEnabledByDefault Condition="'$(K7AndroidNativeAot)' == 'true'">true</JsonSerializerIsReflectionEnabledByDefault>
     <!--
       IL2104 / IL3053: one summary warning per third-party assembly that is not trim or AOT
-      annotated (ApexCharts, Blazor JS interop, ASP.NET Core components). K7 assemblies set
+      annotated (Blazor JS interop, ASP.NET Core components). K7 assemblies set
       IsAotCompatible, so their own warnings fail the build where they are compiled.
       IL2111: the Razor compiler sets Router.NotFoundPage through a generic helper the analyzer
       reads as reflection; the value is a typeof(...) literal.
@@ -198,8 +198,6 @@
     <TrimmerRootAssembly Include="K7.Clients.MAUI" />
     <TrimmerRootAssembly Include="K7.Clients.Shared.UI" />
     <TrimmerRootAssembly Include="K7.Clients.Shared" />
-    <!-- ApexCharts reads its option classes by reflection: trimmed, the options went out as {}. -->
-    <TrimmerRootAssembly Include="Blazor-ApexCharts" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(Configuration)|$(TargetFramework)|$(Platform)'=='Release|net11.0-android|AnyCPU'">
@@ -473,40 +471,8 @@ document.Save(ManifestPath);
     <Copy SourceFiles="@(_K7LinuxStaticWebAsset)"
           DestinationFiles="@(_K7LinuxStaticWebAsset->'$(OutDir)%(TargetPath)')"
           SkipUnchangedFiles="true" />
-    <!-- The labs GTK scheme handler looks assets up with their query string: Blazor-ApexCharts
-         imports "./apexcharts.esm.js?ver=x.y.z" from its module and gets a 404. -->
-    <ItemGroup>
-      <_K7LinuxVersionedModule Include="@(_K7LinuxStaticWebAsset->'$(OutDir)%(TargetPath)')"
-                               Condition="$([System.String]::new('%(TargetPath)').Contains('Blazor-ApexCharts')) And $([System.String]::new('%(TargetPath)').EndsWith('.js'))" />
-    </ItemGroup>
-    <K7StripModuleVersionQuery Files="@(_K7LinuxVersionedModule)" />
     <K7AliasLinuxScopedCss WwwRoot="$(OutDir)wwwroot" />
   </Target>
-
-  <UsingTask TaskName="K7StripModuleVersionQuery"
-             TaskFactory="RoslynCodeTaskFactory"
-             AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
-    <ParameterGroup>
-      <Files ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" />
-    </ParameterGroup>
-    <Task>
-      <Using Namespace="System.IO" />
-      <Using Namespace="System.Text.RegularExpressions" />
-      <Code Type="Fragment" Language="cs"><![CDATA[
-        foreach (var file in Files)
-        {
-            var path = file.ItemSpec;
-            if (!File.Exists(path))
-                continue;
-
-            var text = File.ReadAllText(path);
-            var stripped = Regex.Replace(text, @"(\.js)\?ver=[0-9A-Za-z.\-]+", "$1");
-            if (!string.Equals(text, stripped, StringComparison.Ordinal))
-                File.WriteAllText(path, stripped);
-        }
-      ]]></Code>
-    </Task>
-  </UsingTask>
 
   <!-- Release fingerprints the RCL scoped bundle to Name.hash.bundle.scp.css.
        index.html still requests Name.styles.css. The GTK host serves files by path,
@@ -579,11 +545,6 @@ document.Save(ManifestPath);
     <Copy SourceFiles="@(_K7LinuxStaticWebAsset)"
           DestinationFiles="@(_K7LinuxStaticWebAsset->'$(PublishDir)%(TargetPath)')"
           SkipUnchangedFiles="true" />
-    <ItemGroup>
-      <_K7LinuxVersionedPublishModule Include="@(_K7LinuxStaticWebAsset->'$(PublishDir)%(TargetPath)')"
-                                      Condition="$([System.String]::new('%(TargetPath)').Contains('Blazor-ApexCharts')) And $([System.String]::new('%(TargetPath)').EndsWith('.js'))" />
-    </ItemGroup>
-    <K7StripModuleVersionQuery Files="@(_K7LinuxVersionedPublishModule)" />
     <K7AliasLinuxScopedCss WwwRoot="$(PublishDir)wwwroot" />
   </Target>
 
