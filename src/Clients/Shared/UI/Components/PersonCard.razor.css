@@ -48,7 +48,6 @@
     white-space: nowrap;
     text-overflow: ellipsis;
     overflow: hidden;
-    will-change: transform;
 }
 
 .personrole-item:hover .person-title-inner,
@@ -56,12 +55,17 @@
     display: inline-block;
     width: auto;
     overflow: visible;
+    /* Only while it scrolls: a permanent one kept two compositor layers per person. */
+    will-change: transform;
     animation: person-title-scroll 3s linear 0.5s infinite alternate;
 }
 
 .personrole-item:hover .person-title,
 .personrole-item:focus-within .person-title {
-    overflow: visible;
+    /* Clipped sideways only, like the title of a media card: a long name or role scrolls inside
+       its card, not over the next one. */
+    overflow-x: clip;
+    overflow-y: visible;
 }
 
 .person-subtitle {
@@ -79,7 +83,6 @@
     white-space: nowrap;
     text-overflow: ellipsis;
     overflow: hidden;
-    will-change: transform;
 }
 
 .personrole-item:hover .person-subtitle-inner,
@@ -87,12 +90,15 @@
     display: inline-block;
     width: auto;
     overflow: visible;
+    /* Only while it scrolls: a permanent one kept two compositor layers per person. */
+    will-change: transform;
     animation: person-title-scroll 3s linear 0.5s infinite alternate;
 }
 
 .personrole-item:hover .person-subtitle,
 .personrole-item:focus-within .person-subtitle {
-    overflow: visible;
+    overflow-x: clip;
+    overflow-y: visible;
 }
 
 @keyframes person-title-scroll {
