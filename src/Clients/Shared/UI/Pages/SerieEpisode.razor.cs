@@ -186,7 +186,7 @@ public partial class SerieEpisode : IAsyncDisposable
         // The picture its card already showed, if any; never the one of another episode.
         _stillUrl = MediaBackdropMemory.FindEpisode(SerieId, SeasonNumber, EpisodeNumber);
         _useHdStillBackdrop = _stillUrl is not null;
-        _dominantColor = null;
+        _dominantColor = MediaBackdropMemory.FindEpisodeColor(SerieId, SeasonNumber, EpisodeNumber);
         StateHasChanged();
 
         if (!Guid.TryParse(SerieId, out var serieId))

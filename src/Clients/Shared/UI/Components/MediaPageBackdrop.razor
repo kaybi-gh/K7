@@ -6,10 +6,10 @@
      aria-hidden="true">
     @if (_resolvedImageUrl is not null)
     {
-        <img class="media-page-backdrop__image @(_opensOnKnownImage == true ? "media-page-backdrop__image--known" : "")"
+        <img class="media-page-backdrop__image @KnownImageClass"
              src="@_resolvedImageUrl"
              alt=""
-             decoding="async"
+             decoding="@(_opensOnScreenImage ? "sync" : "async")"
              fetchpriority="high"
              onload="window.K7&&K7.markImageDecoded(this)"
              onerror="window.K7&&K7.markImageDecoded(this)" />

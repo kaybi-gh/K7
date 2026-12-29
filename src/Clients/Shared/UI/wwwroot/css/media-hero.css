@@ -707,6 +707,12 @@ html[data-theme="default-light"] .media-hero-name {
         clip-path: inset(0 var(--space-10));
     }
 
+    /* On a TV the picture starts under the bar at the top, where the home page has it: it must not
+       show there. */
+    html.platform-tv .media-pages--hero-banner :has(> .media-page-backdrop):has(.media-hero-main) > .media-page-backdrop {
+        clip-path: inset(calc(var(--nav-height) + var(--custom-nav-height, 0px) + var(--k7-safe-top)) var(--space-10) 0);
+    }
+
     /* In the corner of the card, not on its edge. */
     .media-pages--hero-banner .media-hero-main .k7-back-btn {
         margin-top: var(--media-card-margin);

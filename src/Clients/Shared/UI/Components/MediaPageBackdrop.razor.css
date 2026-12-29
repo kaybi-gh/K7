@@ -31,23 +31,30 @@
     transition: none;
 }
 
+.media-page-backdrop__image--on-screen {
+    opacity: 1;
+}
+
 /* On a TV the bar at the top is see-through, and the home page draws its picture under it: same
    frame and same crop here, so the picture does not move from the home page to a media page.
-   A fixed box is not cut by the page, which starts under the bar. The banner style frames its
-   picture inside the page and keeps its own place. */
+   A fixed box is not cut by the page, which starts under the bar. The banner style is a window onto
+   that same picture (media-hero.css). */
 html.platform-tv .media-page-backdrop {
     position: fixed;
     inset: 0;
     background: var(--media-wash-color, var(--color-bg));
 }
 
-html.platform-tv .media-pages--hero-banner .media-page-backdrop {
-    position: absolute;
-}
-
 html.platform-tv .media-page-backdrop__image,
 html.platform-tv .media-page-backdrop__image--layer.media-page-backdrop__image--soft {
     object-position: center 20%;
+}
+
+/* One flat picture for the small GPU of a TV box, instead of one layer per scrim. */
+html.platform-tv .media-page-backdrop__image,
+html.platform-tv .media-page-backdrop__scrim-side,
+html.platform-tv .media-page-backdrop__scrim-bottom {
+    transform: none;
 }
 
 .media-page-backdrop__image--layer {

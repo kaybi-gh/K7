@@ -190,6 +190,7 @@ public partial class SerieSeason : IAsyncDisposable
     {
         _loading = true;
         _backdropUrl ??= MediaBackdropMemory.Find(SerieId);
+        _dominantColor ??= MediaBackdropMemory.FindColor(SerieId);
         _canReportIssues = await IssueAccess.CanReportAsync();
         _isAdmin = await FeatureAccess.GetRoleAsync() == Roles.Administrator;
         _focusEpisodeFragment = null;
@@ -233,7 +234,7 @@ public partial class SerieSeason : IAsyncDisposable
             backdropPicture,
             apiClient);
         _dominantColor = backdropPicture?.DominantColor;
-        MediaBackdropMemory.Remember(SerieId, _backdropUrl);
+        MediaBackdropMemory.Remember(SerieId, _backdropUrl, _dominantColor);
 
         _logoUrl = apiClient.GetAbsoluteUri(
             serie.Pictures?.FirstOrDefault(p => p.Type == MetadataPictureType.Logo)
@@ -479,7 +480,7 @@ public partial class SerieSeason : IAsyncDisposable
         _tvBackdrop?.ApplyFocusedImage(url, soft);
         // The page of the episode opens on the same picture.
         if (!soft)
-            MediaBackdropMemory.RememberEpisode(SerieId, SeasonNumber, episode.EpisodeNumber, url);
+            MediaBackdropMemory.RememberEpisode(SerieId, SeasonNumber, episode.EpisodeNumber, url, stillPicture?.DominantColor);
     }
 
     private void SyncEpisodeAnchorInUrl(int episodeNumber)

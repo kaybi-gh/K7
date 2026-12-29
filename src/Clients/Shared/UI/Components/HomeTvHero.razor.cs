@@ -154,6 +154,7 @@ public partial class HomeTvHero : IAsyncDisposable
             return;
 
         _activeLayer = targetLayer;
+        MediaBackdropMemory.SetOnScreen(newSoft ? null : newUrl);
         await InvokeAsync(StateHasChanged);
     }
 

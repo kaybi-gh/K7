@@ -178,7 +178,7 @@ public partial class Serie : IAsyncDisposable
     {
         // Before the first await: it is what the first render shows.
         if (!_permissionsLoaded)
-            _backdropUrl = MediaBackdropMemory.Find(Id);
+            (_backdropUrl, _dominantColor) = (MediaBackdropMemory.Find(Id), MediaBackdropMemory.FindColor(Id));
 
         if (!_permissionsLoaded)
         {
@@ -269,7 +269,7 @@ public partial class Serie : IAsyncDisposable
             _loading = true;
             _backdropUrl = MediaBackdropMemory.Find(Id);
             _backdropHighResUrl = null;
-            _dominantColor = null;
+            _dominantColor = MediaBackdropMemory.FindColor(Id);
             _tvScrollInitialized = false;
             _initialFocusApplied = false;
             _resumeEpisode = null;
@@ -306,7 +306,7 @@ public partial class Serie : IAsyncDisposable
 
             _dominantColor = backdropPicture?.DominantColor;
             if (!isPicturesRefresh)
-                MediaBackdropMemory.Remember(Id, _backdropUrl);
+                MediaBackdropMemory.Remember(Id, _backdropUrl, _dominantColor);
 
             var logoUri = apiClient.GetAbsoluteUri(
                 serie.Pictures?.FirstOrDefault(p => p.Type == MetadataPictureType.Logo)?

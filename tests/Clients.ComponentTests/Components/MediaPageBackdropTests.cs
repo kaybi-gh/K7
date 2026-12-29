@@ -76,6 +76,24 @@ public class MediaPageBackdropTests
         cut.FindAll(".media-page-backdrop__image--known").Should().HaveCount(known ? 1 : 0);
     }
 
+    [TestCase(true, "sync")]
+    [TestCase(false, "async")]
+    public void FirstRender_ShouldNotWaitForTheDecode_OnlyWhenTheHomeHeroShowsTheImage(bool onScreen, string decoding)
+    {
+        using var ctx = new BunitContext();
+        ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+        SetupModule(ctx);
+        var url = $"https://img.test/{Guid.NewGuid():N}.jpg";
+        MediaBackdropMemory.SetOnScreen(onScreen ? url : null);
+
+        var cut = ctx.Render<MediaPageBackdrop>(p => p
+            .Add(x => x.ImageUrl, url)
+            .Add(x => x.ScrollFadeEnabled, false));
+
+        cut.FindAll(".media-page-backdrop__image--on-screen").Should().HaveCount(onScreen ? 1 : 0);
+        cut.Find(".media-page-backdrop__image").GetAttribute("decoding").Should().Be(decoding);
+    }
+
     [TestCase(1920, "https://img.test/capped.jpg")]
     [TestCase(3840, "https://img.test/full.jpg")]
     public void PickHeroImageUrl_ShouldUseFullImage_WhenViewportIsWiderThanBudget(int width, string expected)

@@ -697,7 +697,7 @@ public partial class MediaCard : IDisposable
     private void RememberBackdrop()
     {
         if (Model is { MediaType: MediaType.Movie or MediaType.Serie, SoftHeroBackdrop: false })
-            MediaBackdropMemory.Remember(Model.Id, Model.BackdropUrl);
+            MediaBackdropMemory.Remember(Model.Id, Model.BackdropUrl, Model.BackdropColor);
     }
 
     private Task NotifyFocusedAsync() =>

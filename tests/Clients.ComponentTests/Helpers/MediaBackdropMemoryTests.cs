@@ -40,6 +40,20 @@ public class MediaBackdropMemoryTests
     }
 
     [Test]
+    public void FindColor_ShouldReturnTheColorOfTheLastPicture()
+    {
+        var id = Guid.NewGuid().ToString();
+        MediaBackdropMemory.Remember(id, "https://img.test/old.jpg", "1,2,3");
+        MediaBackdropMemory.Remember(id, "https://img.test/new.jpg", "120,40,20");
+        MediaBackdropMemory.RememberEpisode(id, 1, 2, "https://img.test/s1e2.jpg", "4,5,6");
+
+        MediaBackdropMemory.FindColor(id).Should().Be("120,40,20");
+        MediaBackdropMemory.FindEpisodeColor(id, 1, 2).Should().Be("4,5,6");
+        MediaBackdropMemory.FindEpisodeColor(id, 1, 3).Should().BeNull();
+        MediaBackdropMemory.FindColor(Guid.NewGuid().ToString()).Should().BeNull();
+    }
+
+    [Test]
     public void Remember_ShouldForgetTheOldest_WhenFull()
     {
         var first = Guid.NewGuid().ToString();

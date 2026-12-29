@@ -71,6 +71,9 @@ public partial class MediaPageBackdrop : IAsyncDisposable
     private bool _hasResolvedInputs;
     // Decided once: the picture the page opens on was already on screen, a fade would blink.
     private bool? _opensOnKnownImage;
+    // The home hero shows it right now: no wait for the decode either, the page would open on a
+    // bare color for as long as its details take to build (0.2 to 0.9 s on a TV box).
+    private bool _opensOnScreenImage;
     private readonly string?[] _layerUrls = [null, null];
     private readonly bool[] _layerSoft = [false, false];
     private int _activeLayer;
@@ -89,6 +92,13 @@ public partial class MediaPageBackdrop : IAsyncDisposable
     // first media page of a session: the capped image leaves at once, a wider window then
     // replaces it with the original.
     private static int? _lastViewportCssWidth;
+
+    private string KnownImageClass => (_opensOnKnownImage, _opensOnScreenImage) switch
+    {
+        (_, true) => "media-page-backdrop__image--known media-page-backdrop__image--on-screen",
+        (true, _) => "media-page-backdrop__image--known",
+        _ => ""
+    };
 
     private string StyleAttribute => DominantColorCss.ToVariableStyle("--media-dominant-color", DominantColor);
 
@@ -110,7 +120,11 @@ public partial class MediaPageBackdrop : IAsyncDisposable
             _resolvedSecondaryImageUrl = PickHeroImageUrl(SecondaryImageUrl, SecondaryHighResImageUrl, width);
             _resolvedInputs = inputs;
             _hasResolvedInputs = _lastViewportCssWidth is not null;
-            _opensOnKnownImage ??= MediaBackdropMemory.Contains(ImageUrl);
+            if (_opensOnKnownImage is null)
+            {
+                _opensOnKnownImage = MediaBackdropMemory.Contains(ImageUrl);
+                _opensOnScreenImage = MediaBackdropMemory.IsOnScreen(_resolvedImageUrl);
+            }
         }
 
         if (_disposed || _module is null)

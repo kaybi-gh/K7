@@ -141,7 +141,7 @@ public partial class Movie : IAsyncDisposable
     {
         // Before the first await: it is what the first render shows.
         if (_previousId is null)
-            _backdropUrl = MediaBackdropMemory.Find(Id);
+            (_backdropUrl, _dominantColor) = (MediaBackdropMemory.Find(Id), MediaBackdropMemory.FindColor(Id));
 
         if (_previousId is null)
         {
@@ -176,7 +176,7 @@ public partial class Movie : IAsyncDisposable
             isLoading = true;
             _backdropUrl = MediaBackdropMemory.Find(Id);
             _backdropHighResUrl = null;
-            _dominantColor = null;
+            _dominantColor = MediaBackdropMemory.FindColor(Id);
             _similarMedia = [];
             _samePersonMedia = [];
         }
@@ -202,7 +202,7 @@ public partial class Movie : IAsyncDisposable
                 isPicturesRefresh ? cacheVersion : null);
             _dominantColor = backdropPicture?.DominantColor;
             if (!isPicturesRefresh)
-                MediaBackdropMemory.Remember(Id, _backdropUrl);
+                MediaBackdropMemory.Remember(Id, _backdropUrl, _dominantColor);
 
             var logoUri = apiClient.GetAbsoluteUri(
                 _movie.Pictures?.FirstOrDefault(x => x.Type == MetadataPictureType.Logo)?
