@@ -35,6 +35,12 @@
             <div class="media-hero-scroll-hint media-hero-skeleton__hint" aria-hidden="true">
                 <K7Icon Icon="@Phosphor.CaretDown" />
             </div>
+            @if (ShowSeasons)
+            {
+                <div class="media-hero-skeleton__seasons">
+                    @SeasonsRow
+                </div>
+            }
         </div>
 
         @if (ShowCast)
@@ -107,6 +113,15 @@
         {
             <CarouselItem>
                 <PersonRole Skeleton="true" />
+            </CarouselItem>
+        }
+    </Carousel>;
+
+    private static readonly RenderFragment SeasonsRow = @<Carousel Skeleton="true" Title="">
+        @for (var i = 0; i < 6; i++)
+        {
+            <CarouselItem>
+                <MediaCard Skeleton="true" Variant="MediaCardVariant.Poster" FooterVisible="true" />
             </CarouselItem>
         }
     </Carousel>;

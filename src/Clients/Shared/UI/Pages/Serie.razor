@@ -43,7 +43,7 @@
 
         @if (_loading || _serie is null)
         {
-            <MediaHeroSkeleton DetailLayout="true" OverviewLines="3" />
+            <MediaHeroSkeleton DetailLayout="true" OverviewLines="3" ShowSeasons="@(ThemeService.DeviceType == DeviceType.TV)" />
         }
         else
         {

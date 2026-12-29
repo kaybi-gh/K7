@@ -12,6 +12,12 @@
     z-index: 1;
 }
 
+/* Same room as .serie-seasons-area. */
+.media-hero-skeleton__seasons {
+    flex-shrink: 0;
+    padding-bottom: 32px;
+}
+
 .media-hero-skeleton__hero {
     padding: var(--space-10) var(--space-8) var(--space-8);
 }

@@ -46,6 +46,21 @@ public class MediaHeroSkeletonTests
         cut.FindAll(".media-hero-skeleton__text-line").Should().HaveCount(lines);
     }
 
+    [TestCase(true, 1)]
+    [TestCase(false, 0)]
+    public void Render_ShouldHoldTheRoomOfTheSeasons_WhenShowSeasons(bool showSeasons, int expected)
+    {
+        using var ctx = new BunitContext();
+        ctx.ComponentFactories.AddStub<Carousel>();
+
+        var cut = ctx.Render<MediaHeroSkeleton>(p => p
+            .Add(c => c.DetailLayout, true)
+            .Add(c => c.ShowSeasons, showSeasons)
+            .Add(c => c.ShowCast, false));
+
+        cut.FindAll(".media-hero-main .media-hero-skeleton__seasons").Should().HaveCount(expected);
+    }
+
     [Test]
     public void Render_ShouldUseSeasonTvLayout_WhenSeasonTvLayout()
     {

@@ -11,6 +11,8 @@ public partial class MediaHeroSkeleton
     [Parameter] public bool DetailLayout { get; set; }
     /// <summary>Lines of the synopsis with <see cref="DetailLayout"/>: 4 for a movie, 3 for a series, 0 for a page that may have none.</summary>
     [Parameter] public int OverviewLines { get; set; } = 4;
+    /// <summary>TV series page: its seasons stand in the hero, under the title block.</summary>
+    [Parameter] public bool ShowSeasons { get; set; }
     /// <summary>TV season page: the hero of the focused episode, over the row of episodes.</summary>
     [Parameter] public bool SeasonTvLayout { get; set; }
     /// <summary>

@@ -34,6 +34,15 @@
     overflow-x: hidden;
 }
 
+/* A remote does not use the scrollbar, and the page got narrower when it came. */
+html.platform-tv .media-page-scroll {
+    scrollbar-width: none;
+}
+
+html.platform-tv .media-page-scroll::-webkit-scrollbar {
+    display: none;
+}
+
 .media-hero {
     --media-copy: var(--color-text-on-media);
     --media-copy-muted: var(--color-text-on-media-muted);
@@ -523,6 +532,33 @@ html[data-theme="default-light"] .media-hero-name {
     .media-pages--size-third .media-hero-main {
         height: auto !important;
         min-height: clamp(260px, 36%, 440px) !important;
+    }
+
+    /* On a TV the edge of the artwork must not move when the details take the place of the
+       placeholder: one height for every title, the one the longest texts need. */
+    html.platform-tv .media-pages--size-half .media-hero-main {
+        height: 68% !important;
+        min-height: fit-content !important;
+    }
+
+    html.platform-tv .media-pages--size-third .media-hero-main {
+        height: 52% !important;
+        min-height: fit-content !important;
+    }
+
+    /* The hero of a series holds its seasons there. */
+    html.platform-tv .media-pages--size-half .serie-page .media-hero-main {
+        height: 100% !important;
+    }
+
+    html.platform-tv .media-pages--size-third .serie-page .media-hero-main {
+        height: 97% !important;
+    }
+
+    /* As many lines as the overview keeps at each size. */
+    .media-pages--size-half .media-hero-skeleton__text-line:nth-child(n + 4),
+    .media-pages--size-third .media-hero-skeleton__text-line:nth-child(n + 3) {
+        display: none;
     }
 
     /* The hero now ends right under a poster or a portrait: their shadow goes on over the
