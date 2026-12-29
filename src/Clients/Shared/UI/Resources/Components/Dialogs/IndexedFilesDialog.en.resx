@@ -19,22 +19,16 @@
   </xsd:schema>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
-  <data name="VideoTracks" xml:space="preserve"><value>Video tracks</value></data>
-  <data name="AudioTracks" xml:space="preserve"><value>Audio tracks</value></data>
+  <data name="VideoTracks" xml:space="preserve"><value>Video</value></data>
+  <data name="AudioTracks" xml:space="preserve"><value>Audio</value></data>
   <data name="SubtitleTracks" xml:space="preserve"><value>Subtitles</value></data>
-  <data name="Codec" xml:space="preserve"><value>Codec</value></data>
-  <data name="Resolution" xml:space="preserve"><value>Resolution</value></data>
-  <data name="Profile" xml:space="preserve"><value>Profile</value></data>
-  <data name="PixelFormat" xml:space="preserve"><value>Pixel format</value></data>
-  <data name="BitDepth" xml:space="preserve"><value>Bit depth</value></data>
-  <data name="Language" xml:space="preserve"><value>Language</value></data>
-  <data name="Channels" xml:space="preserve"><value>Channels</value></data>
-  <data name="SampleRate" xml:space="preserve"><value>Sample rate</value></data>
-  <data name="Default" xml:space="preserve"><value>Default</value></data>
-  <data name="Forced" xml:space="preserve"><value>Forced</value></data>
-  <data name="Federated" xml:space="preserve"><value>Federated</value></data>
   <data name="FederatedFromPeer" xml:space="preserve"><value>Federation: {0}</value></data>
   <data name="UnknownPeer" xml:space="preserve"><value>unknown peer</value></data>
   <data name="LoadingDetails" xml:space="preserve"><value>Loading details...</value></data>
+  <data name="Version" xml:space="preserve"><value>Version</value></data>
   <data name="ReIdentifyFile" xml:space="preserve"><value>Re-identify this file</value></data>
+  <data name="BitDepthValue" xml:space="preserve"><value>{0} bits</value></data>
+  <data name="DefaultTrack" xml:space="preserve"><value>default</value></data>
+  <data name="ForcedTrack" xml:space="preserve"><value>forced</value></data>
+  <data name="UnknownLanguage" xml:space="preserve"><value>Unknown language</value></data>
 </root>

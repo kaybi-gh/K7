@@ -20,37 +20,32 @@
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
   <data name="SessionDetails" xml:space="preserve"><value>Session Details</value></data>
-  <data name="MediaTitle" xml:space="preserve"><value>Title</value></data>
-  <data name="GoToMedia" xml:space="preserve"><value>Go to media</value></data>
-  <data name="Type" xml:space="preserve"><value>Type</value></data>
-  <data name="Status" xml:space="preserve"><value>Status</value></data>
   <data name="PlaybackInfo" xml:space="preserve"><value>Playback</value></data>
-  <data name="Date" xml:space="preserve"><value>Date</value></data>
+  <data name="Date" xml:space="preserve"><value>Started</value></data>
   <data name="StoppedAt" xml:space="preserve"><value>Ended</value></data>
   <data name="Duration" xml:space="preserve"><value>Duration</value></data>
-  <data name="Position" xml:space="preserve"><value>Position</value></data>
-  <data name="UserDevice" xml:space="preserve"><value>User and device</value></data>
   <data name="User" xml:space="preserve"><value>User</value></data>
-  <data name="SharedProfile" xml:space="preserve"><value>Group</value></data>
   <data name="Device" xml:space="preserve"><value>Device</value></data>
-  <data name="Client" xml:space="preserve"><value>Client</value></data>
   <data name="StreamDetails" xml:space="preserve"><value>Stream details</value></data>
   <data name="Mode" xml:space="preserve"><value>Mode</value></data>
   <data name="Execution" xml:space="preserve"><value>Execution</value></data>
-  <data name="VideoDecision" xml:space="preserve"><value>Video decision</value></data>
-  <data name="VideoEncoder" xml:space="preserve"><value>Video encoder</value></data>
-  <data name="AudioEncoder" xml:space="preserve"><value>Audio encoder</value></data>
   <data name="Hardware" xml:space="preserve"><value>hardware</value></data>
   <data name="Software" xml:space="preserve"><value>software</value></data>
-  <data name="AudioDecision" xml:space="preserve"><value>Audio decision</value></data>
   <data name="Video" xml:space="preserve"><value>Video</value></data>
   <data name="Audio" xml:space="preserve"><value>Audio</value></data>
   <data name="Subtitle" xml:space="preserve"><value>Subtitles</value></data>
-  <data name="Track" xml:space="preserve"><value>Track</value></data>
-  <data name="Codec" xml:space="preserve"><value>Codec</value></data>
-  <data name="Resolution" xml:space="preserve"><value>Resolution</value></data>
-  <data name="Reason" xml:space="preserve"><value>Reason</value></data>
   <data name="Bitrate" xml:space="preserve"><value>Bitrate</value></data>
   <data name="NoStreamData" xml:space="preserve"><value>No stream data</value></data>
   <data name="BurnIn" xml:space="preserve"><value>Burn-in</value></data>
+  <data name="ModeDirect" xml:space="preserve"><value>Direct</value></data>
+  <data name="ModeTransmux" xml:space="preserve"><value>Transmux</value></data>
+  <data name="ModeTranscode" xml:space="preserve"><value>Transcode</value></data>
+  <data name="Change" xml:space="preserve"><value>{0} &#8594; {1}</value></data>
+  <data name="ReasonVideoCodec" xml:space="preserve"><value>Unsupported video codec</value></data>
+  <data name="ReasonAudioCodec" xml:space="preserve"><value>Unsupported audio codec</value></data>
+  <data name="ReasonContainer" xml:space="preserve"><value>Unsupported container</value></data>
+  <data name="ReasonHlsSegments" xml:space="preserve"><value>HLS segments unavailable</value></data>
+  <data name="ReasonSubtitles" xml:space="preserve"><value>Subtitle burn-in</value></data>
+  <data name="ReasonResolution" xml:space="preserve"><value>Unsupported resolution</value></data>
+  <data name="ReasonQualityDownscale" xml:space="preserve"><value>Reduced quality</value></data>
 </root>

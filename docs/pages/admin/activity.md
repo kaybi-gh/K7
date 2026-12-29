@@ -54,17 +54,17 @@ If many videos are converted, turn on [your graphics card](transcoding.md).
 
 ## Later
 
-- **Activity > Playback History**: who played what, when, on which device, and how it was sent.
+- **Activity > Playback History**: who played what, when, on which device, and how it was sent. The picture opens the album or the series. The menu at the end of the line has the usual actions, plus **Reassign** and **Delete**.
 - **Activity > Statistics**: titles, hours, devices and reasons for converting.
 - **Members > Devices**: which apps are used, and which are older than the server.
 
 <details>
 <summary>What the statistics show</summary>
 
-- Watch time by day, by hour and by day of the week, for everybody or for one person.
+- Watch time by day, by hour and by day of the week, for everybody or for one person, and who watches and listens the most. Choose a person to open their history over the same period.
 - The most played movies, series, artists, albums and tracks, and the most skipped tracks.
 - Resolutions, languages of the sound and the subtitles, and reasons for converting.
-- **Requests and wishes**: the average time before a title arrives, the top requesters and the **Most wanted titles**.
+- **Requests and wishes**: the average time before a title arrives, the top requesters, each with a link to their requests, and the **Most wanted titles**.
 
 </details>
 

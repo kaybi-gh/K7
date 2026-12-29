@@ -1,4 +1,4 @@
-<!-- english: 93aed0c7 -->
+<!-- english: af9755b4 -->
 
 # Voir qui regarde
 
@@ -56,17 +56,17 @@ Si beaucoup de vidéos sont converties, activez [votre carte graphique](transcod
 
 ## Après coup
 
-- **Activité > Historique** : qui a lu quoi, quand, sur quel appareil, et comment le fichier a été envoyé.
+- **Activité > Historique** : qui a lu quoi, quand, sur quel appareil, et comment le fichier a été envoyé. L'image ouvre l'album ou la série. Le menu en bout de ligne propose les actions habituelles, plus **Réaffecter** et **Supprimer**.
 - **Activité > Statistiques** : les titres, les heures, les appareils et les raisons des conversions.
 - **Membres > Appareils** : quelles applications sont utilisées, et lesquelles sont plus anciennes que le serveur.
 
 <details>
 <summary>Ce que montrent les statistiques</summary>
 
-- Le temps de lecture par jour, par heure et par jour de la semaine, pour tout le monde ou pour une personne.
+- Le temps de lecture par jour, par heure et par jour de la semaine, pour tout le monde ou pour une personne, et qui regarde et écoute le plus. Choisissez une personne pour ouvrir son historique sur la même période.
 - Les films, séries, artistes, albums et titres les plus lus, et les titres les plus passés.
 - Les résolutions, les langues du son et des sous-titres, et les raisons des conversions.
-- **Demandes et envies** : le délai moyen avant l'arrivée d'un titre, les comptes qui demandent le plus et les **Titres les plus attendus**.
+- **Demandes et envies** : le délai moyen avant l'arrivée d'un titre, les comptes qui demandent le plus, chacun avec un lien vers ses demandes, et les **Titres les plus attendus**.
 
 </details>
 

@@ -132,26 +132,13 @@ public partial class AdminActiveStreamsSection : IDisposable
             && sd.StreamAudioCodec is not null
             && !string.Equals(sd.SourceAudioCodec, sd.StreamAudioCodec, StringComparison.OrdinalIgnoreCase);
 
-        string? modeLabel = null;
-        string? modeBadgeVariant = null;
-        if (hasStream)
+        var mode = sd switch
         {
-            if (!isLocalCompute || sd!.Mode == PlaybackMode.Direct)
-            {
-                modeLabel = "Direct";
-                modeBadgeVariant = "direct";
-            }
-            else if (videoIsTranscoded || audioIsTranscoded || sd.Mode == PlaybackMode.Transcode)
-            {
-                modeLabel = "Transcode";
-                modeBadgeVariant = "transcode";
-            }
-            else
-            {
-                modeLabel = "Transmux";
-                modeBadgeVariant = "transmux";
-            }
-        }
+            null => null,
+            _ when !isLocalCompute || sd.Mode == PlaybackMode.Direct => "Direct",
+            _ when videoIsTranscoded || audioIsTranscoded || sd.Mode == PlaybackMode.Transcode => "Transcode",
+            _ => "Transmux"
+        };
 
         string? executionLabel = stream.FederatedPlaybackExecution switch
         {
@@ -182,6 +169,8 @@ public partial class AdminActiveStreamsSection : IDisposable
         {
             MediaTitle = stream.MediaTitle,
             MediaType = stream.MediaType,
+            MediaTypeLabel = MediaTypeLabelHelper.Format(stream.MediaType, S),
+            ImageUrl = stream.ThumbnailUrl,
             Status = stateLabel,
             StatusVariant = stateVariant,
             StartedAt = stream.StartedAt,
@@ -194,8 +183,7 @@ public partial class AdminActiveStreamsSection : IDisposable
             DeviceName = stream.DeviceName,
             DeviceClient = FormatDeviceClient(stream.DeviceClient),
             HasStreamDetails = hasStream,
-            ModeLabel = modeLabel,
-            ModeBadgeVariant = modeBadgeVariant,
+            Mode = mode,
             ExecutionLabel = executionLabel,
             VideoDecision = videoIsTranscoded ? "Transcode" : "Direct",
             AudioDecision = audioIsTranscoded ? "Transcode" : "Direct",
@@ -206,9 +194,9 @@ public partial class AdminActiveStreamsSection : IDisposable
             Resolution = sd?.SourceResolution is not null
                 && sd.StreamResolution is not null
                 && !string.Equals(sd.SourceResolution, sd.StreamResolution, StringComparison.OrdinalIgnoreCase)
-                ? $"{sd.SourceResolution} -> {sd.StreamResolution}"
+                ? $"{sd.SourceResolution} \u2192 {sd.StreamResolution}"
                 : sd?.StreamResolution ?? sd?.SourceResolution,
-            TranscodeReason = sd?.Reason is not null and not TranscodeReason.None ? FormatReason(sd.Reason) : null,
+            Reason = sd?.Reason ?? TranscodeReason.None,
             Bitrate = sd?.Bitrate is > 0 ? FormatBitrate(sd.Bitrate.Value) : null,
             VideoEncoder = isLocalCompute ? sd?.VideoEncoder : null,
             IsHardwareAccelerated = isLocalCompute ? sd?.IsHardwareAccelerated : null,
@@ -249,28 +237,6 @@ public partial class AdminActiveStreamsSection : IDisposable
         decision?.SourceResolution is not null
         && decision.StreamResolution is not null
         && !string.Equals(decision.SourceResolution, decision.StreamResolution, StringComparison.OrdinalIgnoreCase);
-
-    private string FormatReason(TranscodeReason reason)
-    {
-        var parts = new List<string>();
-
-        if (reason.HasFlag(TranscodeReason.VideoCodecNotSupported))
-            parts.Add(L["ReasonVideoCodec"]);
-        if (reason.HasFlag(TranscodeReason.AudioCodecNotSupported))
-            parts.Add(L["ReasonAudioCodec"]);
-        if (reason.HasFlag(TranscodeReason.ContainerNotSupported))
-            parts.Add(L["ReasonContainer"]);
-        if (reason.HasFlag(TranscodeReason.HlsSegmentsUnavailable))
-            parts.Add(L["ReasonHlsSegments"]);
-        if (reason.HasFlag(TranscodeReason.SubtitlesBurnIn))
-            parts.Add(L["ReasonSubtitles"]);
-        if (reason.HasFlag(TranscodeReason.ResolutionNotSupported))
-            parts.Add(L["ReasonResolution"]);
-        if (reason.HasFlag(TranscodeReason.QualityDownscale))
-            parts.Add(L["ReasonQualityDownscale"]);
-
-        return string.Join(", ", parts);
-    }
 
     public void Dispose()
     {

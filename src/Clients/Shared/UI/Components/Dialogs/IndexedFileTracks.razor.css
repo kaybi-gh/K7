@@ -1,0 +1,96 @@
+.indexed-file-tracks {
+    margin-top: var(--space-5);
+}
+
+/* The kind of track stands beside its lines. */
+.indexed-file-tracks__part {
+    display: grid;
+    grid-template-columns: 8rem minmax(0, 1fr);
+    column-gap: var(--space-4);
+    padding-block: var(--space-2);
+    background: linear-gradient(to right, transparent, var(--color-border-subtle) 10%, var(--color-border-subtle) 90%, transparent) top / 100% 1px no-repeat;
+}
+
+.indexed-file-tracks__title {
+    margin: 0;
+    font-family: inherit;
+    font-size: var(--text-sm);
+    font-weight: 500;
+    line-height: 40px;
+    color: var(--color-text-muted);
+}
+
+.indexed-file-tracks__list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.indexed-file-tracks__list > li {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr) minmax(0, 3fr);
+    align-items: center;
+    column-gap: var(--space-4);
+    min-height: 40px;
+    padding-block: var(--space-1);
+    font-size: var(--text-sm);
+}
+
+/* The hairline of the lists, between two tracks. */
+.indexed-file-tracks__list > li + li::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 1px;
+    background: linear-gradient(
+        to right,
+        transparent,
+        var(--color-border-subtle) 20%,
+        var(--color-border-subtle) 80%,
+        transparent
+    );
+}
+
+.indexed-file-tracks__name {
+    font-weight: 500;
+    overflow-wrap: anywhere;
+}
+
+.indexed-file-tracks__detail {
+    color: var(--color-text-secondary);
+}
+
+.indexed-file-tracks__use {
+    display: block;
+    color: var(--color-text-muted);
+    text-align: right;
+}
+
+.indexed-file-tracks__use::first-letter {
+    text-transform: uppercase;
+}
+
+@media (max-width: 599.98px) {
+    .indexed-file-tracks__part {
+        grid-template-columns: minmax(0, 1fr);
+        padding-block: var(--space-3);
+    }
+
+    .indexed-file-tracks__title {
+        line-height: 1.5;
+    }
+
+    .indexed-file-tracks__list > li {
+        grid-template-columns: minmax(0, 1fr) auto;
+        row-gap: 2px;
+        min-height: 52px;
+        padding-block: var(--space-2);
+    }
+
+    .indexed-file-tracks__detail {
+        grid-row: 2;
+        grid-column: 1 / -1;
+        font-size: var(--text-xs);
+    }
+}

@@ -684,14 +684,6 @@ public partial class AdminPlaybackHistoryPanel : IAsyncDisposable
         }
     }
 
-    private static string FormatDuration(double totalSeconds)
-    {
-        var ts = TimeSpan.FromSeconds(totalSeconds);
-        return ts.TotalHours >= 1
-            ? $"{(int)ts.TotalHours}h {ts.Minutes:D2}m"
-            : $"{ts.Minutes}m {ts.Seconds:D2}s";
-    }
-
     private static string FormatSubtitleLabel(StreamQualityDto sq)
     {
         if (!string.IsNullOrWhiteSpace(sq.SubtitleTrackTitle))
@@ -703,63 +695,39 @@ public partial class AdminPlaybackHistoryPanel : IAsyncDisposable
         return "-";
     }
 
-    private static string FormatTranscodeReason(string reason)
-    {
-        return reason
-            .Replace("VideoCodecNotSupported", "Video codec not supported")
-            .Replace("AudioCodecNotSupported", "Audio codec not supported")
-            .Replace("ContainerNotSupported", "Container not supported")
-            .Replace("HlsSegmentsUnavailable", "HLS segments unavailable")
-            .Replace("SubtitlesBurnIn", "Subtitle burn-in")
-            .Replace("ResolutionNotSupported", "Resolution not supported")
-            .Replace(", ", " | ");
-    }
-
     private StreamDetailModel BuildDetailModel(PlaybackHistoryItemDto item)
     {
         var sq = item.StreamQuality;
         var hasStream = sq is not null;
-        var isTranscode = sq?.IsTranscode == true;
 
-        string? modeLabel = null;
-        string? modeBadgeVariant = null;
-        if (hasStream)
+        var mode = sq switch
         {
-            if (isTranscode)
-            {
-                modeLabel = L["Transcode"];
-                modeBadgeVariant = "transcode";
-            }
-            else if (sq!.VideoDecision == "Direct" && sq.AudioDecision == "Direct")
-            {
-                modeLabel = L["Direct"];
-                modeBadgeVariant = "direct";
-            }
-            else
-            {
-                modeLabel = L["Transmux"];
-                modeBadgeVariant = "transmux";
-            }
-        }
+            null => null,
+            { IsTranscode: true } => "Transcode",
+            { VideoDecision: "Direct", AudioDecision: "Direct" } => "Direct",
+            _ => "Transmux"
+        };
 
         return new StreamDetailModel
         {
-            MediaTitle = item.MediaTitle,
+            MediaTitle = item.MediaName ?? item.MediaTitle,
+            MediaDetail = item.MediaName is null ? null : item.MediaDetail,
+            ImageUrl = item.ImageUrl,
+            WideImageUrl = item.WideImageUrl,
             MediaType = item.MediaType,
             MediaTypeLabel = MediaTypeLabelHelper.Format(item.MediaType, S),
             MediaUrl = item.MediaUrl,
-            Status = StatusLabel(item),
-            StatusVariant = StatusBadgeVariant(item),
+            IsCompleted = item.IsCompleted,
+            IsSkipped = item.IsSkipped,
             StartedAt = item.StartedAt,
             StoppedAt = item.StoppedAt,
-            DurationDisplay = FormatDuration(item.TotalWatchedSeconds),
+            DurationDisplay = PlaybackHistoryFormat.Duration(item.TotalWatchedSeconds),
             UserName = item.UserName is null ? null : GetRowUserName(item.UserName),
             SharedProfileName = item.SharedProfileName,
             DeviceName = item.DeviceName,
             DeviceClient = FormatDeviceClient(item.DeviceClient),
             HasStreamDetails = hasStream,
-            ModeLabel = modeLabel,
-            ModeBadgeVariant = modeBadgeVariant,
+            Mode = mode,
             VideoDecision = sq?.VideoDecision,
             AudioDecision = sq?.AudioDecision,
             SourceVideoCodec = sq?.SourceVideoCodec,
@@ -767,7 +735,7 @@ public partial class AdminPlaybackHistoryPanel : IAsyncDisposable
             StreamVideoCodec = sq?.StreamVideoCodec,
             StreamAudioCodec = sq?.StreamAudioCodec,
             Resolution = sq?.SourceResolution,
-            TranscodeReason = sq?.TranscodeReason is not null ? FormatTranscodeReason(sq.TranscodeReason) : null,
+            Reason = Enum.TryParse<TranscodeReason>(sq?.TranscodeReason, out var reason) ? reason : TranscodeReason.None,
             Bitrate = sq?.Bitrate is > 0 ? FormatBitrate(sq.Bitrate.Value) : null,
             AudioTrackLanguage = sq?.AudioTrackLanguage,
             AudioTrackTitle = sq?.AudioTrackTitle,
@@ -777,12 +745,6 @@ public partial class AdminPlaybackHistoryPanel : IAsyncDisposable
             IsSubtitleBurnIn = sq?.TranscodeReason?.Contains("SubtitlesBurnIn", StringComparison.Ordinal) == true
         };
     }
-
-    private string StatusLabel(PlaybackHistoryItemDto item) =>
-        item.IsCompleted ? L["Watched"] : item.IsSkipped ? L["Skipped"] : L["Incomplete"];
-
-    private static string StatusBadgeVariant(PlaybackHistoryItemDto item) =>
-        item.IsCompleted ? "success" : item.IsSkipped ? "muted" : "warning";
 
     private string FormatDeviceLabel(string? deviceName, string? deviceClient)
     {

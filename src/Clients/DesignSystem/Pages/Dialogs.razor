@@ -216,16 +216,22 @@
         FileMetadata = new VideoFileMetadataDto
         {
             Container = "mkv",
-            VideoBitrate = 5_000_000,
+            VideoBitrate = 0,
+            Duration = new TimeSpan(2, 35, 0),
             VideoResolution = resolution,
             AudioTracks =
             [
-                new AudioFileTrackDto { Index = 0, Language = "fr", Name = frenchName, Codec = "ac3", Channels = 6, ChannelLayout = "5.1" },
-                new AudioFileTrackDto { Index = 1, Language = otherLanguage, Codec = "ac3", Channels = 6, ChannelLayout = "5.1" }
+                new AudioFileTrackDto { Index = 0, Language = "fr", Name = frenchName, Codec = "eac3", Channels = 6, ChannelLayout = "5.1(side)", SampleRateHz = 48000, IsDefault = true },
+                new AudioFileTrackDto { Index = 1, Language = otherLanguage, Codec = "ac3", Channels = 2, ChannelLayout = "stereo", SampleRateHz = 48000 }
             ],
             VideoTracks =
             [
-                new VideoFileTrackDto { Index = 0, Width = 1920, Height = 1080, Codec = codec, Profile = "main", Level = 150 }
+                new VideoFileTrackDto { Index = 0, Width = 1920, Height = 1080, Codec = codec, Profile = "Main 10", Level = 150, BitDepth = 10, PixelFormat = "yuv420p10le" }
+            ],
+            SubtitleTracks =
+            [
+                new SubtitleFileTrackDto { Index = 0, Language = "fr", Name = "Forced", Codec = "subrip", IsForced = true, IsDefault = true },
+                new SubtitleFileTrackDto { Index = 1, Language = otherLanguage, Name = "SDH", Codec = "hdmv_pgs_subtitle" }
             ]
         }
     };
