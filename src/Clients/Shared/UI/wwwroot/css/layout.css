@@ -132,7 +132,7 @@ html.platform-tv .app-shell--custom-nav {
      * last items can still clear the card when scrolled to the end.
      */
     .app-main:has(.music-mini-player) {
-        --k7-mini-player-clearance: calc(var(--mini-player-height) + var(--space-2));
+        --k7-mini-player-clearance: calc(var(--mini-player-height) + 2 * var(--space-2));
         padding-bottom: calc(var(--nav-height) + var(--k7-safe-bottom) + var(--k7-mini-player-clearance));
     }
 
@@ -186,6 +186,12 @@ html.platform-tv .app-shell--custom-nav {
     pointer-events: none;
 }
 
+/* The wash of a media page goes on under its spacer, down to the edge of the window. */
+.app-main:has(.music-mini-player) .media-page-content:not(.media-page-content--full-wash) {
+    margin-bottom: calc(-1 * var(--k7-mini-player-clearance));
+    padding-bottom: calc(max(var(--space-8), var(--k7-safe-bottom, 0px)) + var(--k7-mini-player-clearance));
+}
+
 /* Mini player at the bottom on wide screens (appearance setting). As on a phone, the pages run
    behind the card and end with the spacer above; a horizontal scrollbar is then at the bottom of
    the page. Only while something is playing. */
@@ -197,11 +203,28 @@ html.platform-tv .app-shell--custom-nav {
         padding-bottom: var(--mini-player-room);
     }
 
-    /* These keep the room free instead: a TV, whose pages do not all scroll, and the settings,
-       with their save bar at the bottom. */
-    html.platform-tv .app-shell--player-bottom .app-main:has(.mini-player-dock .music-mini-player),
-    .app-shell--player-bottom .app-main:has(.mini-player-dock .music-mini-player):has(.settings-form-page, .k7-settings-action-bar) {
+    /* A TV keeps the room free instead: its pages do not all scroll. */
+    html.platform-tv .app-shell--player-bottom .app-main:has(.mini-player-dock .music-mini-player) {
         --k7-mini-player-clearance: 0px;
+    }
+
+    /* The save bar goes down to the edge of the window and holds the card: one bar, not two. */
+    .app-shell--player-bottom .k7-settings-action-bar {
+        padding-bottom: calc(var(--space-3) + var(--k7-mini-player-clearance, 0px));
+    }
+
+    /* The hints stay level with its buttons. */
+    .app-shell--player-bottom .page-sidebar-body:has(.k7-settings-action-bar:not(.k7-settings-action-bar--empty)) > .zone-keys {
+        bottom: max((var(--k7-settings-action-bar-height, 4rem) + var(--k7-mini-player-clearance, 0px)) / 2, 1.75rem);
+    }
+
+    .app-shell--player-bottom .settings-form-page:not(:has(.k7-settings-action-bar)) {
+        padding-bottom: var(--k7-mini-player-clearance, 0px);
+    }
+
+    /* The messages stand above the card. */
+    .app-shell--player-bottom:has(.mini-player-dock .music-mini-player) ~ .k7-snackbar-host {
+        bottom: calc(68px + 2 * var(--space-2) + var(--space-3) + var(--k7-safe-bottom));
     }
 }
 
@@ -1169,7 +1192,7 @@ html[data-input-modality="keyboard"][data-nav-zone="detail"] .k7-settings-split_
 .zone-keys {
     position: absolute;
     left: 50%;
-    bottom: var(--space-3);
+    bottom: calc(var(--space-3) + var(--k7-mini-player-clearance, 0px));
     z-index: var(--z-above);
     display: none;
     align-items: center;

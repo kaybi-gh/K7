@@ -1,6 +1,6 @@
 .k7-back-to-top {
     position: absolute;
-    bottom: 16px;
+    bottom: calc(16px + var(--k7-mini-player-clearance, 0px));
     right: 16px;
     z-index: 10;
     display: flex;
