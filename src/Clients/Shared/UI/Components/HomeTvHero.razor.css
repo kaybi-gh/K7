@@ -8,6 +8,29 @@
     pointer-events: none;
 }
 
+/* The layer that arrives fades in over the one that leaves, which stays whole until it is covered.
+   One fade for the picture and its veil together: each fading full-screen layer is one more blend
+   of the whole screen per frame, and five of them were over the budget of a TV box. */
+.home-tv-hero__layer {
+    --media-dominant-color: var(--color-bg);
+    --media-wash-color: color-mix(in srgb, var(--media-dominant-color) 24%, var(--color-bg));
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    background: var(--color-bg);
+    opacity: 0;
+    transition: opacity 0s linear 0.4s;
+    /* Both layers stay ready for the GPU: drawing them again at each fade dropped frames. */
+    will-change: opacity;
+}
+
+.home-tv-hero__layer--active {
+    z-index: 1;
+    opacity: 1;
+    transition: opacity 0.4s ease;
+}
+
 .home-tv-hero__backdrop {
     position: absolute;
     inset: 0;
@@ -15,12 +38,6 @@
     height: 100%;
     object-fit: cover;
     object-position: center 20%;
-    opacity: 0;
-    transition: opacity 0.7s ease;
-}
-
-.home-tv-hero__backdrop--active {
-    opacity: 1;
 }
 
 .home-tv-hero__backdrop--soft {
@@ -36,26 +53,9 @@
     inset: -4%;
 }
 
-/* Same veil as the page of the media: a light scrim, and the color of the artwork under the copy
-   and the rows. */
-.home-tv-hero__gradient {
-    position: absolute;
-    inset: 0;
-    background:
-        linear-gradient(
-            to right,
-            color-mix(in srgb, var(--media-scrim) 56%, transparent) 0%,
-            color-mix(in srgb, var(--media-scrim) 34%, transparent) 26%,
-            color-mix(in srgb, var(--media-scrim) 14%, transparent) 48%,
-            transparent 72%
-        );
-    pointer-events: none;
-    z-index: 1;
-}
-
+/* Same veil as the page of the media: the color of the artwork under the copy and the rows, over
+   a light scrim. */
 .home-tv-hero__veil {
-    --media-dominant-color: var(--color-bg);
-    --media-wash-color: color-mix(in srgb, var(--media-dominant-color) 24%, var(--color-bg));
     position: absolute;
     inset: 0;
     background:
@@ -71,15 +71,15 @@
             color-mix(in srgb, var(--media-wash-color) 82%, transparent) 0%,
             color-mix(in srgb, var(--media-wash-color) 46%, transparent) 34%,
             transparent 64%
+        ),
+        linear-gradient(
+            to right,
+            color-mix(in srgb, var(--media-scrim) 56%, transparent) 0%,
+            color-mix(in srgb, var(--media-scrim) 34%, transparent) 26%,
+            color-mix(in srgb, var(--media-scrim) 14%, transparent) 48%,
+            transparent 72%
         );
-    opacity: 0;
-    transition: opacity 0.7s ease;
     pointer-events: none;
-    z-index: 1;
-}
-
-.home-tv-hero__veil--active {
-    opacity: 1;
 }
 
 .home-tv-hero {

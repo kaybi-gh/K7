@@ -151,7 +151,7 @@ public class HomeTvHeroTests
 
         var cut = ctx.Render<HomeTvHero>(p => p.Add(h => h.Model, Card("1", "https://img.test/a.jpg") with { BackdropColor = "120,40,20" }));
 
-        cut.WaitForAssertion(() => cut.Find(".home-tv-hero__veil--active").GetAttribute("style")
+        cut.WaitForAssertion(() => cut.Find(".home-tv-hero__layer--active").GetAttribute("style")
             .Should().Be("--media-dominant-color: rgb(120, 40, 20);"));
     }
 

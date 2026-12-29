@@ -1,25 +1,19 @@
 @if (DisplayModel is not null)
 {
     <div class="home-tv-hero__backdrop-fixed">
-        @if (!string.IsNullOrEmpty(_layerUrls[0]))
+        @* Two layers that take turns, each with its picture and its veil: only one thing fades. *@
+        @for (var i = 0; i < _layerUrls.Length; i++)
         {
-            <img class="home-tv-hero__backdrop @(_layerSoft[0] ? "home-tv-hero__backdrop--soft" : "") @(_activeLayer == 0 ? "home-tv-hero__backdrop--active" : "")"
-                 src="@_layerUrls[0]"
-                 alt=""
-                 decoding="async" />
-        }
-        @if (!string.IsNullOrEmpty(_layerUrls[1]))
-        {
-            <img class="home-tv-hero__backdrop @(_layerSoft[1] ? "home-tv-hero__backdrop--soft" : "") @(_activeLayer == 1 ? "home-tv-hero__backdrop--active" : "")"
-                 src="@_layerUrls[1]"
-                 alt=""
-                 decoding="async" />
-        }
-        <div class="home-tv-hero__gradient"></div>
-        @* One veil per picture, so the color fades with it. *@
-        @for (var i = 0; i < _layerColors.Length; i++)
-        {
-            <div class="home-tv-hero__veil @(_activeLayer == i ? "home-tv-hero__veil--active" : "")" style="@DominantColorCss.ToVariableStyle("--media-dominant-color", _layerColors[i])"></div>
+            <div class="home-tv-hero__layer @(_activeLayer == i ? "home-tv-hero__layer--active" : "")" style="@DominantColorCss.ToVariableStyle("--media-dominant-color", _layerColors[i])">
+                @if (!string.IsNullOrEmpty(_layerUrls[i]))
+                {
+                    <img class="home-tv-hero__backdrop @(_layerSoft[i] ? "home-tv-hero__backdrop--soft" : "")"
+                         src="@_layerUrls[i]"
+                         alt=""
+                         decoding="async" />
+                }
+                <div class="home-tv-hero__veil"></div>
+            </div>
         }
     </div>
     <div class="home-tv-hero">
