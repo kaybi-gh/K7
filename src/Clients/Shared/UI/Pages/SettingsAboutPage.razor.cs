@@ -1,6 +1,5 @@
 using System.Reflection;
 using K7.Clients.Shared.Interfaces;
-using K7.Server.Domain.Constants;
 using K7.Shared.Interfaces;
 using Microsoft.AspNetCore.Components;
 
@@ -9,27 +8,20 @@ namespace K7.Clients.Shared.UI.Pages;
 public partial class SettingsAboutPage
 {
     [Inject] private IServerInfoService ServerInfoService { get; set; } = default!;
-    [Inject] private IFeatureAccessService FeatureAccess { get; set; } = default!;
 
     private const string RepositoryUrl = "https://github.com/kaybi-gh/K7";
-    private const string UserDocsUrl = "https://github.com/kaybi-gh/K7/blob/main/docs/user/guide.md";
-    private const string AdminDocsUrl = "https://github.com/kaybi-gh/K7/blob/main/docs/README.md";
+    private const string DocsUrl = "https://about.k7.kaybi.dev/docs";
 
     private string? _serverVersion;
     private string _clientVersion = string.Empty;
-    private bool _isAdmin;
 
     private string ServerVersionDisplay => GetVersionWithoutHash(_serverVersion) ?? "...";
     private string ClientVersionDisplay => GetVersionWithoutHash(_clientVersion) ?? "...";
     private string? ServerReleaseNotesUrl => GetReleaseNotesUrl(_serverVersion);
     private string? ClientReleaseNotesUrl => GetReleaseNotesUrl(_clientVersion);
-    private string DocsUrl => _isAdmin ? AdminDocsUrl : UserDocsUrl;
 
     protected override async Task OnInitializedAsync()
     {
-        var role = await FeatureAccess.GetRoleAsync();
-        _isAdmin = role == Roles.Administrator;
-
         _clientVersion = Assembly.GetExecutingAssembly()
             .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
             ?? "unknown";
