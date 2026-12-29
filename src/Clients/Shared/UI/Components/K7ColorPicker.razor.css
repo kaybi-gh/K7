@@ -19,7 +19,7 @@
     width: 40px;
     height: 40px;
     border: 2px solid var(--border-color, rgba(255, 255, 255, 0.12));
-    border-radius: var(--radius-sm, 6px);
+    border-radius: var(--radius-md);
     padding: 2px;
     cursor: pointer;
     background: transparent;

@@ -23,4 +23,6 @@
   <data name="Reset" xml:space="preserve"><value>Réinitialiser les cartes</value></data>
   <data name="ResetSuccess" xml:space="preserve"><value>Cartes réinitialisées</value></data>
   <data name="SaveSuccess" xml:space="preserve"><value>Cartes enregistrées</value></data>
+  <data name="LinesBelow" xml:space="preserve"><value>Les bibliothèques et Découverte viennent toujours en premier, les autres cartes en dessous.</value></data>
+  <data name="CardSaved" xml:space="preserve"><value>Carte enregistrée</value></data>
 </root>

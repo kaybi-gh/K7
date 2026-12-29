@@ -148,7 +148,9 @@ Open **Access**, in its menu.
 
 **Content > Library groups** gathers libraries of the same kind, such as two disks of movies, under a single card of **Explore**.
 
-The group has a title, an icon, a picture and a color. **Tap action** decides if the card opens the **Suggestions** or the catalogue, with **Browse**. Each person can change this choice for themselves.
+The look of the card is set in **Navigation > Explore**, with the pencil of the card: picture, color, description, icon and **Tap action**, which opens the **Suggestions** or the catalogue, with **Browse**. Each person can change this last choice for themselves.
+
+Without a choice of yours, the card shows the backdrop of the first title of the group rated for all ages, takes its color and gives the number of titles. If no title has this rating, the card shows its icon. The picture, the color and the text of the **Discover** card are set in the same place.
 
 </details>
 

@@ -2491,55 +2491,59 @@ html[data-theme="default-dark"] .media-card-watched {
   }
 }
 
-html[data-theme="default-light"] .k7-category-card .k7-category-card__desc {
-    color: var(--color-text);
-    font-weight: var(--font-semibold, 600);
+/* The cards of Explore and My space (CardRows): one, two or three to a row. */
+.card-rows {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 0.875rem;
 }
 
-html[data-theme="default-light"] .k7-category-card.k7-category-card--has-image .k7-category-card__overlay {
-    background: linear-gradient(
-        145deg,
-        color-mix(in srgb, var(--color-bg) 82%, var(--card-tone)),
-        color-mix(in srgb, var(--color-bg) 48%, transparent));
-}
-
-/* Library list rows. Global: used by LibraryListItem and by pages that build their own
-   rows (My Space playlists and collections), which scoped CSS could not reach. */
-.library-list-item {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    width: 100%;
+.card-rows__cell {
     min-width: 0;
-    padding: 8px 4px;
-    text-decoration: none;
-    color: inherit;
-    border-radius: var(--radius-sm);
 }
 
-.library-list-item:focus-visible {
-    outline: 2px solid var(--color-accent);
-    outline-offset: -2px;
+.card-rows__cell--1 {
+    --card-cover-height: clamp(190px, 28vh, 300px);
+    --card-cover-title: 2.25rem;
+    --card-cover-tile: 3.5rem;
+    grid-column: span 6;
 }
 
-.library-list-item-thumb,
-.library-list-item .library-list-item-thumb.k7-img-wrap,
-.library-list-item-thumb-placeholder {
-    flex-shrink: 0;
+.card-rows__cell--2 {
+    --card-cover-height: clamp(170px, 24vh, 250px);
+    --card-cover-title: 2.25rem;
+    --card-cover-tile: 3.5rem;
+    grid-column: span 3;
 }
 
-.library-list-item--square .library-list-item-thumb,
-.library-list-item--square .library-list-item-thumb.k7-img-wrap,
-.library-list-item--square .library-list-item-thumb-placeholder {
-    width: 48px;
-    height: 48px;
+.card-rows__cell--3 {
+    --card-cover-height: clamp(150px, 20vh, 210px);
+    grid-column: span 2;
 }
 
-.library-list-item--widescreen .library-list-item-thumb,
-.library-list-item--widescreen .library-list-item-thumb.k7-img-wrap,
-.library-list-item--widescreen .library-list-item-thumb-placeholder {
-    width: 85px;
-    height: 48px;
+/* Too narrow for three: two to a row, and the last one of an odd count takes the whole row. */
+@media (max-width: 899.98px) {
+    .card-rows__cell {
+        --card-cover-height: 160px;
+        --card-cover-title: 1.5rem;
+        --card-cover-tile: 3rem;
+        grid-column: span 3;
+    }
+
+    .card-rows__cell:last-child:nth-child(odd) {
+        grid-column: span 6;
+    }
+}
+
+@media (max-width: 599.98px) {
+    .card-rows {
+        gap: 0.625rem;
+    }
+
+    .card-rows__cell,
+    .card-rows__cell:last-child:nth-child(odd) {
+        grid-column: span 6;
+    }
 }
 
 /* The lines of a library, of a collection and of My space (LibraryBrowseListRow): the look of the

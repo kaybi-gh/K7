@@ -143,18 +143,19 @@ html.platform-tv .k7-menu-dropdown:hover {
    While navigating with keys / on TV, only :focus-within may show it. */
 html[data-input-modality="keyboard"] .media-card:hover:not(:focus-within) .media-card-overlay,
 html[data-input-modality="keyboard"] .media-card:hover:not(:focus-within) .media-card-menu,
-html[data-input-modality="keyboard"] .k7-category-card:hover:not(:focus-within) .k7-category-card__focus-overlay,
 html[data-input-modality="keyboard"] .user-card:hover:not(:focus-within) .user-card__overlay,
 html.platform-tv .media-card:hover:not(:focus-within) .media-card-overlay,
 html.platform-tv .media-card:hover:not(:focus-within) .media-card-menu,
-html.platform-tv .k7-category-card:hover:not(:focus-within) .k7-category-card__focus-overlay,
-html.platform-tv .user-card:hover:not(:focus-within) .user-card__overlay,
-html.platform-tv .music-radio-presets__item:hover:not(:focus-within) .music-radio-presets__overlay {
+html.platform-tv .user-card:hover:not(:focus-within) .user-card__overlay {
     display: none !important;
 }
 
 html[data-input-modality="keyboard"] .media-card:hover:not(:focus-within) .media-card-container,
 html.platform-tv .media-card:hover:not(:focus-within) .media-card-container,
+html[data-input-modality="keyboard"] .k7-category-card:hover:not(:focus-within) .k7-category-card__container,
+html.platform-tv .k7-category-card:hover:not(:focus-within) .k7-category-card__container,
+html[data-input-modality="keyboard"] .music-radio-presets__item:hover:not(:focus-within) .music-radio-presets__container,
+html.platform-tv .music-radio-presets__item:hover:not(:focus-within) .music-radio-presets__container,
 html[data-input-modality="keyboard"] .k7-virtual-grid-placeholder-focus:hover:not(:focus)::before,
 html.platform-tv .k7-virtual-grid-placeholder-focus:hover:not(:focus)::before {
     outline-color: transparent;
@@ -210,21 +211,6 @@ html.platform-tv .media-card-title {
 
 html.platform-tv .media-card-subtitle {
     font-size: var(--text-sm);
-}
-
-html.platform-tv .k7-category-card:not(.k7-category-card--sm) {
-    height: 140px;
-}
-
-html.platform-tv .k7-category-card:not(.k7-category-card--sm) .k7-category-card__desc {
-    font-size: var(--text-sm);
-    letter-spacing: 0.08em;
-}
-
-html.platform-tv .k7-category-card:not(.k7-category-card--sm) .k7-category-card__icon-badge {
-    width: 60px;
-    height: 60px;
-    font-size: var(--text-3xl);
 }
 
 html.platform-tv .music-radio-presets__card-title {

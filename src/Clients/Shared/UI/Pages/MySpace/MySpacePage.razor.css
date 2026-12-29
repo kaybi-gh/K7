@@ -2,19 +2,8 @@
     padding: var(--space-4) var(--space-5);
 }
 
-.my-space-cards {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(460px, 1fr));
-    gap: var(--space-5);
-}
-
 @media (max-width: 599.98px) {
     .my-space-hub {
         padding: var(--space-3);
-    }
-
-    .my-space-cards {
-        grid-template-columns: 1fr;
-        gap: var(--space-3);
     }
 }

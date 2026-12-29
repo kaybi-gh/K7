@@ -2,10 +2,13 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-4);
-    padding: var(--space-4) var(--space-5);
+    /* No side padding: the rows run to the edges of the screen, like on the home. */
+    padding-block: var(--space-4) var(--space-8);
+    --carousel-margin-start: 40px;
 }
 
 .discover-page__header {
+    padding-inline: var(--carousel-margin-start);
     display: flex;
     align-items: center;
 }
@@ -36,7 +39,7 @@
 .discover-page__section {
     display: flex;
     flex-direction: column;
-    gap: var(--space-3);
+    gap: var(--space-6);
 }
 
 .discover-page__state {
@@ -67,7 +70,12 @@
     }
 
     .discover-page {
-        padding: var(--space-3);
+        padding-block-start: var(--space-3);
+        --carousel-margin-start: 16px;
+    }
+
+    .discover-page__section {
+        gap: var(--space-4);
     }
 
     /* On a phone the controls take the width, like the Browse view of a library: the kinds

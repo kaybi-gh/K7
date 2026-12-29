@@ -1,4 +1,3 @@
-using K7.Server.Application.Common.Mappings;
 using K7.Server.Application.Features.LibraryGroups.Queries.GetLibraryGroups;
 using K7.Server.Application.Features.LibraryGroups.Queries.GetLibraryGroupsPage;
 using K7.Server.Domain.Constants;
@@ -38,8 +37,7 @@ public class GetLibraryGroups : IEndpoint
                 return PagedArray.Ok(response, page);
             }
 
-            var groups = await sender.Send(new GetLibraryGroupsQuery(), cancellationToken);
-            return Results.Ok(groups.Select(g => g.ToLibraryGroupDto()));
+            return Results.Ok(await sender.Send(new GetLibraryGroupsQuery(), cancellationToken));
         })
         .Produces<IEnumerable<LibraryGroupDto>>()
         .RequireAuthorization(Policies.GuestOrAbove)

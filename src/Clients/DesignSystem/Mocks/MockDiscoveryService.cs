@@ -88,6 +88,14 @@ public sealed class MockDiscoveryService : IDiscoveryService
         }
     ];
 
+    public Task<DiscoveryCardDto> GetDiscoveryCardAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult(new DiscoveryCardDto());
+
+    public Task<Guid> UploadDiscoveryCardPictureAsync(Stream stream, string fileName, CancellationToken cancellationToken = default) =>
+        Task.FromResult(Guid.NewGuid());
+
+    public Task UpdateDiscoveryCardAsync(UpdateDiscoveryCardRequest card, CancellationToken cancellationToken = default) => Task.CompletedTask;
+
     public Task<DiscoveryAvailabilityDto> GetDiscoveryAvailabilityAsync(CancellationToken cancellationToken = default) =>
         Task.FromResult(new DiscoveryAvailabilityDto
         {

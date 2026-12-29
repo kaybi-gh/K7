@@ -8,7 +8,7 @@
 <div class="k7-dialog-content custom-nav-editor">
     @if (GroupCard)
     {
-        <p class="settings-field-hint">@L[Admin ? "GroupCardHintAdmin" : "GroupCardHint"]</p>
+        <p class="settings-field-hint">@L["GroupCardHint"]</p>
     }
     <div>
         <K7SettingRow Label="@L["Kind"]">
@@ -42,12 +42,9 @@
 
         @if (_kind == CustomNavItemKind.LibraryGroup)
         {
-            <K7SettingRow Label="@L["TapAction"]" Hint="@L[GroupCard && Admin ? "TapActionHintAdmin" : "TapActionHint"]">
+            <K7SettingRow Label="@L["TapAction"]" Hint="@L["TapActionHint"]">
                 <K7Select TValue="int" @bind-Value="_tapChoice" Variant="outlined">
-                    @if (!GroupCard || !Admin)
-                    {
-                        <K7SelectItem TValue="int" Value="@(0)" Text="@L["TapActionDefault"]">@L["TapActionDefault"]</K7SelectItem>
-                    }
+                    <K7SelectItem TValue="int" Value="@(0)" Text="@L["TapActionDefault"]">@L["TapActionDefault"]</K7SelectItem>
                     <K7SelectItem TValue="int" Value="@(1)" Text="@L["TapActionSuggestions"]">@L["TapActionSuggestions"]</K7SelectItem>
                     <K7SelectItem TValue="int" Value="@(2)" Text="@L["TapActionBrowse"]">@L["TapActionBrowse"]</K7SelectItem>
                 </K7Select>
@@ -205,15 +202,25 @@
             </K7SettingRow>
         }
 
-        <K7SettingRow Label="@L["PreviewLabel"]">
+        <K7SettingRow Label="@L["PreviewLabel"]" Stacked="true">
             <div class="custom-nav-editor__preview">
-                <K7CategoryCard Title="@PreviewTitle"
-                                Icon="@PreviewIcon"
-                                GradientStart="@_previewColors.GradientStart"
-                                IconColor="@_previewColors.IconColor"
-                                ImageUrl="@PreviewImageUrl"
-                                CardColor="@PreviewCardColor"
-                                Class="k7-category-card--sm" />
+                @if (GroupCard && Groups is [var card, ..])
+                {
+                    <K7CategoryCard Title="@card.Title"
+                                    Description="@(card.Description ?? "")"
+                                    Icon="@LibraryGroupIcons.For(card)"
+                                    GradientStart="@LibraryGroupCardColors.GetCoverHex(card)"
+                                    CardColor="@card.CardColor"
+                                    ImageUrl="@LibraryGroupCardColors.GetCoverUrl(card.CoverPictureId, card.DefaultCoverPictureId)" />
+                }
+                else
+                {
+                    <K7CategoryCard Title="@PreviewTitle"
+                                    Icon="@PreviewIcon"
+                                    ImageUrl="@PreviewImageUrl"
+                                    CardColor="@PreviewCardColor"
+                                    Variant="CategoryCardVariant.Line" />
+                }
             </div>
         </K7SettingRow>
     </div>

@@ -7,10 +7,16 @@ using K7.Shared.Enums;
 
 namespace K7.Clients.Shared.UI.Helpers;
 
-/// <summary>Look and texts of a card K7 puts on a page, apart from the library groups.</summary>
-public sealed record CardPageCard(string Key, Type Texts, string TitleKey, string Icon, string GradientStart, string IconColor)
+/// <summary>
+/// Look and texts of a card K7 puts on a page, apart from the library groups. <paramref name="Tone"/>
+/// is the color of its icon, or of the whole card when <see cref="IsCover"/>.
+/// </summary>
+public sealed record CardPageCard(string Key, Type Texts, string TitleKey, string Icon, string Tone)
 {
     public string DescriptionKey => $"{TitleKey}Desc";
+
+    /// <summary>Drawn like a library, not as a line.</summary>
+    public bool IsCover => Key == CardPageCards.Discover;
 }
 
 /// <summary>
@@ -20,20 +26,20 @@ public static class CardPageCatalog
 {
     private static readonly Dictionary<string, CardPageCard> _cards = new CardPageCard[]
     {
-        // Titles the server does not have yet: drawn in the accent of the theme so it does not
-        // read as one more library group.
-        new(CardPageCards.Discover, typeof(ExplorePage), "Discover", "compass", "var(--color-accent)", "color-mix(in srgb, var(--color-accent) 60%, transparent)"),
-        new(CardPageCards.Users, typeof(ExplorePage), "OtherUsers", "users", "rgba(60,40,80,0.85)", "rgba(120,80,160,0.6)"),
+        // The only page that shows titles the server does not have: it weighs as much as a library.
+        new(CardPageCards.Discover, typeof(ExplorePage), "Discover", "compass", "#65364d"),
+        new(CardPageCards.Users, typeof(ExplorePage), "OtherUsers", "users", "#3a322a"),
 
-        new(CardPageCards.Playlists, typeof(MySpacePage), "Playlists", "queue", "rgba(80,20,80,0.85)", "rgba(120,40,120,0.6)"),
-        new(CardPageCards.Collections, typeof(MySpacePage), "Collections", "bookmark-simple", "rgba(20,60,80,0.85)", "rgba(30,80,120,0.6)"),
-        new(CardPageCards.Stats, typeof(MySpacePage), "Stats", "chart-bar", "rgba(20,80,40,0.85)", "rgba(30,120,60,0.6)"),
-        new(CardPageCards.Retrospective, typeof(MySpacePage), "Retrospective", "presentation-chart", "rgba(30,40,90,0.85)", "rgba(60,80,170,0.6)"),
-        new(CardPageCards.HitParade, typeof(MySpacePage), "HitParade", "trophy", "rgba(90,30,70,0.85)", "rgba(160,50,110,0.6)"),
-        new(CardPageCards.History, typeof(MySpacePage), "History", "clock-counter-clockwise", "rgba(80,50,20,0.85)", "rgba(140,90,30,0.6)"),
-        new(CardPageCards.Reviews, typeof(MySpacePage), "Reviews", "chat-circle-text", "rgba(80,60,20,0.85)", "rgba(160,120,40,0.6)"),
-        new(CardPageCards.Shares, typeof(MySpacePage), "Shares", "share-network", "rgba(20,70,70,0.85)", "rgba(30,130,130,0.6)"),
-        new(CardPageCards.Downloads, typeof(MySpacePage), "Downloads", "download-simple", "rgba(20,20,80,0.85)", "rgba(40,40,140,0.6)")
+        // One color per use: lists, activity, and the others apart.
+        new(CardPageCards.Playlists, typeof(MySpacePage), "Playlists", "queue", "#4c2d19"),
+        new(CardPageCards.Collections, typeof(MySpacePage), "Collections", "bookmark-simple", "#4c2d19"),
+        new(CardPageCards.Stats, typeof(MySpacePage), "Stats", "chart-bar", "#1e3751"),
+        new(CardPageCards.Retrospective, typeof(MySpacePage), "Retrospective", "presentation-chart", "#1e3751"),
+        new(CardPageCards.HitParade, typeof(MySpacePage), "HitParade", "trophy", "#403410"),
+        new(CardPageCards.History, typeof(MySpacePage), "History", "clock-counter-clockwise", "#1e3751"),
+        new(CardPageCards.Reviews, typeof(MySpacePage), "Reviews", "chat-circle-text", "#3a2f4d"),
+        new(CardPageCards.Shares, typeof(MySpacePage), "Shares", "share-network", "#4e2929"),
+        new(CardPageCards.Downloads, typeof(MySpacePage), "Downloads", "download-simple", "#1f3d26")
     }.ToDictionary(card => card.Key);
 
     public static CardPageCard? Find(string? key) => key is null ? null : _cards.GetValueOrDefault(key);

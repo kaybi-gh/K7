@@ -27,6 +27,24 @@ public partial class K7ServerService
             ?? new DiscoveryAvailabilityDto();
     }
 
+    public async Task<DiscoveryCardDto> GetDiscoveryCardAsync(CancellationToken cancellationToken = default) =>
+        await HttpClient.GetFromK7JsonAsync<DiscoveryCardDto>("api/discovery/card", _serializerOptions, cancellationToken) ?? new();
+
+    public async Task UpdateDiscoveryCardAsync(UpdateDiscoveryCardRequest card, CancellationToken cancellationToken = default)
+    {
+        var response = await HttpClient.PutAsK7JsonAsync("api/discovery/card", card, _serializerOptions, cancellationToken);
+        response.EnsureSuccessStatusCode();
+    }
+
+    public async Task<Guid> UploadDiscoveryCardPictureAsync(Stream stream, string fileName, CancellationToken cancellationToken = default)
+    {
+        using var content = new MultipartFormDataContent();
+        content.Add(new StreamContent(stream), "file", fileName);
+        var response = await HttpClient.PostAsync("api/discovery/card/picture", content, cancellationToken);
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromK7JsonAsync<Guid>(_serializerOptions, cancellationToken);
+    }
+
     public async Task<IReadOnlyList<DiscoveryRowDto>> GetDiscoveryRowsAsync(MediaType mediaType, CancellationToken cancellationToken = default) =>
         await HttpClient.GetFromK7JsonAsync<List<DiscoveryRowDto>>(
             $"api/discovery/rows?mediaType={mediaType}", _serializerOptions, cancellationToken) ?? [];

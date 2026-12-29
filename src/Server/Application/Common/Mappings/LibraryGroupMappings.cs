@@ -1,3 +1,4 @@
+using K7.Server.Application.Common.Services;
 using K7.Server.Domain.Entities;
 using K7.Shared.Dtos.Entities;
 
@@ -7,7 +8,7 @@ public static class LibraryGroupMappings
 {
     extension(LibraryGroup domain)
     {
-        public LibraryGroupDto ToLibraryGroupDto() => new()
+        public LibraryGroupDto ToLibraryGroupDto(BackdropPick? backdrop = null) => new()
         {
             Id = domain.Id,
             Title = domain.Title,
@@ -18,6 +19,8 @@ public static class LibraryGroupMappings
             ExploreTapAction = domain.ExploreTapAction,
             CoverPictureId = domain.CoverPicture?.Id,
             CoverDominantColor = domain.CoverPicture?.DominantColor,
+            DefaultCoverPictureId = backdrop?.Id,
+            DefaultCoverDominantColor = backdrop?.DominantColor,
             LibraryIds = domain.Libraries.Select(l => l.Id).ToList()
         };
     }

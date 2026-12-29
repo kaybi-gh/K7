@@ -24,7 +24,7 @@
     <CardPagePreview Cards="PreviewCards" AriaLabel="@L["Preview"]" />
 
     <div class="d-flex align-center justify-between gap-2">
-        <span class="settings-field-hint">@L["OrderHint"]</span>
+        <span class="settings-field-hint">@L["OrderHint"]@(Page == CardPage.Explore ? $" {L["LinesBelow"]}" : "")</span>
         <K7Button Color="primary"
                   Variant="outlined"
                   StartIcon="@Phosphor.Plus"
@@ -63,10 +63,10 @@
             }
             else
             {
-                @if (FindGroup(context) is { } group)
+                @if (CanEditCard(context))
                 {
                     <K7IconButton Icon="@Phosphor.PencilSimple" Disabled="Disabled"
-                                  OnClick="() => EditGroupAsync(context, group)" AriaLabel="@string.Format(L["Edit"], look.Title)" />
+                                  OnClick="() => EditCardAsync(context)" AriaLabel="@string.Format(L["Edit"], look.Title)" />
                 }
                 <K7Switch Value="@(!context.Hidden)"
                           ValueChanged="@(shown => ShowAsync(context, shown))"

@@ -23,4 +23,6 @@
   <data name="Reset" xml:space="preserve"><value>Reset the cards</value></data>
   <data name="ResetSuccess" xml:space="preserve"><value>Cards reset</value></data>
   <data name="SaveSuccess" xml:space="preserve"><value>Cards saved</value></data>
+  <data name="LinesBelow" xml:space="preserve"><value>Libraries and Discover always come first, the other cards below them.</value></data>
+  <data name="CardSaved" xml:space="preserve"><value>Card saved</value></data>
 </root>

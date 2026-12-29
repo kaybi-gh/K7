@@ -1,7 +1,7 @@
 @namespace K7.Clients.Shared.UI.Components
 
-<div class="k7-category-card @(!string.IsNullOrEmpty(ResolvedImageUrl) ? "k7-category-card--has-image" : "") @(_menuOpen ? "k7-category-card--menu-open" : "") @Class"
-     style="--card-tone:@ComputedTone;--card-icon-color:@IconColor;@Style">
+<div class="k7-category-card @VariantClass @(HasImage ? "k7-category-card--has-image" : "") @(_menuOpen ? "k7-category-card--menu-open" : "") @Class"
+     style="@ToneStyle;@Style">
     <div class="k7-category-card__container"
          @ref="_longPressContainerRef"
          data-longpress="@(ContextMenuEnabled ? "true" : null)"
@@ -19,29 +19,58 @@
                 @onkeyup="OnKeyUp"
                 @onfocusin="OnFocusInAsync"
                 @attributes="AdditionalAttributes">
-            @if (!string.IsNullOrEmpty(ResolvedImageUrl))
+            @switch (Variant)
             {
-                <div class="k7-category-card__bg" style="background-image:url('@ResolvedImageUrl')"></div>
-            }
-            <div class="k7-category-card__overlay"></div>
-
-            <div class="k7-category-card__body">
-                <div class="k7-category-card__text">
-                    <span class="k7-category-card__title">@Title</span>
-                    @if (!string.IsNullOrEmpty(Description))
+                case CategoryCardVariant.Line:
+                    <span class="k7-category-card__tile" aria-hidden="true">
+                        @if (HasImage)
+                        {
+                            <span class="k7-category-card__thumbnail" style="background-image:url('@ResolvedImageUrl')"></span>
+                        }
+                        else
+                        {
+                            <i class="ph-fill ph-@Icon"></i>
+                        }
+                    </span>
+                    @Texts
+                    <i class="ph ph-caret-right k7-category-card__arrow" aria-hidden="true"></i>
+                    break;
+                default:
+                    @if (HasImage)
                     {
-                        <span class="k7-category-card__desc">@Description</span>
+                        <img @key="ResolvedImageUrl"
+                             class="k7-category-card__bg @(_pictureSeen ? "k7-category-card__bg--seen" : "")"
+                             src="@ResolvedImageUrl"
+                             alt=""
+                             decoding="async"
+                             draggable="false"
+                             onload="window.K7&&K7.markImageDecoded(this)" />
+                        <div class="k7-category-card__fade"></div>
                     }
-                </div>
-
-                @if (!string.IsNullOrEmpty(Icon))
-                {
-                    <div class="k7-category-card__icon-badge" aria-hidden="true">
-                        <i class="ph ph-@Icon"></i>
+                    else if (!string.IsNullOrEmpty(Icon))
+                    {
+                        <i class="ph ph-@Icon k7-category-card__watermark" aria-hidden="true"></i>
+                    }
+                    <div class="k7-category-card__body">
+                        @if (!string.IsNullOrEmpty(Icon))
+                        {
+                            <span class="k7-category-card__tile" aria-hidden="true"><i class="ph-fill ph-@Icon"></i></span>
+                        }
+                        @Texts
                     </div>
-                }
-            </div>
+                    break;
+            }
         </button>
-        <div class="k7-category-card__focus-overlay" aria-hidden="true"></div>
     </div>
 </div>
+
+@code {
+    private RenderFragment Texts =>
+        @<div class="k7-category-card__text">
+            <span class="k7-category-card__title">@Title</span>
+            @if (!string.IsNullOrEmpty(Description))
+            {
+                <span class="k7-category-card__desc">@Description</span>
+            }
+        </div>;
+}

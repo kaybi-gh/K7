@@ -9,8 +9,8 @@
         @foreach (var item in VisibleItems)
         {
             <CarouselItem @key="item.Id">
-                <div class="custom-nav-feed-card">
-                    <CustomNavCard Item="item" Class="k7-category-card--sm" />
+                <div class="carousel-shortcut custom-nav-feed-card">
+                    <CustomNavCard Item="item" />
                 </div>
             </CarouselItem>
         }

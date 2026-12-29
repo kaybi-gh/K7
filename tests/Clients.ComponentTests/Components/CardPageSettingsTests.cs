@@ -3,6 +3,7 @@ using K7.Clients.Shared.Models;
 using K7.Clients.Shared.Services;
 using K7.Clients.Shared.UI.Components;
 using K7.Clients.Shared.UI.Pages.Admin.Components;
+using K7.Clients.Shared.UI.Pages.Admin.Dialogs;
 using K7.Clients.Shared.UI.Pages.Dialogs;
 using K7.Server.Domain.Enums;
 using K7.Shared.CustomNav;
@@ -96,9 +97,8 @@ public class CardPageSettingsTests
         _preferences.DidNotReceive().UpdateUserGeneralPreferencesAsync(Arg.Any<GeneralPreferencesDto>(), Arg.Any<CancellationToken>());
     }
 
-    [TestCase(false, 3)]
-    [TestCase(true, 2)]
-    public void Dialog_ShouldOnlyLetTheClickChange_WhenTheCardIsTheOneOfAGroup(bool admin, int choices)
+    [Test]
+    public void Dialog_ShouldOnlyLetTheClickChange_WhenTheCardIsTheOneOfAGroup()
     {
         var films = Group("Films", ExploreTapAction.Suggestions);
         using var ctx = CreateContext(films);
@@ -108,7 +108,6 @@ public class CardPageSettingsTests
             .AddCascadingValue(dialog)
             .Add(d => d.Groups, [films])
             .Add(d => d.GroupCard, true)
-            .Add(d => d.Admin, admin)
             .Add(d => d.InitialModel, new CustomNavItemEditModel
             {
                 Id = films.Id,
@@ -123,7 +122,8 @@ public class CardPageSettingsTests
         cut.FindComponent<K7Switch>().Instance.Disabled.Should().BeTrue();
         var click = cut.FindComponent<K7Select<int>>();
         click.Instance.Disabled.Should().BeFalse();
-        click.FindComponents<K7SelectItem<int>>().Should().HaveCount(choices, "the server has no default to follow");
+        click.FindComponents<K7SelectItem<int>>().Should().HaveCount(3);
+        cut.FindAll(".k7-category-card--cover").Should().ContainSingle("the preview is the card of Explore");
 
         cut.FindAll(".k7-dialog-actions button")[1].Click();
 
@@ -148,28 +148,30 @@ public class CardPageSettingsTests
     }
 
     [Test]
-    public void AdminClick_ShouldBeSavedWithTheGroup_AndNothingElse()
+    public void AdminCard_ShouldKeepTheArrangementBeingEdited_WhenItsLookIsSaved()
     {
         var films = Group("Films", ExploreTapAction.Suggestions);
-        var shows = Group("Shows", ExploreTapAction.Suggestions);
-        using var ctx = CreateContext(films, shows);
+        using var ctx = CreateContext(films);
         var server = Substitute.For<IServerPreferencesService>();
         server.GetServerCardPageLayoutAsync(CardPage.Explore, Arg.Any<CancellationToken>()).Returns((CardPageLayoutDto?)null);
         ctx.Services.AddSingleton(server);
+        _libraries.GetLibraryGroupsAsync(Arg.Any<CancellationToken>()).Returns(
+            [films], [films with { CardColor = "#2A5BD0", ExploreTapAction = ExploreTapAction.Browse }]);
+        var reference = Substitute.For<IK7DialogReference>();
+        reference.Result.Returns(Task.FromResult(K7DialogResult.Ok(true)));
+        _dialogs.ShowAsync<ExploreCardDialog>(Arg.Any<string>(), Arg.Any<K7DialogParameters?>(), Arg.Any<K7DialogOptions?>()).Returns(reference);
 
         var cut = ctx.Render<AdminCardPageSettings>(p => p.Add(c => c.Page, CardPage.Explore));
-        AnswerDialog(ExploreTapAction.Browse);
-        cut.WaitForAssertion(() => Pencils(cut).Should().HaveCount(2));
+        cut.WaitForAssertion(() => Pencils(cut).Should().HaveCount(2, "the group and Discover"));
         Pencils(cut)[0].Click();
-        cut.WaitForAssertion(() => cut.FindComponent<K7SettingsActionBar>().Instance.IsDirty.Should().BeTrue());
-        cut.InvokeAsync(() => cut.FindComponent<K7SettingsActionBar>().Instance.OnSave.InvokeAsync());
+        cut.WaitForAssertion(() => cut.FindComponent<CardPageFields>().Instance.Groups.Single().CardColor.Should().Be("#2A5BD0"));
+        cut.FindComponent<K7SettingsActionBar>().Instance.IsDirty.Should().BeFalse("the dialog saved the card");
 
-        cut.WaitForAssertion(() => cut.FindComponent<K7SettingsActionBar>().Instance.IsDirty.Should().BeFalse());
-        _libraries.Received(1).UpdateLibraryGroupAsync(Arg.Any<Guid>(), Arg.Any<UpdateLibraryGroupRequest>(), Arg.Any<CancellationToken>());
-        _libraries.Received(1).UpdateLibraryGroupAsync(
-            films.Id,
-            Arg.Is<UpdateLibraryGroupRequest>(request => request.ExploreTapAction == ExploreTapAction.Browse && request.Title == null && request.CardColor == null),
-            Arg.Any<CancellationToken>());
+        cut.FindComponents<K7Switch>()[0].Find("input").Change(false);
+        Pencils(cut)[0].Click();
+
+        cut.WaitForAssertion(() => _libraries.Received(3).GetLibraryGroupsAsync(Arg.Any<CancellationToken>()));
+        cut.FindComponent<K7SettingsActionBar>().Instance.IsDirty.Should().BeTrue("the hidden card is not saved yet");
         server.DidNotReceive().UpdateServerCardPageLayoutAsync(Arg.Any<CardPage>(), Arg.Any<CardPageLayoutDto>(), Arg.Any<CancellationToken>());
     }
 

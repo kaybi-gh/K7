@@ -12176,6 +12176,86 @@
         }
       }
     },
+    "/api/discovery/card": {
+      "get": {
+        "tags": [
+          "Discovery"
+        ],
+        "operationId": "GetDiscoveryCardEndpoint",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscoveryCardDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Discovery"
+        ],
+        "operationId": "UpdateDiscoveryCardEndpoint",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateDiscoveryCardRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/discovery/card/picture": {
+      "post": {
+        "tags": [
+          "Discovery"
+        ],
+        "operationId": "UploadDiscoveryCardPictureEndpoint",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "required": [
+                  "file"
+                ],
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "$ref": "#/components/schemas/IFormFile"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/discovery/titles/{mediaType}/{externalId}": {
       "get": {
         "tags": [
@@ -19376,6 +19456,49 @@
           }
         }
       },
+      "DiscoveryCardDto": {
+        "type": "object",
+        "properties": {
+          "pictureId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "dominantColor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "defaultPictureId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "defaultDominantColor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "color": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "DiscoveryPreferencesDto": {
         "type": "object",
         "properties": {
@@ -20939,6 +21062,10 @@
           }
         }
       },
+      "IFormFile": {
+        "type": "string",
+        "format": "binary"
+      },
       "IgnoreDiagnosticItemsRequest": {
         "required": [
           "issue",
@@ -21461,6 +21588,19 @@
             "format": "uuid"
           },
           "coverDominantColor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "defaultCoverPictureId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "defaultCoverDominantColor": {
             "type": [
               "null",
               "string"
@@ -31131,6 +31271,30 @@
             ]
           },
           "installSource": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "UpdateDiscoveryCardRequest": {
+        "type": "object",
+        "properties": {
+          "pictureId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "color": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "description": {
             "type": [
               "null",
               "string"

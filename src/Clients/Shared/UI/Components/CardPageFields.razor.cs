@@ -1,8 +1,10 @@
 using K7.Clients.Shared.Helpers;
 using K7.Clients.Shared.Models;
 using K7.Clients.Shared.UI.Helpers;
+using K7.Clients.Shared.UI.Pages.Admin.Dialogs;
 using K7.Clients.Shared.UI.Pages.Dialogs;
 using K7.Shared.CustomNav;
+using K7.Shared.Dtos.Discovery;
 using K7.Shared.Dtos.Entities;
 using K7.Shared.Dtos.Entities.Collections;
 using K7.Shared.Dtos.Entities.Playlists;
@@ -36,6 +38,11 @@ public partial class CardPageFields
 
     [Parameter] public EventCallback Changed { get; set; }
 
+    [Parameter] public DiscoveryCardDto? DiscoveryCard { get; set; }
+
+    /// <summary>The look of a card was saved on the server, apart from the arrangement.</summary>
+    [Parameter] public EventCallback CardSaved { get; set; }
+
     [Inject] private IK7DialogService DialogService { get; set; } = default!;
     [Inject] private IStringLocalizerFactory Localizers { get; set; } = default!;
     [Inject] private IStringLocalizer<CustomNavStrings> NavL { get; set; } = default!;
@@ -52,19 +59,28 @@ public partial class CardPageFields
                 CustomNavHrefHelper.GetTitle(item, Groups, key => NavL[key], Collections, Playlists),
                 CustomNavHrefHelper.ToMenuIcon(CustomNavHrefHelper.GetIcon(item, Groups, Collections, Playlists)),
                 CustomNavHrefHelper.GetCardColor(item, Groups) ?? CustomNavHrefHelper.GetInheritedCardColor(item, Groups),
-                PictureUrl(CustomNavHrefHelper.GetCoverPictureId(item, Groups, Collections, Playlists)));
+                PictureUrl(CustomNavHrefHelper.GetCoverPictureId(item, Collections, Playlists)),
+                IsLine: true);
         }
 
         if (CardPageCatalog.Find(entry.Card) is { } card)
-            return new CardPagePreviewCard(Localizers.Create(card.Texts)[card.TitleKey].Value, card.Icon, card.GradientStart);
+        {
+            var look = entry.Card == CardPageCards.Discover ? DiscoveryCard : null;
+            return new CardPagePreviewCard(
+                Localizers.Create(card.Texts)[card.TitleKey].Value,
+                card.Icon,
+                look?.Color ?? card.Tone,
+                PictureUrl(look?.PictureId ?? look?.DefaultPictureId),
+                IsLine: !card.IsCover);
+        }
 
         return FindGroup(entry) is not { } group
             ? new CardPagePreviewCard("", "folder", "transparent")
             : new CardPagePreviewCard(
                 group.Title,
                 LibraryGroupIcons.For(group),
-                group.CardColor ?? LibraryGroupCardColors.GetDefaultHex(group.MediaType),
-                PictureUrl(group.CoverPictureId));
+                LibraryGroupCardColors.GetCoverHex(group),
+                PictureUrl(group.CoverPictureId ?? group.DefaultCoverPictureId));
     }
 
     private static string? PictureUrl(Guid? pictureId) =>
@@ -112,9 +128,22 @@ public partial class CardPageFields
         await Changed.InvokeAsync();
     }
 
-    private async Task EditGroupAsync(CardPageEntryEditModel entry, LibraryGroupDto group)
+    // The look of a card is the one of the server: an account only chooses what a click opens.
+    private bool CanEditCard(CardPageEntryEditModel entry) =>
+        FindGroup(entry) is not null || (Admin && entry.Card == CardPageCards.Discover);
+
+    private async Task EditCardAsync(CardPageEntryEditModel entry)
     {
-        if (await CustomNavItemDialog.EditGroupCardAsync(DialogService, L["EditTitle"], group, entry.TapAction, Admin) is not { } card)
+        var group = FindGroup(entry);
+        if (Admin)
+        {
+            if (await ExploreCardDialog.EditAsync(DialogService, L["EditTitle"], group, DiscoveryCard))
+                await CardSaved.InvokeAsync();
+            return;
+        }
+
+        if (group is null
+            || await CustomNavItemDialog.EditGroupCardAsync(DialogService, L["EditTitle"], group, entry.TapAction) is not { } card)
             return;
 
         entry.TapAction = card.TapAction;

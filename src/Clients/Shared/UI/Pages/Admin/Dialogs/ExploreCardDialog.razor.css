@@ -21,20 +21,10 @@
     color: var(--color-text-secondary);
 }
 
-.group-editor ::deep .group-editor__cover-preview {
-    width: 48px;
-    height: 48px;
-    border-radius: var(--radius-sm);
-    border: 1px solid var(--color-border);
-    flex-shrink: 0;
-    overflow: hidden;
-}
-
 .group-editor__preview {
-    width: 280px;
-    max-width: 100%;
+    width: 100%;
 }
 
 .group-editor__preview ::deep .k7-category-card {
-    height: 96px;
+    height: 144px;
 }

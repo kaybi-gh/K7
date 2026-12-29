@@ -12,6 +12,15 @@ public interface IDiscoveryService
     /// <summary>What the signed-in account may use. Everything is off when the call fails.</summary>
     Task<DiscoveryAvailabilityDto> GetDiscoveryAvailabilityAsync(CancellationToken cancellationToken = default);
 
+    /// <summary>How the card of Explore that opens Discover looks.</summary>
+    Task<DiscoveryCardDto> GetDiscoveryCardAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>For an administrator. Null puts the picture, the color or the text back to the automatic one.</summary>
+    Task UpdateDiscoveryCardAsync(UpdateDiscoveryCardRequest card, CancellationToken cancellationToken = default);
+
+    /// <summary>Imports a picture for the card, and gives the id to save it with.</summary>
+    Task<Guid> UploadDiscoveryCardPictureAsync(Stream stream, string fileName, CancellationToken cancellationToken = default);
+
     /// <summary>The rows of one tab of the Discover page: movies or series, each row of that kind only.</summary>
     Task<IReadOnlyList<DiscoveryRowDto>> GetDiscoveryRowsAsync(MediaType mediaType, CancellationToken cancellationToken = default);
 

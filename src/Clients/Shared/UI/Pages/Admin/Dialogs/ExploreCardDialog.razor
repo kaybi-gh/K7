@@ -1,0 +1,72 @@
+@using K7.Server.Domain.Enums
+@inject IStringLocalizer<ExploreCardDialog> L
+@inject IStringLocalizer<ExplorePage> PageL
+@inject IStringLocalizer<SharedResource> S
+
+<div class="k7-dialog-content group-editor">
+    <div>
+        <K7SettingRow Label="@L["PreviewLabel"]" Stacked="true">
+            <div class="group-editor__preview">
+                <K7CategoryCard Title="@Title"
+                                Description="@PreviewDescription"
+                                Icon="@PreviewIcon"
+                                GradientStart="@AutomaticColor"
+                                CardColor="@(_ownColor ?? (Group is null ? AutomaticColor : null))"
+                                ImageUrl="@PreviewImageUrl" />
+            </div>
+        </K7SettingRow>
+        <K7SettingRow Label="@L["CoverLabel"]" Hint="@L[Group is null ? "CoverHintDiscover" : "CoverHint"]">
+            @if (_pendingCover?.File is { } file)
+            {
+                <span class="group-editor__none">@file.Name</span>
+            }
+            <K7Button Variant="outlined" Size="sm" OnClick="OpenCoverPickerAsync">@L["CoverChange"]</K7Button>
+            @if (HasOwnCover)
+            {
+                <K7Button Variant="text" Size="sm" OnClick="RemoveCover">@L["RemoveCover"]</K7Button>
+            }
+        </K7SettingRow>
+        <K7SettingRow Label="@L["ColorLabel"]">
+            <K7ColorPicker Value="@(_ownColor ?? AutomaticColor)" ValueChanged="ChooseColor" />
+            <K7Button Variant="outlined"
+                      Size="sm"
+                      Disabled="@(ImageColor is null)"
+                      OnClick="@(() => ChooseColor(ImageColor!))">
+                @L["UseCoverDominantColor"]
+            </K7Button>
+        </K7SettingRow>
+        <K7SettingRow Label="@L["DescriptionLabel"]" Hint="@L[Group is null ? "DescriptionHintDiscover" : "DescriptionHint"]" Stacked="true">
+            <K7TextField @bind-Value="_description" Variant="outlined" Lines="3" Immediate="true" />
+        </K7SettingRow>
+        @if (Group is not null)
+        {
+            <K7SettingRow Label="@L["IconLabel"]">
+                @if (!string.IsNullOrEmpty(_icon))
+                {
+                    <i class="@_icon group-editor__icon-preview" aria-hidden="true"></i>
+                }
+                else
+                {
+                    <span class="group-editor__none">@L["IconNone"]</span>
+                }
+                <K7Button Variant="outlined" Size="sm" OnClick="OpenIconPickerAsync">@L["IconChange"]</K7Button>
+            </K7SettingRow>
+            <K7SettingRow Label="@L["TapAction"]" Hint="@L["TapActionHint"]">
+                <K7Select TValue="ExploreTapAction" @bind-Value="_tapAction" Variant="outlined">
+                    <K7SelectItem Value="@ExploreTapAction.Suggestions" Text="@L["TapActionSuggestions"]">@L["TapActionSuggestions"]</K7SelectItem>
+                    <K7SelectItem Value="@ExploreTapAction.Browse" Text="@L["TapActionBrowse"]">@L["TapActionBrowse"]</K7SelectItem>
+                </K7Select>
+            </K7SettingRow>
+        }
+    </div>
+</div>
+<div class="k7-dialog-actions">
+    <K7Button OnClick="Cancel">@S["Cancel"]</K7Button>
+    <K7Button Color="primary" Variant="filled" OnClick="Submit" Disabled="_isSubmitting">
+        @if (_isSubmitting)
+        {
+            <K7Spinner Size="sm" />
+        }
+        @S["Save"]
+    </K7Button>
+</div>

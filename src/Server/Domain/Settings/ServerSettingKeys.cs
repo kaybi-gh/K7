@@ -56,6 +56,9 @@ public static class ServerSettingKeys
     /// <summary>JSON of the rows the Discover page shows to an account that chose nothing.</summary>
     public static readonly SettingKey<string> DiscoveryPreferences = new("DiscoveryPreferences");
 
+    /// <summary>JSON of the picture and the color of the Discover card of Explore. Absent while they are automatic.</summary>
+    public static readonly SettingKey<string> DiscoveryCard = new("DiscoveryCard");
+
     public static readonly SettingKey<string> Scrobbling = new("Scrobbling");
     public static readonly SettingKey<string> TranscodeSettings = new("TranscodeSettings");
     public static readonly SettingKey<string> FederationSocialPolicy = new("FederationSocialPolicy");

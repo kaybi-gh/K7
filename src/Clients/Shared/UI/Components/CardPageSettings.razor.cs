@@ -7,6 +7,7 @@ using K7.Server.Domain.Enums;
 using K7.Shared.CustomNav;
 using K7.Shared.Dtos;
 using K7.Shared.Dtos.CustomNav;
+using K7.Shared.Dtos.Discovery;
 using K7.Shared.Dtos.Entities;
 using K7.Shared.Enums;
 using K7.Shared.Interfaces;
@@ -25,6 +26,7 @@ public partial class CardPageSettings : IDisposable
     private CardPageEditModel _model = new();
     private List<LibraryGroupDto> _groups = [];
     private HashSet<string> _unavailable = [];
+    private DiscoveryCardDto? _discoveryCard;
     private string _savedLayout = "";
     private Dictionary<Guid, ExploreTapAction> _savedTapActions = [];
     private bool _isLoading = true;
@@ -81,6 +83,7 @@ public partial class CardPageSettings : IDisposable
             await Task.WhenAll(groups, unavailable, CustomNavStore.ReloadAsync());
             _groups = await groups;
             _unavailable = await unavailable;
+            _discoveryCard = await ReadDiscoveryCardAsync();
             await ReadLayoutAsync();
             _hasOwnLayout = await PreferencesService.UserSettingExistsAsync(CardPageCatalog.PreferenceKey(Page));
         }
@@ -92,6 +95,22 @@ public partial class CardPageSettings : IDisposable
         finally
         {
             _isLoading = false;
+        }
+    }
+
+    // Only for the preview: the settings open without it.
+    private async Task<DiscoveryCardDto?> ReadDiscoveryCardAsync()
+    {
+        if (Page != CardPage.Explore || _unavailable.Contains(CardPageCards.Discover))
+            return null;
+
+        try
+        {
+            return await DiscoveryService.GetDiscoveryCardAsync();
+        }
+        catch
+        {
+            return null;
         }
     }
 

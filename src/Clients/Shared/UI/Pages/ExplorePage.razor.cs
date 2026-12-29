@@ -1,13 +1,16 @@
 using System.Text.Json;
 using K7.Clients.Shared.Helpers;
 using K7.Clients.Shared.Interfaces;
+using K7.Clients.Shared.UI.Helpers;
 using K7.Clients.Shared.UI.Serialization;
 using K7.Shared;
 using K7.Server.Domain.Enums;
 using K7.Shared.CustomNav;
 using K7.Shared.Dtos;
 using K7.Shared.Dtos.CustomNav;
+using K7.Shared.Dtos.Discovery;
 using K7.Shared.Dtos.Entities;
+using K7.Shared.Dtos.Requests;
 using K7.Shared.Enums;
 using K7.Shared.Interfaces;
 using Microsoft.AspNetCore.Components;
@@ -23,8 +26,11 @@ public partial class ExplorePage : IDisposable
     /// <summary>Where the Discover card leads. Discover belongs to Explore.</summary>
     public const string DiscoverPath = "/discover";
 
+    private const int SkeletonCards = 3;
+
     [Inject] private ISocialUserService SocialUserService { get; set; } = default!;
     [Inject] private IUserPreferencesService UserPreferencesService { get; set; } = default!;
+    [Inject] private IMediaService MediaService { get; set; } = default!;
     [Inject] private IDiscoveryService DiscoveryService { get; set; } = default!;
     [Inject] private ICardPagesHubEvents HubEvents { get; set; } = default!;
     [Inject] private IDeviceService DeviceService { get; set; } = default!;
@@ -32,10 +38,12 @@ public partial class ExplorePage : IDisposable
     [Inject] private AuthenticationStateProvider AuthenticationState { get; set; } = default!;
 
     private List<LibraryGroupDto> _libraryGroups = [];
+    private Dictionary<Guid, int> _titleCounts = [];
     private LibraryGroupDto? _activeGroup;
     private bool _loading = true;
     private bool _showSocialDirectory;
     private bool _canDiscover;
+    private DiscoveryCardDto? _discoveryCard;
     private GeneralPreferencesDto _generalPreferences = new();
     private CardPageLayoutDto _layout = new();
     private Guid? _loadedGroupId;
@@ -77,8 +85,10 @@ public partial class ExplorePage : IDisposable
         if (ReadSnapshot(_userId) is { } snapshot)
         {
             _libraryGroups = snapshot.LibraryGroups;
+            _titleCounts = snapshot.TitleCounts ?? [];
             _showSocialDirectory = snapshot.ShowSocialDirectory;
             _canDiscover = snapshot.CanDiscover;
+            _discoveryCard = snapshot.DiscoveryCard;
             _layout = snapshot.Layout ?? new CardPageLayoutDto();
             _generalPreferences = snapshot.GeneralPreferences ?? new GeneralPreferencesDto();
             _loading = false;
@@ -113,7 +123,69 @@ public partial class ExplorePage : IDisposable
         _loadedGroupId = LibraryGroupId;
         _loading = false;
         PersistSnapshot();
+        if (LibraryGroupId is not null)
+            return;
+
+        // The cards do not wait for their counts.
+        StateHasChanged();
+        await LoadTitleCountsAsync();
+        PersistSnapshot();
     }
+
+    /// <summary>The titles this account sees in each library that has no text of its own.</summary>
+    private async Task LoadTitleCountsAsync()
+    {
+        var counts = await Task.WhenAll(_libraryGroups
+            .Where(group => string.IsNullOrWhiteSpace(group.Description))
+            .Select(async group => (group.Id, Count: await CountTitlesAsync(group))));
+        _titleCounts = counts.Where(entry => entry.Count is not null).ToDictionary(entry => entry.Id, entry => entry.Count!.Value);
+    }
+
+    private async Task<int?> CountTitlesAsync(LibraryGroupDto group)
+    {
+        try
+        {
+            var page = await MediaService.GetLiteMediasAsync(new GetMediasWithPaginationQuery
+            {
+                LibraryGroupIds = [group.Id],
+                MediaTypes = [group.MediaType switch
+                {
+                    LibraryMediaType.Serie => MediaType.Serie,
+                    LibraryMediaType.Music => MediaType.MusicAlbum,
+                    _ => MediaType.Movie
+                }],
+                PageNumber = 1,
+                PageSize = 1
+            });
+            return page?.TotalCount;
+        }
+        catch
+        {
+            return _titleCounts.TryGetValue(group.Id, out var known) ? known : null;
+        }
+    }
+
+    private string Describe(LibraryGroupDto group)
+    {
+        if (!string.IsNullOrWhiteSpace(group.Description))
+            return group.Description;
+
+        if (!_titleCounts.TryGetValue(group.Id, out var count) || count == 0)
+            return "";
+
+        var key = group.MediaType switch
+        {
+            LibraryMediaType.Serie => "SeriesCount",
+            LibraryMediaType.Music => "AlbumsCount",
+            _ => "MoviesCount"
+        };
+        return count == 1 ? L[$"{key}One"] : string.Format(L[key], count.ToString("N0"));
+    }
+
+    private static bool IsCover(CardPageEntryDto entry) =>
+        entry.Item is null && (CardPageCatalog.Find(entry.Card)?.IsCover ?? true);
+
+    private static object CardKey(CardPageEntryDto entry) => entry.Item?.Id ?? (object)entry.Card!;
 
     // A call that fails keeps what the device remembered: a card does not vanish offline.
     private async Task LoadLibraryGroupsAsync()
@@ -145,6 +217,8 @@ public partial class ExplorePage : IDisposable
         try
         {
             _canDiscover = (await DiscoveryService.GetDiscoveryAvailabilityAsync()).DiscoverEnabled;
+            if (_canDiscover)
+                _discoveryCard = await DiscoveryService.GetDiscoveryCardAsync();
         }
         catch
         {
@@ -214,8 +288,10 @@ public partial class ExplorePage : IDisposable
             {
                 UserId = _userId,
                 LibraryGroups = _libraryGroups,
+                TitleCounts = _titleCounts,
                 ShowSocialDirectory = _showSocialDirectory,
                 CanDiscover = _canDiscover,
+                DiscoveryCard = _discoveryCard,
                 Layout = _layout,
                 GeneralPreferences = _generalPreferences
             }, UiApiJsonContext.Default.Snapshot));
@@ -246,8 +322,10 @@ public partial class ExplorePage : IDisposable
     {
         public string UserId { get; set; } = "";
         public List<LibraryGroupDto> LibraryGroups { get; set; } = [];
+        public Dictionary<Guid, int>? TitleCounts { get; set; }
         public bool ShowSocialDirectory { get; set; }
         public bool CanDiscover { get; set; }
+        public DiscoveryCardDto? DiscoveryCard { get; set; }
         public CardPageLayoutDto? Layout { get; set; }
         public GeneralPreferencesDto? GeneralPreferences { get; set; }
     }

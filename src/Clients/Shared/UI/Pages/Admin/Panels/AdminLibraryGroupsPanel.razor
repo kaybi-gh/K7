@@ -85,10 +85,6 @@
                             </Leading>
                             <Trailing>
                                 <K7Chip Size="sm" Color="default">@GetMediaTypeLabel(group.MediaType)</K7Chip>
-                                @if (group.ExploreTapAction == ExploreTapAction.Browse)
-                                {
-                                    <K7Chip Size="sm" Color="default">@L["TapActionBrowse"]</K7Chip>
-                                }
                             </Trailing>
                         </K7EntityRow>
                     </ItemTemplate>
@@ -107,32 +103,18 @@
                     var group = selectedGroup;
                     var libraries = group.Libraries ?? [];
 
-                    var cardColors = LibraryGroupCardColors.GetRgbaColors(group.MediaType, group.CardColor);
-
-                    @* The card as users see it in Explore, before any edit. *@
-                    <div class="group-sheet__preview">
-                        <K7CategoryCard Title="@group.Title"
-                                        Description="@(group.Description ?? "")"
-                                        Icon="@GetGroupIcon(group)"
-                                        GradientStart="@cardColors.GradientStart"
-                                        IconColor="@cardColors.IconColor"
-                                        ImageUrl="@GetCoverUrl(group)"
-                                        CardColor="@(group.CardColor ?? LibraryGroupCardColors.GetDefaultHex(group.MediaType))" />
-                    </div>
-
                     <div>
                         <K7SettingRow Label="@L["FieldType"]">
                             <K7Chip Size="sm" Color="default">@GetMediaTypeLabel(group.MediaType)</K7Chip>
                         </K7SettingRow>
-                        <K7SettingRow Label="@L["FieldTapAction"]" Hint="@L["FieldTapActionHint"]">
-                            <span class="group-sheet__value">@GetTapActionLabel(group.ExploreTapAction)</span>
+                        <K7SettingRow Label="@L["FieldCard"]" Hint="@L["FieldCardHint"]">
                             <K7Button Variant="text"
                                       Color="secondary"
                                       Size="sm"
                                       Href="@($"{NavigationSettingsSections.AdminBasePath}/{NavigationSettingsSections.Explore}")"
                                       EndIcon="@Phosphor.ArrowRight"
                                       data-zone-link>
-                                @L["FieldTapActionEdit"]
+                                @L["FieldCardEdit"]
                             </K7Button>
                         </K7SettingRow>
                     </div>

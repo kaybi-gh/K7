@@ -1,7 +1,7 @@
 .k7-category-card {
     display: block;
     width: 100%;
-    height: 120px;
+    min-width: 0;
 }
 
 .k7-category-card__container {
@@ -11,7 +11,6 @@
     overflow: hidden;
     border-radius: var(--radius-xl);
     border: 1px solid var(--color-border-subtle);
-    box-shadow: var(--shadow-md);
 }
 
 .k7-category-card__hit {
@@ -26,96 +25,44 @@
     background: transparent;
 }
 
-.k7-category-card__bg {
-    position: absolute;
-    inset: 0;
-    background-size: cover;
-    background-position: center;
-    opacity: 0.35;
-}
-
-.k7-category-card__overlay {
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(
-        145deg,
-        color-mix(in srgb, var(--card-tone) 70%, var(--color-surface)),
-        color-mix(in srgb, var(--card-tone) 36%, var(--color-bg)));
-}
-
-.k7-category-card--has-image .k7-category-card__overlay {
-    background: linear-gradient(
-        145deg,
-        color-mix(in srgb, var(--card-tone) 62%, transparent),
-        color-mix(in srgb, var(--card-tone) 18%, transparent));
-}
-
-.k7-category-card__focus-overlay {
-    position: absolute;
-    inset: 0;
-    border: 2px solid var(--color-accent);
-    border-radius: var(--radius-xl);
-    display: none;
-    pointer-events: none;
-}
-
-.k7-category-card:focus-within .k7-category-card__focus-overlay {
-    display: block;
-}
-
-@media (hover: hover) and (pointer: fine) {
-    .k7-category-card:hover .k7-category-card__focus-overlay {
-        display: block;
-    }
-}
-
 .k7-category-card__hit:focus-visible {
     outline: none;
 }
 
-.k7-category-card__body {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
+.k7-category-card__bg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
     height: 100%;
-    padding: 0 var(--space-6);
-    gap: var(--space-4);
+    max-width: none;
+    object-fit: cover;
+    object-position: center;
+    opacity: 0;
+    transition: opacity 0.5s ease;
 }
 
-.k7-category-card__text {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-    min-width: 0;
+/* The card is whole before its picture: its color, its icon and its title. The picture then fades
+   in once decoded, instead of appearing at once. */
+.k7-category-card__bg.k7-img-decoded {
+    opacity: 1;
 }
 
-.k7-category-card__title {
-    font-family: var(--font-heading);
-    font-size: var(--text-3xl);
-    font-weight: var(--font-extrabold);
-    font-style: italic;
-    text-transform: uppercase;
-    letter-spacing: 0.02em;
-    color: var(--color-text);
-    line-height: var(--leading-tight);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    padding-right: 10px;
+.k7-category-card__bg--seen {
+    transition: none;
 }
 
-.k7-category-card__desc {
-    font-family: var(--font-body);
-    font-size: var(--text-xs);
-    font-weight: var(--font-medium);
-    text-transform: uppercase;
-    letter-spacing: 0.12em;
-    color: var(--color-text-secondary);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+/* The same outline as a media card (MediaCard.razor.css). */
+.k7-category-card:focus-within .k7-category-card__container,
+.k7-category-card--menu-open .k7-category-card__container {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .k7-category-card:hover .k7-category-card__container {
+        outline: 2px solid var(--color-accent);
+        outline-offset: 2px;
+    }
 }
 
 .k7-category-card--menu-open {
@@ -124,73 +71,218 @@
     -webkit-user-select: none;
 }
 
-.k7-category-card__icon-badge {
-    flex-shrink: 0;
+.k7-category-card__text {
     display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 52px;
-    height: 52px;
-    border-radius: var(--radius-lg);
-    background: var(--card-icon-color);
-    font-size: var(--text-2xl);
-    color: var(--color-text);
-}
-
-.k7-category-card--sm {
-    height: 80px;
+    flex-direction: column;
+    gap: 2px;
     min-width: 0;
 }
 
-.k7-category-card--sm .k7-category-card__container,
-.k7-category-card--sm .k7-category-card__focus-overlay {
-    border-radius: var(--radius-lg);
+.k7-category-card__title,
+.k7-category-card__desc {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
-.k7-category-card--sm .k7-category-card__body {
-    padding: 0 var(--space-4);
-    gap: var(--space-3);
-}
-
-.k7-category-card--sm .k7-category-card__title {
-    font-size: var(--text-sm);
-    padding-right: 0.35em;
-}
-
-.k7-category-card--sm .k7-category-card__icon-badge {
-    width: 32px;
-    height: 32px;
-    font-size: var(--text-base);
+.k7-category-card__tile {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    overflow: hidden;
+    border: 1px solid var(--color-border-subtle);
     border-radius: var(--radius-md);
+    background: var(--card-tone);
+    font-size: 1.5rem;
+    color: var(--card-icon-color);
+}
+
+/* Cover: the picture with its own colors, and the color of the library behind the text only. */
+.k7-category-card--cover {
+    height: var(--card-cover-height, 160px);
+}
+
+.k7-category-card--cover .k7-category-card__container {
+    background: var(--card-tone);
+    /* Not under the see-through outline, which would take the color of the card. */
+    background-clip: padding-box;
+}
+
+.k7-category-card__fade {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+        0deg,
+        color-mix(in srgb, var(--card-tone) 94%, transparent),
+        color-mix(in srgb, var(--card-tone) 78%, transparent) 24%,
+        color-mix(in srgb, var(--card-tone) 46%, transparent) 44%,
+        color-mix(in srgb, var(--card-tone) 16%, transparent) 62%,
+        transparent 78%);
+}
+
+.k7-category-card__watermark {
+    position: absolute;
+    top: var(--space-5);
+    right: var(--space-6);
+    font-size: calc(var(--card-cover-height, 160px) * 0.45);
+    line-height: 1;
+    color: color-mix(in srgb, var(--card-tone) 45%, var(--color-text-on-media));
+    opacity: 0.55;
+}
+
+.k7-category-card--cover .k7-category-card__body {
+    position: absolute;
+    right: var(--space-6);
+    bottom: var(--space-5);
+    left: var(--space-6);
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    color: var(--color-text-on-media);
+}
+
+.k7-category-card--cover .k7-category-card__tile {
+    width: var(--card-cover-tile, 3rem);
+    height: var(--card-cover-tile, 3rem);
+    background: var(--card-tile);
+    color: var(--color-text-on-media);
+    font-size: calc(var(--card-cover-tile, 3rem) * 0.56);
+}
+
+.k7-category-card--cover .k7-category-card__title {
+    padding-right: 0.35em;
+    font-family: var(--font-heading);
+    font-size: var(--card-cover-title, 1.625rem);
+    font-weight: var(--font-extrabold);
+    font-style: italic;
+    line-height: var(--leading-tight);
+    letter-spacing: 0.02em;
+    text-shadow: var(--media-copy-shadow);
+    text-transform: uppercase;
+}
+
+.k7-category-card--cover .k7-category-card__desc {
+    font-size: var(--text-sm);
+    font-weight: var(--font-medium);
+    text-shadow: var(--media-copy-shadow);
+    opacity: 0.9;
+}
+
+/* Line: neutral, only the icon has a color. */
+.k7-category-card--line {
+    height: 4.5rem;
+}
+
+.k7-category-card--line .k7-category-card__container {
+    border-radius: var(--radius-lg);
+    background: color-mix(in srgb, var(--color-text) 4.5%, transparent);
+}
+
+.k7-category-card--line .k7-category-card__hit {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    padding: 0 var(--space-4) 0 0.875rem;
+    color: var(--color-text);
+}
+
+.k7-category-card__thumbnail {
+    width: 100%;
+    height: 100%;
+    background-size: cover;
+    background-position: center;
+}
+
+.k7-category-card--line .k7-category-card__text {
+    flex: 1;
+}
+
+.k7-category-card--line .k7-category-card__title {
+    font-size: 1.0625rem;
+    font-weight: var(--font-semibold);
+}
+
+.k7-category-card--line .k7-category-card__desc {
+    font-size: 0.8125rem;
+    color: var(--color-text-secondary);
+}
+
+.k7-category-card__arrow {
+    flex: none;
+    font-size: var(--text-base);
+    color: var(--color-text-secondary);
 }
 
 @media (max-width: 599.98px) {
-    .k7-category-card:not(.k7-category-card--sm) {
-        min-width: 280px;
+    .k7-category-card--cover {
+        height: 100px;
     }
 
-    .k7-category-card:not(.k7-category-card--sm) .k7-category-card__title {
-        font-size: var(--text-2xl);
-        white-space: normal;
-        -webkit-line-clamp: 2;
-        display: -webkit-box;
-        -webkit-box-orient: vertical;
-        overflow: hidden;
-    }
-}
-
-@media (min-width: 900px) {
-    .k7-category-card--lg {
-        height: 180px;
+    .k7-category-card--cover .k7-category-card__container {
+        border-radius: var(--radius-lg);
     }
 
-    .k7-category-card--lg .k7-category-card__body {
-        padding: 0 var(--space-8);
+    /* Too low for a text at the bottom: it is centered, and the color comes from its side. */
+    .k7-category-card__fade {
+        background: linear-gradient(
+            90deg,
+            color-mix(in srgb, var(--card-tone) 94%, transparent),
+            color-mix(in srgb, var(--card-tone) 74%, transparent) 34%,
+            color-mix(in srgb, var(--card-tone) 32%, transparent) 60%,
+            transparent 82%);
     }
 
-    .k7-category-card--lg .k7-category-card__icon-badge {
-        width: 64px;
-        height: 64px;
-        font-size: var(--text-3xl);
+    .k7-category-card--cover .k7-category-card__body {
+        top: 0;
+        right: var(--space-4);
+        bottom: 0;
+        left: var(--space-4);
+        gap: var(--space-3);
+    }
+
+    .k7-category-card--cover .k7-category-card__title {
+        font-size: 1.3125rem;
+    }
+
+    .k7-category-card--cover .k7-category-card__desc {
+        font-size: 0.8125rem;
+    }
+
+    .k7-category-card--cover .k7-category-card__tile {
+        width: 2.5rem;
+        height: 2.5rem;
+        font-size: 1.375rem;
+    }
+
+    .k7-category-card__watermark {
+        top: 20px;
+        right: var(--space-4);
+        font-size: 60px;
+    }
+
+    .k7-category-card--line {
+        height: 3.5rem;
+    }
+
+    .k7-category-card--line .k7-category-card__hit {
+        gap: var(--space-3);
+        padding: 0 var(--space-3) 0 var(--space-2);
+    }
+
+    .k7-category-card--line .k7-category-card__title {
+        font-size: 0.9375rem;
+    }
+
+    .k7-category-card--line .k7-category-card__desc {
+        display: none;
+    }
+
+    .k7-category-card--line .k7-category-card__tile {
+        width: 2.5rem;
+        height: 2.5rem;
+        font-size: 1.375rem;
     }
 }

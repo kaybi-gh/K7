@@ -139,9 +139,6 @@ public partial class AdminLibraryGroupsPanel
     private static string GetGroupIcon(LibraryGroupDto group) =>
         string.IsNullOrWhiteSpace(group.Icon) ? GetMediaTypeIcon(group.MediaType) : group.Icon;
 
-    private static string? GetCoverUrl(LibraryGroupDto group) =>
-        group.CoverPictureId is { } pictureId ? $"/api/metadata-pictures/{pictureId}?size=Medium" : null;
-
     private string GetLibrariesSummary(LibraryGroupDto group) =>
         group.Libraries is { Count: > 0 } libraries
             ? string.Join(", ", libraries.Select(l => l.Title))
@@ -151,12 +148,6 @@ public partial class AdminLibraryGroupsPanel
         group.LibraryIds.Count > 0
             ? [string.Format(L["BadgeLibraries"], group.LibraryIds.Count)]
             : [];
-
-    private string GetTapActionLabel(ExploreTapAction action) => action switch
-    {
-        ExploreTapAction.Browse => L["TapActionBrowse"],
-        _ => L["TapActionSuggestions"]
-    };
 
     private string GetMediaTypeLabel(LibraryMediaType type) => type switch
     {

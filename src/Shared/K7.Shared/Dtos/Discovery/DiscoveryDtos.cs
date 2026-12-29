@@ -290,6 +290,31 @@ public static class MediaServiceKinds
         && id.All(c => c is (>= 'a' and <= 'z') or (>= '0' and <= '9') or '-');
 }
 
+/// <summary>The card of Explore that opens Discover.</summary>
+public sealed record DiscoveryCardDto
+{
+    /// <summary>The picture an administrator chose. Null for the automatic one.</summary>
+    public Guid? PictureId { get; init; }
+    public string? DominantColor { get; init; }
+
+    /// <summary>The backdrop of the last title added that suits every audience, among those the account sees.</summary>
+    public Guid? DefaultPictureId { get; init; }
+    public string? DefaultDominantColor { get; init; }
+
+    /// <summary>The color an administrator chose, as #RRGGBB. Null for the one of K7.</summary>
+    public string? Color { get; init; }
+
+    /// <summary>The text under the title. Null for the one of K7.</summary>
+    public string? Description { get; init; }
+}
+
+public sealed record UpdateDiscoveryCardRequest
+{
+    public Guid? PictureId { get; init; }
+    public string? Color { get; init; }
+    public string? Description { get; init; }
+}
+
 /// <summary>What the signed-in account may use, server settings and its own restrictions combined.</summary>
 public sealed record DiscoveryAvailabilityDto
 {

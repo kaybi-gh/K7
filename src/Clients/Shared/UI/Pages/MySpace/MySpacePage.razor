@@ -10,27 +10,29 @@
 <div class="my-space-hub page-scrollable">
     @if (_layout is not null)
     {
-        <div class="my-space-cards">
-            @foreach (var entry in Cards)
+        var cards = Cards;
+        var perRow = CardRows.Lines(cards.Count);
+        <div class="card-rows">
+            @for (var i = 0; i < cards.Count; i++)
             {
-                if (entry.Item is { } item)
-                {
-                    <CustomNavCard @key="item.Id" Item="item" Class="k7-category-card--lg" />
-                }
-                else if (CardPageCatalog.Find(entry.Card) is { } card)
-                {
-                    <K7CategoryCard @key="card.Key"
-                                    Title="@L[card.TitleKey]"
-                                    Description="@Describe(card)"
-                                    Icon="@card.Icon"
-                                    GradientStart="@card.GradientStart"
-                                    IconColor="@card.IconColor"
-                                    Class="k7-category-card--lg"
-                                    OnClick="@(() => NavigationManager.NavigateTo(card.Key))" />
-                }
+                <div @key="cards[i].Item?.Id ?? (object)cards[i].Card!" class="@CardRows.CellClass(perRow[i])">
+                    @if (cards[i].Item is { } item)
+                    {
+                        <CustomNavCard Item="item" />
+                    }
+                    else if (CardPageCatalog.Find(cards[i].Card) is { } card)
+                    {
+                        <K7CategoryCard Title="@L[card.TitleKey]"
+                                        Description="@Describe(card)"
+                                        Icon="@card.Icon"
+                                        GradientStart="@card.Tone"
+                                        Variant="CategoryCardVariant.Line"
+                                        OnClick="@(() => NavigationManager.NavigateTo(card.Key))" />
+                    }
+                </div>
             }
         </div>
-        @if (Cards.Count == 0)
+        @if (cards.Count == 0)
         {
             <K7EmptyState Icon="@Phosphor.EyeSlash" Title="@L["AllHidden"]" Subtitle="@L["AllHiddenHint"]" Compact="true" />
         }

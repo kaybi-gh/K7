@@ -1,6 +1,6 @@
 .card-page-preview {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: var(--space-2);
     max-width: 520px;
     min-height: 3.5rem;
@@ -12,26 +12,69 @@
 }
 
 .card-page-preview__card {
+    position: relative;
     display: flex;
     align-items: center;
-    justify-content: space-between;
     gap: var(--space-2);
     min-width: 0;
-    height: 2.75rem;
-    padding: 0 var(--space-3);
-    border: 1px solid var(--color-border-subtle);
-    border-radius: var(--radius-sm);
-    background: linear-gradient(100deg, var(--card-tone), color-mix(in srgb, var(--card-tone) 35%, var(--color-surface-2)));
-    color: var(--color-text-on-media);
+    grid-column: span var(--card-span);
+    overflow: hidden;
+    border-radius: var(--radius-md);
     font-size: var(--text-xs);
 }
 
-/* Same mix as K7CategoryCard: the picture at 35%, under the tone. */
-.card-page-preview__card--image {
-    background:
-        linear-gradient(145deg, color-mix(in srgb, var(--card-tone) 62%, transparent), color-mix(in srgb, var(--card-tone) 18%, transparent)),
-        linear-gradient(color-mix(in srgb, var(--color-bg) 65%, transparent) 0 0),
-        var(--card-image) center / cover;
+/* A line never fills the end of a row of large cards. */
+.card-page-preview__card--first {
+    grid-column: 1 / span var(--card-span);
+}
+
+.card-page-preview__card--cover {
+    align-items: flex-end;
+    height: 4.25rem;
+    padding: var(--space-2);
+    border: 1px solid var(--color-border-subtle);
+    background: var(--card-tone);
+    color: var(--color-text-on-media);
+}
+
+.card-page-preview__image {
+    position: absolute;
+    inset: 0;
+    background-position: center;
+    background-size: cover;
+}
+
+.card-page-preview__image::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(0deg, var(--card-tone), color-mix(in srgb, var(--card-tone) 62%, transparent) 50%, color-mix(in srgb, var(--card-tone) 8%, transparent));
+}
+
+.card-page-preview__card--cover > i,
+.card-page-preview__card--cover > .card-page-preview__title {
+    position: relative;
+    line-height: 1.25;
+}
+
+.card-page-preview__card--line {
+    height: 2.25rem;
+    padding: 0 var(--space-2);
+    border: 1px solid var(--color-border-subtle);
+    background: color-mix(in srgb, var(--color-text) 4.5%, transparent);
+    color: var(--color-text);
+}
+
+.card-page-preview__tile {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: var(--radius-sm);
+    background: var(--card-tone);
+    color: var(--card-icon-color);
 }
 
 .card-page-preview__title {
@@ -39,10 +82,4 @@
     font-weight: 600;
     text-overflow: ellipsis;
     white-space: nowrap;
-}
-
-@media (max-width: 599.98px) {
-    .card-page-preview {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
 }

@@ -6,16 +6,6 @@
 
 /* ---- Sheet of the selected group ---- */
 
-.group-sheet__preview {
-    width: 280px;
-    max-width: 100%;
-    padding-bottom: var(--space-3);
-}
-
-.group-sheet__preview ::deep .k7-category-card {
-    height: 96px;
-}
-
 .group-sheet__description {
     margin: 0;
     padding-bottom: var(--space-3);

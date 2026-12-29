@@ -95,6 +95,8 @@ namespace K7.Shared.Json;
 [JsonSerializable(typeof(DestinationProfilesDto))]
 [JsonSerializable(typeof(DirectoryContentDto))]
 [JsonSerializable(typeof(DiscoveryAvailabilityDto))]
+[JsonSerializable(typeof(DiscoveryCardDto))]
+[JsonSerializable(typeof(UpdateDiscoveryCardRequest))]
 [JsonSerializable(typeof(DiscoveryVisibilityDto))]
 [JsonSerializable(typeof(DiscoveryPreferencesDto))]
 [JsonSerializable(typeof(DiscoverySettingsDto))]

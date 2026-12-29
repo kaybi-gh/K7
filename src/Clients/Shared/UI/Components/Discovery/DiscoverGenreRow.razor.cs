@@ -6,9 +6,9 @@ using Microsoft.AspNetCore.Components;
 namespace K7.Clients.Shared.UI.Components.Discovery;
 
 /// <summary>
-/// The genres of one tab of the Discover page as a carousel of compact cards. Each card opens
+/// The genres of one tab of the Discover page as a carousel of lines. Each card opens
 /// the Browse view (<see cref="DiscoverBrowseRoutes"/>) on the kind of the tab, filtered on the
-/// genre. The card takes a tone of the theme picked from the genre (<see cref="DiscoverGenreTones"/>).
+/// genre. The card takes a tone and an icon from the genre (<see cref="DiscoverGenreTones"/>, <see cref="DiscoverGenreIcons"/>).
 /// Nothing shows without a genre.
 /// </summary>
 public partial class DiscoverGenreRow

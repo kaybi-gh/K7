@@ -134,9 +134,9 @@ public static class CustomNavHrefHelper
         return FindGroup(item, groups)?.CardColor;
     }
 
+    /// <summary>The picture chosen for the shortcut, or the one of its target. A library keeps its icon.</summary>
     public static Guid? GetCoverPictureId(
         CustomNavItemDto item,
-        IReadOnlyList<LibraryGroupDto> groups,
         IReadOnlyList<LiteCollectionDto>? collections = null,
         IReadOnlyList<LitePlaylistDto>? playlists = null)
     {
@@ -149,20 +149,7 @@ public static class CustomNavHrefHelper
         if (item.Kind is CustomNavItemKind.Playlist or CustomNavItemKind.DynamicPlaylist)
             return FindPlaylist(item, playlists)?.CoverPicture?.Id;
 
-        return FindGroup(item, groups)?.CoverPictureId;
-    }
-
-    public static (string GradientStart, string IconColor) GetCardTone(
-        CustomNavItemDto item,
-        IReadOnlyList<LibraryGroupDto> groups)
-    {
-        var group = FindGroup(item, groups);
-        var hex = GetCardColor(item, groups)
-            ?? (group is not null
-                ? LibraryGroupCardColors.GetDefaultHex(group.MediaType)
-                : "#283040");
-        var rgba = LibraryGroupCardColors.ToRgba(hex);
-        return (rgba.GradientStart, rgba.IconColor);
+        return null;
     }
 
     public static string GetInheritedCardColor(CustomNavItemDto item, IReadOnlyList<LibraryGroupDto> groups)

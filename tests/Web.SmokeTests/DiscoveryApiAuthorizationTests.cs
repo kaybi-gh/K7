@@ -37,6 +37,7 @@ public class DiscoveryApiAuthorizationTests
         ("PUT", "/api/admin/discovery/preferences"),
         ("DELETE", "/api/admin/discovery/preferences"),
         ("POST", "/api/admin/discovery/arr-options"),
+        ("PUT", "/api/discovery/card"),
         ("GET", "/api/admin/media-requests"),
         ("GET", "/api/admin/media-requests/page"),
         ("POST", $"/api/admin/media-requests/{RequestId}/approve"),
@@ -344,6 +345,9 @@ public class DiscoveryApiAuthorizationTests
         var expected = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["GET /api/discovery/availability"] = Policies.GuestOrAbove,
+            ["GET /api/discovery/card"] = Policies.GuestOrAbove,
+            ["PUT /api/discovery/card"] = Policies.AdminOnly,
+            ["POST /api/discovery/card/picture"] = Policies.AdminOnly,
             ["GET /api/discovery/titles/{mediaType}/{externalId}"] = Policies.UserOrAbove,
             ["GET /api/discovery/series/{serieId:guid}/linked-movies"] = Policies.UserOrAbove,
             ["GET /api/discovery/albums/{externalId}/previews"] = Policies.UserOrAbove,

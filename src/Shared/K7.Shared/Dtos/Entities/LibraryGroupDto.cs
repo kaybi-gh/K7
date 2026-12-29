@@ -13,6 +13,14 @@ public sealed record LibraryGroupDto
     public ExploreTapAction ExploreTapAction { get; init; } = ExploreTapAction.Suggestions;
     public Guid? CoverPictureId { get; init; }
     public string? CoverDominantColor { get; init; }
+
+    /// <summary>
+    /// The picture of the card while the group has none of its own: the backdrop of its first title
+    /// rated for every audience. Filled even when it has one, only by the whole list.
+    /// </summary>
+    public Guid? DefaultCoverPictureId { get; init; }
+    public string? DefaultCoverDominantColor { get; init; }
+
     public IReadOnlyList<Guid> LibraryIds { get; init; } = [];
 
     /// <summary>

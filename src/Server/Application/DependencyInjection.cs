@@ -62,6 +62,7 @@ public static class DependencyInjection
         services.AddScoped<LiteMediaProjectionService>();
         services.AddScoped<LiteMediaCardDetailsService>();
         services.AddScoped<MediaAccessFilter>();
+        services.AddScoped<BackdropPicker>();
         // The web host replaces this with the request-bound implementation.
         services.TryAddScoped<IShareVisitorContext, NoShareVisitorContext>();
         services.TryAddSingleton<IShareAccessInvalidator, ShareAccessInvalidator>();

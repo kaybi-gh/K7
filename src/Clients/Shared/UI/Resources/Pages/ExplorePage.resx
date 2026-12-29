@@ -51,4 +51,10 @@
   <data name="ExploreTapBrowse" xml:space="preserve"><value>Catalogue</value></data>
   <data name="AllHidden" xml:space="preserve"><value>Toutes les cartes sont masquées</value></data>
   <data name="AllHiddenHint" xml:space="preserve"><value>Pour les réafficher : Paramètres &gt; Expérience &gt; Navigation.</value></data>
+  <data name="MoviesCount" xml:space="preserve"><value>{0} films</value></data>
+  <data name="MoviesCountOne" xml:space="preserve"><value>1 film</value></data>
+  <data name="SeriesCount" xml:space="preserve"><value>{0} séries</value></data>
+  <data name="SeriesCountOne" xml:space="preserve"><value>1 série</value></data>
+  <data name="AlbumsCount" xml:space="preserve"><value>{0} albums</value></data>
+  <data name="AlbumsCountOne" xml:space="preserve"><value>1 album</value></data>
 </root>

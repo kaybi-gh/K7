@@ -26,6 +26,9 @@ public partial class K7CoverPickerDialog
     [CascadingParameter] private IK7DialogInstance Dialog { get; set; } = default!;
 
     [Parameter] public List<LibraryPictureDto> Pictures { get; set; } = [];
+    /// <summary>The kind shown first, when there is one: a wide card is better with a backdrop.</summary>
+    [Parameter] public MetadataPictureType PreferredType { get; set; } = MetadataPictureType.Poster;
+
     [Parameter] public string CancelText { get; set; } = "Cancel";
     [Parameter] public string ConfirmText { get; set; } = "Select";
 
@@ -63,6 +66,8 @@ public partial class K7CoverPickerDialog
         MetadataPictureType.Cover => "cover-picker-item--cover",
         _ => "cover-picker-item--poster"
     };
+
+    protected override void OnInitialized() => _selectedType = PreferredType;
 
     protected override void OnParametersSet()
     {

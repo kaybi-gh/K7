@@ -1,4 +1,5 @@
-﻿using K7.Clients.Shared.Helpers;
+﻿using System.Collections.Concurrent;
+using K7.Clients.Shared.Helpers;
 using K7.Shared.Interfaces;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
@@ -12,8 +13,13 @@ public partial class K7CategoryCard : IDisposable
     private const int LongPressDelayMs = 600;
     private const double LongPressMoveThresholdSquared = 100;
 
+    // Pictures already shown since the app started: they do not fade in again on every visit.
+    private static readonly ConcurrentDictionary<string, bool> _seenPictures = new(StringComparer.Ordinal);
+
     private readonly Guid _menuOwnerId = Guid.NewGuid();
     private bool _menuOpen;
+    private string? _checkedPicture;
+    private bool _pictureSeen;
     private bool _longPressTriggered;
     private bool _keyHeldDown;
     private bool _menuOpenedViaKeyboard;
@@ -30,22 +36,20 @@ public partial class K7CategoryCard : IDisposable
     [Inject] private ILogger<K7CategoryCard> Logger { get; set; } = default!;
     [Inject] private IMediaCardContextMenuService ContextMenuService { get; set; } = default!;
 
-    /// <summary>Primary title displayed in large bold italic caps.</summary>
+    [Parameter] public CategoryCardVariant Variant { get; set; } = CategoryCardVariant.Cover;
+
     [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
 
-    /// <summary>Secondary line displayed below the title in small uppercase.</summary>
+    /// <summary>Second text, under the title. A line leaves it out on a phone.</summary>
     [Parameter] public string Description { get; set; } = string.Empty;
 
     /// <summary>Phosphor icon name (without the "ph-" prefix).</summary>
     [Parameter] public string Icon { get; set; } = string.Empty;
 
-    /// <summary>CSS color used as the gradient tone when CardColor is unset.</summary>
+    /// <summary>CSS color of the card when CardColor is unset.</summary>
     [Parameter] public string GradientStart { get; set; } = "rgba(80,20,20,0.85)";
 
-    /// <summary>Background color of the icon badge.</summary>
-    [Parameter] public string IconColor { get; set; } = "rgba(0,0,0,0.55)";
-
-    /// <summary>Optional background image URL. Displayed behind the gradient overlay.</summary>
+    /// <summary>Picture of the card. A line shows it in place of its icon.</summary>
     [Parameter] public string? ImageUrl { get; set; }
 
     /// <summary>Configured library-group card color (hex). Falls back to GradientStart when unset.</summary>
@@ -65,11 +69,35 @@ public partial class K7CategoryCard : IDisposable
 
     private string? ResolvedImageUrl => MediaPictureUrlHelper.ToDisplayUrl(ApiClient, ImageUrl);
 
+    private bool HasImage => !string.IsNullOrEmpty(ResolvedImageUrl);
+
+    private string VariantClass => Variant switch
+    {
+        CategoryCardVariant.Line => "k7-category-card--line",
+        _ => "k7-category-card--cover"
+    };
+
+    private string ToneStyle => Variant switch
+    {
+        CategoryCardVariant.Line => $"--card-tone:{CardTones.Tile(ComputedTone)};--card-icon-color:{CardTones.Icon(ComputedTone)}",
+        _ => $"--card-tone:{CardTones.Cover(ComputedTone)};--card-tile:{CardTones.CoverTile(ComputedTone)}"
+    };
+
     private string ComputedTone => ResolveOpaqueTone(
         !string.IsNullOrWhiteSpace(CardColor) ? CardColor : GradientStart);
 
     protected override void OnInitialized() =>
         ContextMenuService.Changed += OnContextMenuServiceChanged;
+
+    protected override void OnParametersSet()
+    {
+        var picture = ResolvedImageUrl;
+        if (string.IsNullOrEmpty(picture) || picture == _checkedPicture)
+            return;
+
+        _checkedPicture = picture;
+        _pictureSeen = !_seenPictures.TryAdd(picture, true);
+    }
 
     private static string ResolveOpaqueTone(string color)
     {

@@ -150,7 +150,9 @@ Ouvrez **Accès**, dans son menu.
 
 **Contenu > Groupes de bibliothèques** réunit des bibliothèques du même type, par exemple deux disques de films, sous une seule carte d'**Explorer**.
 
-Le groupe a un titre, une icône, une image et une couleur. **Action au clic** décide si la carte ouvre les **Suggestions** ou le **Catalogue**. Chaque personne peut changer ce choix pour elle.
+L'apparence de la carte se règle dans **Navigation > Explorer**, avec le crayon de la carte : image, couleur, description, icône et **Action au clic**, qui ouvre les **Suggestions** ou le **Catalogue**. Chaque personne peut changer ce dernier choix pour elle.
+
+Sans choix de votre part, la carte montre le fond du premier titre tout public du groupe, prend sa couleur et indique le nombre de titres. Si aucun titre n'est classé tout public, la carte montre son icône. L'image, la couleur et le texte de la carte **Découverte** se règlent au même endroit.
 
 </details>
 

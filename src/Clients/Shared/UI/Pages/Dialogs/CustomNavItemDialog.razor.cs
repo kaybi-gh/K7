@@ -35,9 +35,6 @@ public partial class CustomNavItemDialog
     /// <summary>True for the card K7 makes for a library group: only what a click opens can change.</summary>
     [Parameter] public bool GroupCard { get; set; }
 
-    /// <summary>True when <see cref="GroupCard"/> sets the default of the server.</summary>
-    [Parameter] public bool Admin { get; set; }
-
     private Guid _itemId = Guid.NewGuid();
     private CustomNavItemKind _kind = CustomNavItemKind.LibraryGroup;
     private Guid _libraryGroupId;
@@ -59,8 +56,6 @@ public partial class CustomNavItemDialog
     private bool _matchGroupAppearance = true;
     private bool _canAccessAdmin;
     private bool _isNativeClient;
-    private (string GradientStart, string GradientEnd, string IconColor) _previewColors =
-        LibraryGroupCardColors.ToRgba("#283040");
 
     private bool HasMusicLibrary =>
         Groups.Any(g => g.MediaType == LibraryMediaType.Music);
@@ -148,7 +143,7 @@ public partial class CustomNavItemDialog
     {
         get
         {
-            var pictureId = CustomNavHrefHelper.GetCoverPictureId(PreviewDto, Groups, Collections, Playlists);
+            var pictureId = CustomNavHrefHelper.GetCoverPictureId(PreviewDto, Collections, Playlists);
             return pictureId is { } id
                 ? $"/api/metadata-pictures/{id}?size=Medium"
                 : null;
@@ -159,7 +154,7 @@ public partial class CustomNavItemDialog
     {
         get
         {
-            var pictureId = CustomNavHrefHelper.GetCoverPictureId(PreviewDto, Groups, Collections, Playlists);
+            var pictureId = CustomNavHrefHelper.GetCoverPictureId(PreviewDto, Collections, Playlists);
             return pictureId is { } id
                 ? $"/api/metadata-pictures/{id}?size=Small"
                 : null;
@@ -199,13 +194,11 @@ public partial class CustomNavItemDialog
         IK7DialogService dialogs,
         string title,
         LibraryGroupDto group,
-        ExploreTapAction? tapAction,
-        bool admin)
+        ExploreTapAction? tapAction)
     {
         var parameters = new K7DialogParameters<CustomNavItemDialog>();
         parameters.Add(d => d.Groups, [group]);
         parameters.Add(d => d.GroupCard, true);
-        parameters.Add(d => d.Admin, admin);
         parameters.Add(d => d.InitialModel, new CustomNavItemEditModel
         {
             Id = group.Id,
@@ -263,7 +256,6 @@ public partial class CustomNavItemDialog
 
         EnsureRouteForKind();
 
-        RefreshPreviewTone();
         if (!GroupCard)
             await LoadPicturesAsync();
     }
@@ -285,8 +277,6 @@ public partial class CustomNavItemDialog
 
         if (UseTargetAppearance)
             ApplyInheritedAppearance();
-        else
-            RefreshPreviewTone();
 
         await LoadPicturesAsync();
     }
@@ -300,8 +290,6 @@ public partial class CustomNavItemDialog
 
         if (UseTargetAppearance)
             ApplyInheritedAppearance();
-        else
-            RefreshPreviewTone();
 
         return Task.CompletedTask;
     }
@@ -324,8 +312,6 @@ public partial class CustomNavItemDialog
     {
         if (UseTargetAppearance)
             ApplyInheritedAppearance();
-        else
-            RefreshPreviewTone();
 
         await LoadPicturesAsync();
     }
@@ -333,7 +319,6 @@ public partial class CustomNavItemDialog
     private Task OnTargetChangedAsync()
     {
         SyncPlaylistKind();
-        RefreshPreviewTone();
         return Task.CompletedTask;
     }
 
@@ -361,8 +346,6 @@ public partial class CustomNavItemDialog
         _matchGroupAppearance = value;
         if (value)
             ApplyInheritedAppearance();
-        else
-            RefreshPreviewTone();
     }
 
     private void ApplyInheritedAppearance()
@@ -373,13 +356,6 @@ public partial class CustomNavItemDialog
         _coverDominantColor = null;
         _removeCover = true;
         _cardColor = CustomNavHrefHelper.GetInheritedCardColor(PreviewDto, Groups);
-        RefreshPreviewTone();
-    }
-
-    private void RefreshPreviewTone()
-    {
-        var tone = CustomNavHrefHelper.GetCardTone(PreviewDto, Groups);
-        _previewColors = (tone.GradientStart, _previewColors.GradientEnd, tone.IconColor);
     }
 
     private async Task LoadPicturesAsync()
@@ -422,7 +398,6 @@ public partial class CustomNavItemDialog
     private async Task OnCardColorChangedAsync(string value)
     {
         _cardColor = value;
-        _previewColors = LibraryGroupCardColors.ToRgba(value);
         await InvokeAsync(StateHasChanged);
     }
 

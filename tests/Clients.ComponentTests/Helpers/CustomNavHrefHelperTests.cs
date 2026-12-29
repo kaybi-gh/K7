@@ -93,31 +93,19 @@ public class CustomNavHrefHelperTests
     }
 
     [Test]
-    public void GetCoverPictureId_ShouldPreferOverride_ThenGroupCover()
+    public void GetCoverPictureId_ShouldTakeOnlyAChosenPicture_ForALibraryGroup()
     {
-        var groupId = Guid.NewGuid();
-        var groupCover = Guid.NewGuid();
-        var itemCover = Guid.NewGuid();
-        var groups = new List<LibraryGroupDto>
-        {
-            new()
-            {
-                Id = groupId,
-                Title = "Films",
-                MediaType = LibraryMediaType.Movie,
-                CoverPictureId = groupCover
-            }
-        };
+        var chosen = Guid.NewGuid();
         var item = new CustomNavItemDto
         {
             Id = Guid.NewGuid(),
             Kind = CustomNavItemKind.LibraryGroup,
-            LibraryGroupId = groupId,
-            CoverPictureId = itemCover
+            LibraryGroupId = Guid.NewGuid(),
+            CoverPictureId = chosen
         };
 
-        CustomNavHrefHelper.GetCoverPictureId(item, groups).Should().Be(itemCover);
-        CustomNavHrefHelper.GetCoverPictureId(item with { CoverPictureId = null }, groups).Should().Be(groupCover);
+        CustomNavHrefHelper.GetCoverPictureId(item).Should().Be(chosen);
+        CustomNavHrefHelper.GetCoverPictureId(item with { CoverPictureId = null }).Should().BeNull("the shortcut keeps the icon of the group");
     }
 
     [Test]

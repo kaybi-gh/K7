@@ -35,14 +35,12 @@
   <data name="CreateLibrary" xml:space="preserve"><value>Create a library</value></data>
   <data name="FieldType" xml:space="preserve"><value>Media type</value></data>
   <data name="FieldLibraries" xml:space="preserve"><value>Libraries in this group</value></data>
-  <data name="TapActionBrowse" xml:space="preserve"><value>Browse</value></data>
   <data name="SectionActions" xml:space="preserve"><value>Actions</value></data>
   <data name="ActionDelete" xml:space="preserve"><value>Delete this group</value></data>
   <data name="BadgeLibraries" xml:space="preserve"><value>{0} library(ies)</value></data>
-  <data name="ActionEdit" xml:space="preserve"><value>Edit the group</value></data>
-  <data name="FieldTapAction" xml:space="preserve"><value>Tap action</value></data>
-  <data name="FieldTapActionHint" xml:space="preserve"><value>What opens when this group is picked in Explore.</value></data>
-  <data name="FieldTapActionEdit" xml:space="preserve"><value>Change in Explore</value></data>
-  <data name="TapActionSuggestions" xml:space="preserve"><value>Suggestions</value></data>
+  <data name="ActionEdit" xml:space="preserve"><value>Rename the group</value></data>
   <data name="SearchPlaceholder" xml:space="preserve"><value>Group or library</value></data>
+  <data name="FieldCard" xml:space="preserve"><value>Explore card</value></data>
+  <data name="FieldCardHint" xml:space="preserve"><value>Its picture, its color, its icon and what it opens are set with the cards of Explore.</value></data>
+  <data name="FieldCardEdit" xml:space="preserve"><value>Change in Explore</value></data>
 </root>

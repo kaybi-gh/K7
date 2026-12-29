@@ -2,12 +2,15 @@ using K7.Server.Application.Features.Discovery.Commands.DeleteDefaultDiscoveryPr
 using K7.Server.Application.Features.Discovery.Commands.DeleteDiscoveryPreferences;
 using K7.Server.Application.Features.Discovery.Commands.DeleteDiscoveryVisibility;
 using K7.Server.Application.Features.Discovery.Commands.UpdateDefaultDiscoveryPreferences;
+using K7.Server.Application.Features.Discovery.Commands.UpdateDiscoveryCard;
 using K7.Server.Application.Features.Discovery.Commands.UpdateDiscoveryPreferences;
 using K7.Server.Application.Features.Discovery.Commands.UpdateDiscoveryVisibility;
 using K7.Server.Application.Features.Discovery.Commands.UpdateDiscoverySettings;
+using K7.Server.Application.Features.Discovery.Commands.UploadDiscoveryCardPicture;
 using K7.Server.Application.Features.Discovery.Queries.BrowseExternalTitles;
 using K7.Server.Application.Features.Discovery.Queries.GetDefaultDiscoveryPreferences;
 using K7.Server.Application.Features.Discovery.Queries.GetDiscoveryAvailability;
+using K7.Server.Application.Features.Discovery.Queries.GetDiscoveryCard;
 using K7.Server.Application.Features.Discovery.Queries.GetDiscoveryPreferences;
 using K7.Server.Application.Features.Discovery.Queries.GetDiscoveryRows;
 using K7.Server.Application.Features.Discovery.Queries.GetDiscoverySettings;
@@ -37,6 +40,68 @@ public class GetDiscoveryAvailabilityEndpoint : IEndpoint
             CancellationToken cancellationToken) =>
             Results.Ok(await sender.Send(new GetDiscoveryAvailabilityQuery(), cancellationToken)))
         .RequireAuthorization(Policies.GuestOrAbove)
+        .WithName(type.Name)
+        .WithTags(groupName);
+    }
+}
+
+public class GetDiscoveryCardEndpoint : IEndpoint
+{
+    public void Map(IEndpointRouteBuilder endpointRouteBuilder)
+    {
+        var type = GetType();
+        var groupName = type.Namespace!.Split('.').Last();
+
+        endpointRouteBuilder.MapGet("/api/discovery/card", async (
+            [FromServices] ISender sender,
+            CancellationToken cancellationToken) =>
+            Results.Ok(await sender.Send(new GetDiscoveryCardQuery(), cancellationToken)))
+        .Produces<DiscoveryCardDto>()
+        .RequireAuthorization(Policies.GuestOrAbove)
+        .WithName(type.Name)
+        .WithTags(groupName);
+    }
+}
+
+public class UpdateDiscoveryCardEndpoint : IEndpoint
+{
+    public void Map(IEndpointRouteBuilder endpointRouteBuilder)
+    {
+        var type = GetType();
+        var groupName = type.Namespace!.Split('.').Last();
+
+        endpointRouteBuilder.MapPut("/api/discovery/card", async (
+            [FromBody] UpdateDiscoveryCardRequest request,
+            [FromServices] ISender sender,
+            CancellationToken cancellationToken) =>
+        {
+            await sender.Send(new UpdateDiscoveryCardCommand(request.PictureId, request.Color, request.Description), cancellationToken);
+            return Results.NoContent();
+        })
+        .RequireAuthorization(Policies.AdminOnly)
+        .WithName(type.Name)
+        .WithTags(groupName);
+    }
+}
+
+public class UploadDiscoveryCardPictureEndpoint : IEndpoint
+{
+    public void Map(IEndpointRouteBuilder endpointRouteBuilder)
+    {
+        var type = GetType();
+        var groupName = type.Namespace!.Split('.').Last();
+
+        endpointRouteBuilder.MapPost("/api/discovery/card/picture", async (
+            IFormFile file,
+            [FromServices] ISender sender,
+            CancellationToken cancellationToken) =>
+        {
+            await using var stream = file.OpenReadStream();
+            return Results.Ok(await sender.Send(new UploadDiscoveryCardPictureCommand(stream, file.FileName), cancellationToken));
+        })
+        .Produces<Guid>()
+        .RequireAuthorization(Policies.AdminOnly)
+        .DisableAntiforgery()
         .WithName(type.Name)
         .WithTags(groupName);
     }

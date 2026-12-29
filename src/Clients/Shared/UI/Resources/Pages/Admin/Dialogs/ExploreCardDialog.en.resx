@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+              <xsd:attribute name="xml:space" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="DescriptionLabel" xml:space="preserve"><value>Description</value></data>
+  <data name="IconLabel" xml:space="preserve"><value>Icon</value></data>
+  <data name="IconNone" xml:space="preserve"><value>None</value></data>
+  <data name="IconChange" xml:space="preserve"><value>Choose</value></data>
+  <data name="IconSearch" xml:space="preserve"><value>Search icons...</value></data>
+  <data name="CoverLabel" xml:space="preserve"><value>Picture</value></data>
+  <data name="CoverChange" xml:space="preserve"><value>Choose</value></data>
+  <data name="RemoveCover" xml:space="preserve"><value>Remove</value></data>
+  <data name="ColorLabel" xml:space="preserve"><value>Card color</value></data>
+  <data name="UseCoverDominantColor" xml:space="preserve"><value>Use image color</value></data>
+  <data name="PreviewLabel" xml:space="preserve"><value>Preview</value></data>
+  <data name="DescriptionHint" xml:space="preserve"><value>Shown under the title. Empty: the number of titles.</value></data>
+  <data name="CoverHint" xml:space="preserve"><value>Without a chosen picture, K7 takes the backdrop of the first title of the group rated for all ages.</value></data>
+  <data name="CoverHintDiscover" xml:space="preserve"><value>Without a chosen picture, K7 takes the backdrop of the last title added that is rated for all ages.</value></data>
+  <data name="TapAction" xml:space="preserve"><value>Tap action</value></data>
+  <data name="TapActionHint" xml:space="preserve"><value>Suggestions opens the explore feed, Browse opens the library page directly. Shortcuts to this group follow this choice too.</value></data>
+  <data name="TapActionSuggestions" xml:space="preserve"><value>Suggestions</value></data>
+  <data name="TapActionBrowse" xml:space="preserve"><value>Browse</value></data>
+  <data name="DescriptionHintDiscover" xml:space="preserve"><value>Shown under the title. Empty: the text of K7.</value></data>
+</root>

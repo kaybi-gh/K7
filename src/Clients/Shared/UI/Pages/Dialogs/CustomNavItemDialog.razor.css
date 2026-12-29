@@ -31,6 +31,5 @@
 }
 
 .custom-nav-editor__preview {
-    width: 240px;
-    max-width: 100%;
+    width: 100%;
 }

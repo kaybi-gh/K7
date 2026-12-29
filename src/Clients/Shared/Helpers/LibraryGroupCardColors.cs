@@ -5,13 +5,20 @@ namespace K7.Clients.Shared.Helpers;
 
 public static class LibraryGroupCardColors
 {
-    public static (string GradientStart, string GradientEnd, string IconColor) GetRgbaColors(LibraryGroupDto group) =>
-        GetRgbaColors(group.MediaType, group.CardColor);
+    /// <summary>The color of the card: the chosen one, else the one of its picture, else the one of its kind of media.</summary>
+    public static string GetCoverHex(LibraryGroupDto group) =>
+        !string.IsNullOrEmpty(group.CardColor)
+            ? group.CardColor
+            : DominantColorCss.ToHexColor(group.CoverPictureId is null ? group.DefaultCoverDominantColor : group.CoverDominantColor) ?? GetDefaultHex(group.MediaType);
 
-    public static (string GradientStart, string GradientEnd, string IconColor) GetRgbaColors(
-        LibraryMediaType mediaType,
-        string? cardColor) =>
-        ToRgba(string.IsNullOrEmpty(cardColor) ? GetDefaultHex(mediaType) : cardColor);
+    /// <summary>
+    /// The chosen picture at its own size: the medium size of a cover is 400 pixels wide, blurred on
+    /// a large card. The automatic one is always a backdrop, whose medium size is wide enough.
+    /// </summary>
+    public static string? GetCoverUrl(Guid? chosenId, Guid? automaticId) =>
+        chosenId is { } chosen ? $"/api/metadata-pictures/{chosen}"
+        : automaticId is { } automatic ? $"/api/metadata-pictures/{automatic}?size=Medium"
+        : null;
 
     public static string GetDefaultHex(LibraryMediaType mediaType) => mediaType switch
     {
@@ -20,31 +27,4 @@ public static class LibraryGroupCardColors
         LibraryMediaType.Music => "#501464",
         _ => "#1e3c28"
     };
-
-    public static (string GradientStart, string GradientEnd, string IconColor) ToRgba(string hex)
-    {
-        var (r, g, b) = ParseHex(hex);
-        return (
-            $"rgba({r},{g},{b},0.85)",
-            $"rgba({Scale(r, 0.15)},{Scale(g, 0.15)},{Scale(b, 0.15)},0.9)",
-            $"rgba({Boost(r)},{Boost(g)},{Boost(b)},0.6)");
-    }
-
-    private static int Scale(int channel, double factor) =>
-        Math.Clamp((int)Math.Round(channel * factor), 0, 255);
-
-    private static int Boost(int channel) =>
-        Math.Clamp(channel + 60, 0, 255);
-
-    private static (int R, int G, int B) ParseHex(string hex)
-    {
-        var normalized = hex.TrimStart('#');
-        if (normalized.Length != 6)
-            return (120, 30, 30);
-
-        return (
-            Convert.ToInt32(normalized[..2], 16),
-            Convert.ToInt32(normalized[2..4], 16),
-            Convert.ToInt32(normalized[4..6], 16));
-    }
 }

@@ -70,7 +70,7 @@ Rows of one kind (`GetDiscoveryRowsQuery.MediaType`; `GetDiscoveryRowsQueryValid
 - **Left out.** No row when the provider gives no genre (unreachable: `GetGenresAsync` answers an empty list), and for albums under an age gate that hides unrated titles (music has no certification, so Browse would list nothing). Genres are not filtered anywhere else.
 - **Place.** `Insert` puts it where the order of the kinds chosen places it among the title rows (before the first row of a later kind), and the minimum row size does not apply to it.
 
-`DiscoverPage` shows it with `DiscoverGenreRow` (`Components/Discovery`): a `Carousel` of `K7CategoryCard` in the compact size (`k7-category-card--sm`), titled with the name of the genre and toned with `DiscoverGenreTones.For(id)` (a theme color variable picked by a stable hash of the id). A card opens `DiscoverGenreRow.Href`, that is `DiscoverBrowseRoutes.Href` with the kind of the tab and `GenreId`. Demoed in the DesignSystem under Media -> Outside the catalog; the mock rows start with one.
+`DiscoverPage` shows it with `DiscoverGenreRow` (`Components/Discovery`): a `Carousel` of `K7CategoryCard` as lines (`CategoryCardVariant.Line`), titled with the name of the genre and toned with `DiscoverGenreTones.For(id)` (one of the colors of My space, picked by a stable hash of the id), with the icon of `DiscoverGenreIcons.For`. A card opens `DiscoverGenreRow.Href`, that is `DiscoverBrowseRoutes.Href` with the kind of the tab and `GenreId`. Demoed in the DesignSystem under Media -> Outside the catalog; the mock rows start with one.
 
 ## Not covered
 

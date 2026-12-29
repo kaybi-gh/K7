@@ -96,5 +96,11 @@
 
   <data name="AllHidden" xml:space="preserve"><value>Every card is hidden</value></data>
   <data name="AllHiddenHint" xml:space="preserve"><value>To show them again: Settings &gt; Experience &gt; Navigation.</value></data>
+  <data name="MoviesCount" xml:space="preserve"><value>{0} movies</value></data>
+  <data name="MoviesCountOne" xml:space="preserve"><value>1 movie</value></data>
+  <data name="SeriesCount" xml:space="preserve"><value>{0} series</value></data>
+  <data name="SeriesCountOne" xml:space="preserve"><value>1 series</value></data>
+  <data name="AlbumsCount" xml:space="preserve"><value>{0} albums</value></data>
+  <data name="AlbumsCountOne" xml:space="preserve"><value>1 album</value></data>
 </root>
 

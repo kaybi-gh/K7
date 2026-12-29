@@ -8,7 +8,9 @@ using K7.Shared;
 using K7.Shared.Dtos;
 using K7.Shared.Dtos.Discovery;
 using K7.Shared.Dtos.Entities;
+using K7.Shared.Dtos.Entities.Medias;
 using K7.Shared.Dtos.Federation.Social;
+using K7.Shared.Dtos.Requests;
 using K7.Shared.CustomNav;
 using K7.Shared.Dtos.CustomNav;
 using K7.Shared.Enums;
@@ -24,6 +26,7 @@ namespace K7.Clients.ComponentTests.Pages;
 public class ExplorePageTests
 {
     private ILibraryService _libraries = null!;
+    private IMediaService _medias = null!;
     private IDiscoveryService _discovery = null!;
     private IDeviceStorageService _storage = null!;
     private IUserPreferencesService _preferences = null!;
@@ -48,6 +51,8 @@ public class ExplorePageTests
         ctx.Services.AddSingleton(_hub);
         preferences.GetEffectiveGeneralPreferencesAsync(Arg.Any<CancellationToken>()).Returns(new GeneralPreferencesDto());
 
+        _medias = Substitute.For<IMediaService>();
+        ctx.Services.AddSingleton(_medias);
         ctx.Services.AddSingleton(_libraries);
         ctx.Services.AddSingleton(_discovery);
         ctx.Services.AddSingleton(social);
@@ -195,11 +200,70 @@ public class ExplorePageTests
         var cut = ctx.Render<ExplorePage>();
         cut.WaitForAssertion(() => CardTitles(cut).Should().Equal("Films", "Discover", "OtherUsers"));
         _preferences.GetCardPageLayoutAsync(CardPage.Explore, Arg.Any<CancellationToken>())
-            .Returns(new CardPageLayoutDto { Entries = [new() { Card = CardPageCards.Users }] });
+            .Returns(new CardPageLayoutDto { Entries = [new() { Card = CardPageCards.Users }, new() { Card = CardPageCards.Discover }] });
 
         _hub.CardPagesUpdated += Raise.Event<Action>();
 
-        cut.WaitForAssertion(() => CardTitles(cut).Should().Equal("OtherUsers", "Films", "Discover"));
+        cut.WaitForAssertion(() => CardTitles(cut).Should().Equal("Discover", "Films", "OtherUsers"));
+    }
+
+    [Test]
+    public void Render_ShouldDrawDiscoverLikeALibrary_AndGiveTheLineTheWidthOfTheCardAbove()
+    {
+        using var ctx = CreateContext(discover: true, Group("Films"), Group("Series"));
+
+        var cut = ctx.Render<ExplorePage>();
+
+        cut.WaitForAssertion(() => cut.FindAll(".k7-category-card--cover").Should().HaveCount(3));
+        cut.FindAll(".k7-category-card--line .k7-category-card__title").Should().ContainSingle()
+            .Which.TextContent.Should().Be("OtherUsers");
+        cut.FindAll(".card-rows__cell--3").Should().HaveCount(4);
+    }
+
+    [Test]
+    public void Render_ShouldCountTheTitles_UnlessTheLibraryHasATextOfItsOwn()
+    {
+        var films = Group("Films");
+        var kids = Group("Kids") with { Description = "For the children" };
+        using var ctx = CreateContext(discover: false, films, kids);
+        _medias.GetLiteMediasAsync(Arg.Is<GetMediasWithPaginationQuery>(query => query.LibraryGroupIds![0] == films.Id), Arg.Any<CancellationToken>())
+            .Returns(new PaginatedListDto<LiteMediaDto> { Items = [], TotalCount = 1, PageNumber = 1, TotalPages = 1 });
+
+        var cut = ctx.Render<ExplorePage>();
+
+        cut.WaitForAssertion(() => cut.FindAll(".k7-category-card--cover .k7-category-card__desc")
+            .Select(text => text.TextContent.Trim()).Should().Equal("MoviesCountOne", "For the children"));
+        _medias.ReceivedCalls().Should().ContainSingle();
+    }
+
+    [Test]
+    public void Render_ShouldLeaveThePictureItsColors_WhenAColorIsChosenByHand()
+    {
+        var picture = Guid.NewGuid();
+        using var ctx = CreateContext(
+            discover: false,
+            Group("Films") with { CoverPictureId = picture, CoverDominantColor = "#1F4A3A" },
+            Group("Series") with { CoverPictureId = picture, CardColor = "#2A5BD0" });
+
+        var cut = ctx.Render<ExplorePage>();
+
+        cut.WaitForAssertion(() => cut.FindAll(".k7-category-card--has-image").Should().HaveCount(2));
+        cut.FindAll(".k7-category-card__bg").Should().OnlyContain(image => !image.GetAttribute("src")!.Contains("size="));
+    }
+
+    [Test]
+    public void Render_ShouldShowTheAutomaticPictures_WhenNobodyChoseOne()
+    {
+        var (first, latest) = (Guid.NewGuid(), Guid.NewGuid());
+        using var ctx = CreateContext(discover: true, Group("Films") with { DefaultCoverPictureId = first, DefaultCoverDominantColor = "#1F4A3A" });
+        _discovery.GetDiscoveryCardAsync(Arg.Any<CancellationToken>()).Returns(new DiscoveryCardDto { DefaultPictureId = latest });
+
+        var cut = ctx.Render<ExplorePage>();
+
+        cut.WaitForAssertion(() => cut.FindAll(".k7-category-card__bg").Select(image => image.GetAttribute("src")).Should().SatisfyRespectively(
+            src => src.Should().Contain($"{first}?size=Medium"),
+            src => src.Should().Contain($"{latest}?size=Medium")));
+        cut.FindAll(".k7-category-card__watermark").Should().BeEmpty();
     }
 
     [Test]

@@ -1,11 +1,31 @@
 @namespace K7.Clients.Shared.UI.Components
+@using K7.Clients.Shared.UI.Helpers
 
+@{
+    var covers = Cards.Where(card => !card.IsLine).ToList();
+    var lines = Cards.Where(card => card.IsLine).ToList();
+    var coverRows = CardRows.Covers(covers.Count);
+    var lineRows = CardRows.LinesUnder(covers.Count, lines.Count);
+}
 <div class="card-page-preview" role="img" aria-label="@AriaLabel">
-    @foreach (var card in Cards)
+    @for (var i = 0; i < covers.Count; i++)
     {
-        <span class="card-page-preview__card @(ImageOf(card) is null ? "" : "card-page-preview__card--image")" style="@StyleOf(card)">
+        var card = covers[i];
+        <span class="card-page-preview__card card-page-preview__card--cover" style="@StyleOf(card, coverRows[i])">
+            @if (ImageOf(card) is { } image)
+            {
+                <span class="card-page-preview__image" style="background-image:url('@image')"></span>
+            }
+            <i class="ph-fill ph-@card.Icon"></i>
             <span class="card-page-preview__title">@card.Title</span>
-            <i class="ph ph-@card.Icon"></i>
+        </span>
+    }
+    @for (var i = 0; i < lines.Count; i++)
+    {
+        var card = lines[i];
+        <span class="card-page-preview__card card-page-preview__card--line @(i == 0 && covers.Count > 0 ? "card-page-preview__card--first" : "")" style="@StyleOf(card, lineRows[i])">
+            <span class="card-page-preview__tile"><i class="ph-fill ph-@card.Icon"></i></span>
+            <span class="card-page-preview__title">@card.Title</span>
         </span>
     }
 </div>

@@ -191,6 +191,15 @@ controls across a wide screen:
   `CardPageFields` (personal and admin) both use them, so a new card is added there. A card without
   an entry in the stored layout comes last: never write a layout that drops the cards it does not offer
   (`CardPageEditModel.Kept`). Added cards are the items of custom navigation (`CustomNavCard`).
+  Libraries and Discover are large cards (`CategoryCardVariant.Cover`), everything else is a line. `CardRows`
+  shares the rows: no lone card and no hole, except that a line under large cards keeps the width of the card
+  above it. There is no choice of shape or width. `CardTones` keeps the hue of a chosen color and sets its
+  lightness. The picture keeps its own colors: the color only rises behind the text, and stops under the outline
+  (`background-clip: padding-box`). A card is drawn with its color, icon and title first, then its picture fades in once decoded. A library without a text of its own shows its number of titles, counted by the usual media query
+  with a page of one, so what an account may not see is not counted. A large card without a chosen picture shows
+  a backdrop picked by the server among the titles the account sees that are rated for every audience (`BackdropPicker`): the first title of a
+  group, the last one added for Discover (`GET /api/discovery/card`). Their look is edited in one place,
+  `ExploreCardDialog`, opened from the admin settings of Explore: it saves at once, apart from the arrangement.
 - A sub-page of one or two settings joins its neighbours: `VideoSettingsSections` and
   `AudioSettingsSections` list the sub-pages, and the groups each shows in its own panel (`Panels`).
   `Resolve` keeps the former address of a group working. Transcoding is a setting of the

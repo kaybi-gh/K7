@@ -5,18 +5,27 @@
     gap: var(--space-6);
 }
 
-.explore-groups {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(460px, 1fr));
-    gap: var(--space-5);
+/* The same gap between the libraries and the lines as between two rows (.card-rows). */
+.explore-page--cards {
+    gap: 0.875rem;
+}
+
+.explore-page ::deep .explore-skeleton {
+    height: var(--card-cover-height, 160px);
+    border-radius: var(--radius-xl);
 }
 
 @media (max-width: 599.98px) {
+    .explore-page ::deep .explore-skeleton {
+        height: 100px;
+        border-radius: var(--radius-lg);
+    }
+
     .explore-page {
         padding: var(--space-3);
     }
 
-    .explore-groups {
-        grid-template-columns: 1fr;
+    .explore-page--cards {
+        gap: 0.625rem;
     }
 }

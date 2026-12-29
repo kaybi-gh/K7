@@ -3,6 +3,7 @@
 @using K7.Clients.Shared.Helpers
 @using K7.Clients.Shared.Interfaces
 @using K7.Server.Domain.Enums
+@using K7.Shared.Dtos.Discovery
 @inject ILibraryService LibraryService
 @inject IStringLocalizer<ExplorePage> L
 @inject NavigationManager NavigationManager
@@ -15,10 +16,16 @@
 }
 else if (_loading)
 {
-    <div class="explore-page page-scrollable">
-        <div class="d-flex flex-col pa-16">
-            <K7Spinner />
-        </div>
+    @* The shape of the cards that are coming, not a spinner they would replace all at once. *@
+    <div class="explore-page explore-page--cards page-scrollable" aria-busy="true">
+        <section class="card-rows">
+            @for (var i = 0; i < SkeletonCards; i++)
+            {
+                <div class="@CardRows.CellClass(SkeletonCards)">
+                    <K7Skeleton Class="explore-skeleton" />
+                </div>
+            }
+        </section>
     </div>
 }
 else if (_libraryGroups.Count == 0 && !_canDiscover && Cards.All(entry => entry.Item is null))
@@ -29,33 +36,49 @@ else if (_libraryGroups.Count == 0 && !_canDiscover && Cards.All(entry => entry.
 }
 else
 {
-    <div class="explore-page page-scrollable">
-        <section class="explore-groups">
-            @foreach (var entry in Cards)
-            {
-                if (entry.Item is { } item)
+    var cards = Cards;
+    var covers = cards.Where(IsCover).ToList();
+    var lines = cards.Where(entry => !IsCover(entry)).ToList();
+    <div class="explore-page explore-page--cards page-scrollable">
+        @if (covers.Count > 0)
+        {
+            var perRow = CardRows.Covers(covers.Count);
+            <section class="card-rows">
+                @for (var i = 0; i < covers.Count; i++)
                 {
-                    <CustomNavCard @key="item.Id" Item="item" Class="k7-category-card--lg" />
+                    <div @key="CardKey(covers[i])" class="@CardRows.CellClass(perRow[i])">
+                        @if (FindGroup(covers[i].Card) is { } group)
+                        {
+                            @GroupCard(group)
+                        }
+                        else if (CardPageCatalog.Find(covers[i].Card) is { } card)
+                        {
+                            @PageCard(card, covers[i].Card == CardPageCards.Discover ? _discoveryCard : null)
+                        }
+                    </div>
                 }
-                else if (CardPageCatalog.Find(entry.Card) is { } card)
+            </section>
+        }
+        @if (lines.Count > 0)
+        {
+            var perRow = CardRows.LinesUnder(covers.Count, lines.Count);
+            <section class="card-rows">
+                @for (var i = 0; i < lines.Count; i++)
                 {
-                    <K7CategoryCard @key="card.Key"
-                                    Title="@L[card.TitleKey]"
-                                    Description="@L[card.DescriptionKey]"
-                                    Icon="@card.Icon"
-                                    GradientStart="@card.GradientStart"
-                                    IconColor="@card.IconColor"
-                                    Class="k7-category-card--lg"
-                                    data-testid="@(card.Key == CardPageCards.Discover ? "explore-discover" : null)"
-                                    OnClick="@(() => NavigationManager.NavigateTo(card.Key))" />
+                    <div @key="CardKey(lines[i])" class="@CardRows.CellClass(perRow[i])">
+                        @if (lines[i].Item is { } item)
+                        {
+                            <CustomNavCard Item="item" />
+                        }
+                        else if (CardPageCatalog.Find(lines[i].Card) is { } card)
+                        {
+                            @PageCard(card)
+                        }
+                    </div>
                 }
-                else if (FindGroup(entry.Card) is { } group)
-                {
-                    @GroupCard(group)
-                }
-            }
-        </section>
-        @if (Cards.Count == 0)
+            </section>
+        }
+        @if (covers.Count + lines.Count == 0)
         {
             <K7EmptyState Icon="@Phosphor.EyeSlash" Title="@L["AllHidden"]" Subtitle="@L["AllHiddenHint"]" Compact="true" />
         }
@@ -63,30 +86,33 @@ else
 }
 
 @code {
-    private RenderFragment GroupCard(LibraryGroupDto group)
-    {
-        var (gs, _, ic) = LibraryGroupCardColors.GetRgbaColors(group);
-        var imageUrl = group.CoverPictureId.HasValue ? $"/api/metadata-pictures/{group.CoverPictureId}?size=Medium" : null;
-        return
-            @<K7CategoryCard @key="group.Id"
-                             Title="@group.Title"
-                             Description="@(group.Description ?? "")"
-                             Icon="@LibraryGroupIcons.For(group)"
-                             GradientStart="@gs"
-                             IconColor="@ic"
-                             ImageUrl="@imageUrl"
-                             CardColor="@group.CardColor"
-                             Class="k7-category-card--lg"
-                             ContextMenuTitle="@group.Title"
-                             OnClick="@(() => OnCategoryClick(group.Id))">
-                <ContextMenu>
-                    <K7MenuItem Icon="rows" OnClick="@(() => NavigateToGroup(group.Id, ExploreTapAction.Suggestions))">
-                        @L["ExploreTapSuggestions"]
-                    </K7MenuItem>
-                    <K7MenuItem Icon="squares-four" OnClick="@(() => NavigateToGroup(group.Id, ExploreTapAction.Browse))">
-                        @L["ExploreTapBrowse"]
-                    </K7MenuItem>
-                </ContextMenu>
-            </K7CategoryCard>;
-    }
+    private RenderFragment PageCard(CardPageCard card, DiscoveryCardDto? look = null) =>
+        @<K7CategoryCard Title="@L[card.TitleKey]"
+                         Description="@(look?.Description ?? L[card.DescriptionKey])"
+                         Icon="@card.Icon"
+                         GradientStart="@card.Tone"
+                         CardColor="@(look?.Color ?? (card.IsCover ? card.Tone : null))"
+                         ImageUrl="@LibraryGroupCardColors.GetCoverUrl(look?.PictureId, look?.DefaultPictureId)"
+                         Variant="@(card.IsCover ? CategoryCardVariant.Cover : CategoryCardVariant.Line)"
+                         data-testid="@(card.Key == CardPageCards.Discover ? "explore-discover" : null)"
+                         OnClick="@(() => NavigationManager.NavigateTo(card.Key))" />;
+
+    private RenderFragment GroupCard(LibraryGroupDto group) =>
+        @<K7CategoryCard Title="@group.Title"
+                         Description="@Describe(group)"
+                         Icon="@LibraryGroupIcons.For(group)"
+                         GradientStart="@LibraryGroupCardColors.GetCoverHex(group)"
+                         CardColor="@group.CardColor"
+                         ImageUrl="@LibraryGroupCardColors.GetCoverUrl(group.CoverPictureId, group.DefaultCoverPictureId)"
+                         ContextMenuTitle="@group.Title"
+                         OnClick="@(() => OnCategoryClick(group.Id))">
+            <ContextMenu>
+                <K7MenuItem Icon="rows" OnClick="@(() => NavigateToGroup(group.Id, ExploreTapAction.Suggestions))">
+                    @L["ExploreTapSuggestions"]
+                </K7MenuItem>
+                <K7MenuItem Icon="squares-four" OnClick="@(() => NavigateToGroup(group.Id, ExploreTapAction.Browse))">
+                    @L["ExploreTapBrowse"]
+                </K7MenuItem>
+            </ContextMenu>
+        </K7CategoryCard>;
 }

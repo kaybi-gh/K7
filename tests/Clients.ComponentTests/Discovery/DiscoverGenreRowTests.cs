@@ -1,3 +1,4 @@
+using K7.Clients.Shared.Helpers;
 using K7.Clients.Shared.UI.Components.Discovery;
 using K7.Clients.Shared.UI.Helpers;
 using K7.Server.Domain.Enums;
@@ -31,7 +32,7 @@ public class DiscoverGenreRowTests
 
         cut.Find(".stub-carousel h2").TextContent.Should().Be("Browse by genre");
         cut.FindAll(".k7-category-card__title").Select(title => title.TextContent).Should().Equal("Hip-hop", "Jazz");
-        cut.FindAll(".k7-category-card--sm").Should().HaveCount(2, "the compact card fits a carousel");
+        cut.FindAll(".k7-category-card--line").Should().HaveCount(2);
     }
 
     [Test]
@@ -74,15 +75,16 @@ public class DiscoverGenreRowTests
     }
 
     [Test]
-    public void Card_ShouldTakeAToneOfTheTheme_TheSameForAGenreEachTime()
+    public void Card_ShouldTakeAToneAndAnIcon_TheSameForAGenreEachTime()
     {
         using var ctx = DiscoveryTestSetup.CreateContext(DiscoveryTestSetup.CreateService());
 
         var cut = Render(ctx, MediaType.MusicAlbum, _albumGenres);
 
         var style = cut.Find(".k7-category-card").GetAttribute("style");
-        style.Should().Contain($"--card-tone:{DiscoverGenreTones.For("hip hop")}");
-        DiscoverGenreTones.For("hip hop").Should().Be(DiscoverGenreTones.For("hip hop")).And.StartWith("var(--color-");
+        style.Should().Contain($"--card-tone:{CardTones.Tile(DiscoverGenreTones.For("hip hop"))}");
+        DiscoverGenreTones.For("hip hop").Should().Be(DiscoverGenreTones.For("hip hop"));
+        cut.FindAll(".ph-microphone-stage").Should().ContainSingle();
         DiscoverGenreTones.All.Should().Contain(DiscoverGenreTones.For("jazz"));
     }
 }

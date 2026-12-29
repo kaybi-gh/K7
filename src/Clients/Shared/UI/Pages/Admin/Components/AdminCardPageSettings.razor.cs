@@ -5,6 +5,7 @@ using K7.Clients.Shared.UI.Helpers;
 using K7.Server.Domain.Enums;
 using K7.Shared.CustomNav;
 using K7.Shared.Dtos.CustomNav;
+using K7.Shared.Dtos.Discovery;
 using K7.Shared.Dtos.Entities;
 using K7.Shared.Dtos.Requests;
 using K7.Shared.Enums;
@@ -15,13 +16,14 @@ using Microsoft.AspNetCore.Components;
 namespace K7.Clients.Shared.UI.Pages.Admin.Components;
 
 /// <summary>
-/// How Explore or My space is arranged for the accounts that did not do it themselves, and what a
-/// click on a library group opens. That one is stored with the group.
+/// How Explore or My space is arranged for the accounts that did not do it themselves, and how the
+/// large cards of Explore look. The dialog of a card saves its look at once, apart from the arrangement.
 /// </summary>
 public partial class AdminCardPageSettings
 {
     private CardPageEditModel _model = new();
     private List<LibraryGroupDto> _groups = [];
+    private DiscoveryCardDto? _discoveryCard;
     private bool _isLoading = true;
     private bool _loadFailed;
     private bool _saving;
@@ -33,6 +35,7 @@ public partial class AdminCardPageSettings
 
     [Inject] private IServerPreferencesService ServerPreferences { get; set; } = default!;
     [Inject] private ILibraryService LibraryService { get; set; } = default!;
+    [Inject] private IDiscoveryService DiscoveryService { get; set; } = default!;
     [Inject] private ICustomNavStore CustomNavStore { get; set; } = default!;
     [Inject] private IK7Snackbar Snackbar { get; set; } = default!;
 
@@ -52,6 +55,8 @@ public partial class AdminCardPageSettings
             var groups = LibraryService.GetLibraryGroupsAsync();
             await Task.WhenAll(groups, CustomNavStore.ReloadAsync());
             _groups = await groups;
+            if (Page == CardPage.Explore)
+                _discoveryCard = await DiscoveryService.GetDiscoveryCardAsync();
             Show(await ServerPreferences.GetServerCardPageLayoutAsync(Page));
         }
         catch
@@ -63,6 +68,20 @@ public partial class AdminCardPageSettings
             _isLoading = false;
         }
     }
+
+    // What the dialog of a card saved. An arrangement being edited stays as it is.
+    private Task ReloadCardsAsync() => RunAsync(async () =>
+    {
+        _groups = await LibraryService.GetLibraryGroupsAsync();
+        _discoveryCard = await DiscoveryService.GetDiscoveryCardAsync();
+
+        var actions = _groups.ToDictionary(group => group.Id, group => group.ExploreTapAction);
+        var saved = _formTracker.Restore();
+        saved.ReadTapActions(actions);
+        _formTracker.Capture(saved);
+        _model.ReadTapActions(actions);
+        Snackbar.Add(L["CardSaved"], K7Severity.Success);
+    });
 
     private void Show(CardPageLayoutDto? layout)
     {
@@ -79,16 +98,16 @@ public partial class AdminCardPageSettings
     private static string Serialize(CardPageLayoutDto layout) =>
         JsonSerializer.Serialize(layout, K7JsonContext.Default.CardPageLayoutDto);
 
-    private async Task SaveTapActionsAsync(IReadOnlyDictionary<Guid, ExploreTapAction> actions)
+    private async Task ResetTapActionsAsync()
     {
         for (var i = 0; i < _groups.Count; i++)
         {
             var group = _groups[i];
-            if (!actions.TryGetValue(group.Id, out var action) || action == group.ExploreTapAction)
+            if (group.ExploreTapAction == ExploreTapAction.Suggestions)
                 continue;
 
-            await LibraryService.UpdateLibraryGroupAsync(group.Id, new UpdateLibraryGroupRequest { ExploreTapAction = action });
-            _groups[i] = group with { ExploreTapAction = action };
+            await LibraryService.UpdateLibraryGroupAsync(group.Id, new UpdateLibraryGroupRequest { ExploreTapAction = ExploreTapAction.Suggestions });
+            _groups[i] = group with { ExploreTapAction = ExploreTapAction.Suggestions };
         }
     }
 
@@ -105,7 +124,6 @@ public partial class AdminCardPageSettings
             _hasServerLayout = true;
         }
 
-        await SaveTapActionsAsync(_model.WriteTapActions(new Dictionary<Guid, ExploreTapAction>()));
         _formTracker.Capture(_model);
         Snackbar.Add(L["SaveSuccess"], K7Severity.Success);
     });
@@ -114,7 +132,7 @@ public partial class AdminCardPageSettings
     {
         await ServerPreferences.DeleteServerCardPageLayoutAsync(Page);
         if (Page == CardPage.Explore)
-            await SaveTapActionsAsync(_groups.ToDictionary(group => group.Id, _ => ExploreTapAction.Suggestions));
+            await ResetTapActionsAsync();
         Show(null);
         Snackbar.Add(L["ResetSuccess"], K7Severity.Success);
     });

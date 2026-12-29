@@ -15,30 +15,31 @@
 
     <section id="k7-category-card" class="ds-section">
         <h2>K7CategoryCard</h2>
-        <p class="ds-description">Full-width card with a gradient, title, and icon. <code>k7-category-card--sm</code> is the compact home shortcut.</p>
-        <div class="ds-preview ds-preview--block ds-preview--narrow">
-            <K7CategoryCard Title="Films"
-                            Description="Cinematic wonders"
-                            Icon="@Phosphor.FilmSlate"
-                            GradientStart="rgba(110,25,25,0.92)"
-                            IconColor="rgba(0,0,0,0.55)"
-                            ContextMenuTitle="Films">
-                <ContextMenu>
-                    <K7MenuItem Icon="rows">Suggestions</K7MenuItem>
-                    <K7MenuItem Icon="squares-four">Browse</K7MenuItem>
-                </ContextMenu>
-            </K7CategoryCard>
-            <K7CategoryCard Title="Series"
-                            Description="Binge-worthy stories"
-                            Icon="@Phosphor.MonitorPlay"
-                            GradientStart="rgba(10,70,75,0.92)"
-                            IconColor="rgba(0,0,0,0.55)" />
-            <div class="ds-category-sm">
-                <K7CategoryCard Title="Shortcuts"
-                                Icon="film-slate"
-                                GradientStart="rgba(110,25,25,0.92)"
-                                IconColor="rgba(0,0,0,0.55)"
-                                Class="k7-category-card--sm" />
+        <p class="ds-description">Three looks. <code>Cover</code> is a library: the whole picture and its color behind the text, or that color and a large icon. <code>Line</code> is a page: only the icon has a color. <code>Compact</code> is a shortcut of a carousel. The color given to a card is toned down (<code>CardTones</code>), so any choice keeps the text readable; a <code>CardColor</code> also tints the picture. <code>card-rows</code> with <code>CardRows</code> shares the rows of Explore and My space.</p>
+        <div class="ds-preview ds-preview--block">
+            <div class="card-rows">
+                <div class="@CardRows.CellClass(3)">
+                    <K7CategoryCard Title="Films"
+                                    Description="412 movies"
+                                    Icon="film-strip"
+                                    GradientStart="#1f4a3a"
+                                    ImageUrl="https://picsum.photos/seed/movies/900/400"
+                                    ContextMenuTitle="Films">
+                        <ContextMenu>
+                            <K7MenuItem Icon="rows">Suggestions</K7MenuItem>
+                            <K7MenuItem Icon="squares-four">Browse</K7MenuItem>
+                        </ContextMenu>
+                    </K7CategoryCard>
+                </div>
+                <div class="@CardRows.CellClass(3)">
+                    <K7CategoryCard Title="Documentaries" Description="58 movies" Icon="globe-hemisphere-west" GradientStart="#5a4630" />
+                </div>
+                <div class="@CardRows.CellClass(3)">
+                    <K7CategoryCard Title="Discover" Description="Titles you may like" Icon="compass" GradientStart="#65364d" />
+                </div>
+                <div class="@CardRows.CellClass(3)">
+                    <K7CategoryCard Title="History" Description="What you played" Icon="clock-counter-clockwise" GradientStart="#1e3751" Variant="CategoryCardVariant.Line" />
+                </div>
             </div>
         </div>
     </section>
@@ -567,7 +568,7 @@
             <DiscoverQuotaReminder Quotas="MockDiscoveryService.SampleQuotas" Kind="MediaType.MusicAlbum" />
         </div>
         <h3 class="ds-sub-heading">DiscoverGenreRow</h3>
-        <p class="ds-description">The row of genre shortcuts of a tab of the Discover page: one compact <code>K7CategoryCard</code> per genre, toned from the theme by <code>DiscoverGenreTones</code>, each opening the Browse view of the kind filtered on the genre. The server puts the genres the account played lately first.</p>
+        <p class="ds-description">The row of genre shortcuts of a tab of the Discover page: one <code>K7CategoryCard</code> per genre, with a tone and an icon of its own (<code>DiscoverGenreTones</code>, <code>DiscoverGenreIcons</code>), each opening the Browse view of the kind filtered on the genre. The server puts the genres the account played lately first.</p>
         <div class="ds-preview ds-preview--block">
             <DiscoverGenreRow Title="Browse by genre" MediaType="MediaType.Movie" Genres="MockDiscoveryService.SampleGenres(MediaType.Movie)" />
             <DiscoverGenreRow Title="Browse by genre" MediaType="MediaType.MusicAlbum" Genres="MockDiscoveryService.SampleGenres(MediaType.MusicAlbum)" />
@@ -616,7 +617,27 @@
         <h2>CardPagePreview</h2>
         <p class="ds-description">Sketch of a page of cards, next to the settings that arrange it.</p>
         <div class="ds-preview ds-preview--column">
-            <CardPagePreview Cards="@(new CardPagePreviewCard[] { new("Movies", "film-strip", "#5A1E1E", "https://picsum.photos/seed/movies/300/100"), new("Discover", "compass", "var(--color-accent)"), new("Playlists", "queue", "#501450"), new("A long name that is cut", "bookmark-simple", "#143C50") })" AriaLabel="Four cards" />
+            <CardPagePreview Cards="@(new CardPagePreviewCard[] { new("Movies", "film-strip", "#5A1E1E", "https://picsum.photos/seed/movies/300/100"), new("Discover", "compass", "#65364d"), new("Playlists", "queue", "#4c2d19", IsLine: true), new("A long name that is cut", "bookmark-simple", "#1e3751", IsLine: true) })" AriaLabel="Four cards" />
+        </div>
+    </section>
+
+    <section id="media-review-card" class="ds-section">
+        <h2>MediaReviewCard</h2>
+        <p class="ds-description">One review. On the page of a title it shows its author, with the emoji on the avatar. With <code>LeadingContent</code> it shows the title instead, for the page of an author; <code>Row</code> makes it a line of a list. <code>HidesSpoilers</code> hides the text and the emoji until the card is pressed.</p>
+        <div class="ds-preview ds-preview--column ds-preview--narrow">
+            <MediaReviewCard DisplayName="Camille" Rating="9" Emoji="&#x1F62D;" Created="DateTimeOffset.UtcNow.AddDays(-2)" Text="Twenty minutes, almost no dialogue, and an ending I did not see coming. Worth another look for the music alone." />
+            <MediaReviewCard DisplayName="Alex" IsFederated="true" PeerName="Second server" Rating="7" Created="DateTimeOffset.UtcNow.AddDays(-20)" />
+            <MediaReviewCard DisplayName="Sam" Rating="6" Emoji="&#x1F914;" HidesSpoilers="true" Created="DateTimeOffset.UtcNow.AddDays(-70)" Text="Hidden until the card is pressed." />
+            <MediaReviewCard Title="Movie title" Rating="8" Emoji="&#x1F602;" Created="DateTimeOffset.UtcNow.AddDays(-8)" Text="The page of an author: the picture of the title on the left.">
+                <LeadingContent>
+                    <MediaCard Model="_posterCards[0]" Variant="MediaCardVariant.Poster" PlaceholderIcon="@Phosphor.FilmSlate" FooterVisible="false" />
+                </LeadingContent>
+            </MediaReviewCard>
+            <MediaReviewCard Row="true" Title="Movie title" Rating="8" Created="DateTimeOffset.UtcNow.AddDays(-400)" Text="The same as a line of a list.">
+                <LeadingContent>
+                    <MediaCard Model="_posterCards[0]" Variant="MediaCardVariant.Poster" PlaceholderIcon="@Phosphor.FilmSlate" FooterVisible="false" />
+                </LeadingContent>
+            </MediaReviewCard>
         </div>
     </section>
 
