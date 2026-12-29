@@ -58,14 +58,52 @@ Admin Dashboard KPIs and Libraries issue chips link into **Admin -> Diagnostics*
 
 To measure page load and TV navigation times on one device, turn on **Settings -> About -> Diagnostics -> Performance measurements on this device** (admins only). The timings go to the device logs (`adb logcat -s K7-Perf` on Android, browser console on the web). See [developing.md](clients.md#measuring-pages-perftrace). Turn it off when you are done.
 
-The dashboard disk section lists free space for the filesystem that holds the app, each configured `Paths` directory, and each library root. In Docker, a bind-mounted library is measured on its own mount, separate from the container root. That root entry is labeled Runtime. Mounts that share one filesystem (two library folders on the same disk) appear as a single entry. Amounts stay in GB until 1024 GB, then switch to TB. The bar keeps the accent color while more than 20% is free, turns orange at 20% free, and red at 10% free.
+The dashboard shows one block per physical disk (`GET /api/admin/disk-usage`). `ServerDiskMetricsProvider`
+finds the filesystem of the app, of each configured `Paths` directory and of each library root, and joins the
+mounts that share one device. In Docker, the layer of the container (`/`, overlay) has its own device id but
+sits on a real disk: `MergeSameDisk` joins it with the mount that has the same size and, within 64 MB, the same
+free space. Two real disks are never joined, even when they look alike.
 
-- **`/admin/diagnostics` (dashboard):** media-health overview for K7 - severity totals, work-class
-  issue cards (with Fix all when a bulk fix exists), see-all count links, and per-library
-  Error/Warning/Info breakdown. Clicks deep-link into details. On TV, work-class issue cards are
-  omitted to keep the WebView lighter. Use **View all issues** or the per-library table.
-- **`/admin/diagnostics/details`:** work queue - filterable table, per-row fixes, re-identify, and
-  **Fix all** when a single fixable issue filter is active. Use the toolbar hint if Fix all is disabled.
+- **Libraries** count the sizes of their indexed files. A library whose folder is missing is left out, since its
+  path would answer for the disk under it.
+- **Files of K7** are read by `K7FilesMeter` in the background, at most once a day, or on demand with
+  `POST /api/admin/disk-usage/refresh`. The database counts only when it is a file (Sqlite): Postgres keeps its
+  own, which then stay in the other files.
+- **Other files** are what the disk holds beyond that. K7 cannot tell media from system files there.
+- The free space ends the bar: green, orange at 20% free, red at 10% free.
+
+Server health shows the whole machine, with the part of K7 inside (`MachineMetricsReader`: `/proc` on Linux,
+system calls on Windows, K7 alone elsewhere). The part of K7 includes the programs it started, such as FFmpeg. In
+a container, `/proc` describes the host; a memory limit set on the container is shown beside the part of K7. The
+bandwidth is an estimate: the sum of the bitrates of the current streams.
+
+- **`/admin/diagnostics`:** the state of the libraries, then the issues in two groups: the ones that wait
+  for a person (`DiagnosticIssueTaxonomy.NeedsAdministrator`) and the ones K7 repairs once asked. A line
+  opens the details on its issue. The bar comes from `GET /api/diagnostics/state`, which counts each
+  element once under its worst issue, the issues of a file under its title. It lists the same rows as
+  `GetDiagnosticItems`, so both pages agree. A server without that route leaves the bar out.
+- **`/admin/diagnostics/details?issue=`:** the issues on the left, the elements of one of them on the
+  right, with search, library filter, row action and bulk repair. Older links (`severity`, `workClass`,
+  `entityType`) open the first matching issue. Under 1024 px the list of issues is hidden: the first page has it.
+  `GetDiagnosticItems` lists every row (id, name, issues) exactly, then reads the rest for the page asked
+  only. Keep it that way: rows dropped after the page was cut leave the table waiting on ghost lines.
+- **`/admin/diagnostics/decide?issue=`:** duplicates (`GET /api/diagnostics/duplicates`, 100 groups at most)
+  and albums to confirm, one at a time. The chosen entry goes to the merge as
+  `FixDiagnosticItemsRequest.KeepEntityId`; without it the fullest entry is kept. Entries of different
+  types cannot be merged (`CanMerge` false): one of them has the wrong id and is identified again.
+  The choice on screen is in the address (`at=`, the id of one of its entries): a sheet opened to compare
+  comes back to it.
+- The details of `DuplicateExternalId` list the same groups (`DuplicateGroupList`) instead of one line per
+  entry, so that the button says which entry stays.
+- **Ignored** (`IgnoredDiagnostic`, `POST /api/diagnostics/ignore`): one row per element and issue, removed
+  with the element. A folder is kept by library and path, since each scan rewrites its issue. The lists, the
+  counts, the bar and the bulk repairs leave ignored rows out; `GetDiagnosticItems?ignored=true` lists them.
+  Copies are ignored and restored together, and a new copy brings its group back.
+- **A movie that is also an episode** (the episode has a `tmdbmovie` id equal to the `tmdb` id of the movie,
+  both with a local file) is listed as a suspected duplicate with `SpecialTwin` set. Nothing merges them:
+  the page advises to keep both (ignore), delete one, or gather the files.
+- The dashboard ends with a line per library (several libraries, no filter), which opens the details on it.
+- Names, hints, icons and actions of the issues are in `DiagnosticIssueText`, for the three pages and the help.
 - **Bulk fix confirm dialog:** states what will be queued and realistic outcomes (including that
   re-identify / refresh / create-media may find no match and leave some items unchanged).
 

@@ -1,57 +1,57 @@
-using ApexCharts;
-using K7.Clients.Shared.UI.Components;
+using System.Globalization;
+using K7.Clients.Shared.UI.Helpers;
 using K7.Shared.Dtos;
 using Microsoft.AspNetCore.Components;
 
 namespace K7.Clients.Shared.UI.Pages.Admin.Components;
 
+/// <summary>What the machine uses, and the part K7 takes in it. K7 alone when the server does not know the machine.</summary>
 public partial class ServerHealthCharts
 {
     [Parameter] public IReadOnlyList<ServerMetricsSnapshotDto> Snapshots { get; set; } = [];
     [Parameter] public bool Compact { get; set; }
 
-    private List<ChartDataPoint> _cpuData = [];
-    private List<ChartDataPoint> _memoryData = [];
-    private List<ChartDataPoint> _networkData = [];
+    private Series _cpu = Series.Empty;
+    private Series _memory = Series.Empty;
+    private Series _network = Series.Empty;
+    private List<string> _times = [];
     private int _builtSnapshotCount = -1;
     private DateTime _builtSnapshotTimestamp;
 
     private ServerMetricsSnapshotDto? Latest => Snapshots.Count > 0 ? Snapshots[^1] : null;
 
-    private readonly ApexChartOptions<ChartDataPoint> _cpuChartOptions = CreateAreaChartOptions(max: 100);
-    private readonly ApexChartOptions<ChartDataPoint> _memoryChartOptions = CreateAreaChartOptions(max: 100);
-    private readonly ApexChartOptions<ChartDataPoint> _networkChartOptions = CreateAreaChartOptions();
+    private string? CpuDetail => Latest switch
+    {
+        null => null,
+        { MachineCpuPercent: null } => L["K7Only"],
+        _ => string.Format(L["K7Part"], FormatPercent(Latest.CpuPercent))
+    };
+
+    private string? MemoryDetail
+    {
+        get
+        {
+            if (Latest is null)
+                return null;
+
+            var used = FormatMemory(Latest.MemoryUsedMb);
+            if (Latest.MemoryLimitMb is { } limit)
+                return string.Format(L["K7PartLimited"], used, FormatMemory(limit));
+
+            return Latest.MachineMemoryTotalMb is null ? L["K7Only"] : string.Format(L["K7Part"], used);
+        }
+    }
 
     protected override void OnParametersSet()
     {
         if (Snapshots.Count == 0)
         {
-            if (_cpuData.Count > 0)
-            {
-                _cpuData = [];
-                _memoryData = [];
-                _networkData = [];
-            }
-
+            _cpu = _memory = _network = Series.Empty;
             _builtSnapshotCount = 0;
             return;
         }
 
         var latest = Snapshots[^1];
-        if (Compact)
-        {
-            if (_cpuData.Count > 0)
-            {
-                _cpuData = [];
-                _memoryData = [];
-                _networkData = [];
-            }
-
-            _builtSnapshotCount = Snapshots.Count;
-            _builtSnapshotTimestamp = latest.Timestamp;
-            return;
-        }
-
         if (Snapshots.Count == _builtSnapshotCount && latest.Timestamp == _builtSnapshotTimestamp)
             return;
 
@@ -62,52 +62,43 @@ public partial class ServerHealthCharts
 
     private void RebuildCharts()
     {
-        _cpuData = [];
-        _memoryData = [];
-        _networkData = [];
-
-        foreach (var snapshot in Snapshots)
-        {
-            var label = snapshot.Timestamp.ToLocalTime().ToString("HH:mm:ss");
-            var memoryPercent = snapshot.MemoryTotalMb > 0
-                ? (decimal)(snapshot.MemoryUsedMb / snapshot.MemoryTotalMb * 100)
-                : 0m;
-
-            _cpuData.Add(new ChartDataPoint(label, (decimal)Math.Round(snapshot.CpuPercent)));
-            _memoryData.Add(new ChartDataPoint(label, (decimal)Math.Round(memoryPercent)));
-            _networkData.Add(new ChartDataPoint(label, (decimal)snapshot.NetworkMbps));
-        }
+        // The first reading has nothing to compare with: its curve starts at the share of K7.
+        _cpu = Snapshots.Any(s => s.MachineCpuPercent is not null)
+            ? new Series(Collect(s => s.MachineCpuPercent ?? s.CpuPercent), Collect(s => s.CpuPercent))
+            : new Series(Collect(s => s.CpuPercent), []);
+        _memory = Snapshots.Any(s => s.MachineMemoryTotalMb is > 0)
+            ? new Series(Collect(MemoryPercent), Collect(K7MemoryPercent))
+            : new Series(Collect(MemoryPercent), []);
+        _network = new Series(Collect(s => s.NetworkMbps), []);
+        _times = Snapshots.Select(s => s.Timestamp.ToLocalTime().ToString("T", CultureInfo.CurrentCulture)).ToList();
     }
 
-    private static string FormatMemoryPercent(ServerMetricsSnapshotDto snapshot)
-    {
-        if (snapshot.MemoryTotalMb <= 0)
-            return "0%";
+    private List<double> Collect(Func<ServerMetricsSnapshotDto, double> value) => Snapshots.Select(value).ToList();
 
-        var percent = snapshot.MemoryUsedMb / snapshot.MemoryTotalMb * 100;
-        return $"{percent:0}%";
+    private string FormatMemory(double megabytes)
+    {
+        var amount = DiskSpaceFormatter.FromBytes((long)(megabytes * 1024 * 1024));
+        return $"{amount.Text} {L[amount.UnitKey]}";
     }
 
-    private static ApexChartOptions<ChartDataPoint> CreateAreaChartOptions(decimal? max = null)
-    {
-        var options = new ApexChartOptions<ChartDataPoint>
-        {
-            Chart = new Chart
-            {
-                Background = "transparent",
-                Toolbar = new Toolbar { Show = false },
-                Sparkline = new ChartSparkline { Enabled = false },
-                Width = "100%"
-            },
-            Stroke = new Stroke { Curve = Curve.Smooth, Width = 2 },
-            Fill = new Fill { Opacity = new Opacity(0.2) },
-            DataLabels = new DataLabels { Enabled = false },
-            Xaxis = new XAxis { Labels = new XAxisLabels { Show = false } },
-            Yaxis = [new YAxis { Min = 0, Max = max }],
-            Grid = new Grid { Show = false },
-            Theme = new Theme { Mode = Mode.Dark }
-        };
+    private static double MemoryPercent(ServerMetricsSnapshotDto snapshot) =>
+        snapshot is { MachineMemoryTotalMb: > 0, MachineMemoryUsedMb: { } used }
+            ? used / snapshot.MachineMemoryTotalMb.Value * 100
+            : Percent(snapshot.MemoryUsedMb, snapshot.MemoryTotalMb);
 
-        return options;
+    private static double K7MemoryPercent(ServerMetricsSnapshotDto snapshot) =>
+        Percent(snapshot.MemoryUsedMb, snapshot.MachineMemoryTotalMb ?? snapshot.MemoryTotalMb);
+
+    private static double Percent(double used, double total) => total > 0 ? used / total * 100 : 0;
+
+    private string FormatPercent(double value) => string.Format(L["Percent"], value.ToString("0"));
+
+    private static string FormatMbps(double value) => $"{value:0.##} Mbps";
+
+    private sealed record Series(IReadOnlyList<double> Values, IReadOnlyList<double> Part)
+    {
+        public static readonly Series Empty = new([], []);
+
+        public bool HasPart => Part.Count > 0;
     }
 }

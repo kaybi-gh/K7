@@ -220,6 +220,7 @@ public static class DependencyInjection
             });
 
         services.AddScoped<IApplicationDbContext>(provider => provider.GetRequiredService<ApplicationDbContext>());
+        services.AddScoped<IDatabaseFileLocator, DatabaseFileLocator>();
 
         services.AddScoped<ApplicationDbContextInitializer>();
 

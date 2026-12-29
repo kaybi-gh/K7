@@ -15356,6 +15356,26 @@
         }
       }
     },
+    "/api/admin/disk-usage": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "operationId": "GetDiskUsage",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiskUsageDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/server/preferences/custom-nav/effective": {
       "get": {
         "tags": [
@@ -15544,6 +15564,19 @@
           },
           "required": true
         },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/admin/disk-usage/refresh": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "operationId": "RefreshDiskUsage",
         "responses": {
           "200": {
             "description": "OK"
@@ -19787,6 +19820,141 @@
               "string"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "DiskUsageDiskDto": {
+        "required": [
+          "device",
+          "totalBytes",
+          "freeBytes"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "device": {
+            "type": "string"
+          },
+          "totalBytes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "freeBytes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "holdsApplication": {
+            "type": "boolean"
+          },
+          "libraries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DiskUsageLibraryDto"
+            }
+          },
+          "k7Files": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DiskUsageFilesDto"
+            }
+          }
+        }
+      },
+      "DiskUsageDto": {
+        "required": [
+          "disks"
+        ],
+        "type": "object",
+        "properties": {
+          "disks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DiskUsageDiskDto"
+            }
+          },
+          "measuredAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "isMeasuring": {
+            "type": "boolean"
+          }
+        }
+      },
+      "DiskUsageFileKind": {
+        "type": "integer"
+      },
+      "DiskUsageFilesDto": {
+        "required": [
+          "kind",
+          "sizeBytes"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/DiskUsageFileKind"
+          },
+          "sizeBytes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          }
+        }
+      },
+      "DiskUsageLibraryDto": {
+        "required": [
+          "id",
+          "title",
+          "mediaType",
+          "fileCount",
+          "sizeBytes"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "mediaType": {
+            "$ref": "#/components/schemas/LibraryMediaType"
+          },
+          "fileCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "sizeBytes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
           }
         }
       },
@@ -29483,6 +29651,42 @@
           "memoryTotalMb": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
             "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "machineCpuPercent": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "machineMemoryUsedMb": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "machineMemoryTotalMb": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "memoryLimitMb": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
               "number",
               "string"
             ],

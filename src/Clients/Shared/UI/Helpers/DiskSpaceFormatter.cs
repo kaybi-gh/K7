@@ -1,28 +1,34 @@
 namespace K7.Clients.Shared.UI.Helpers;
 
+/// <summary>Sizes of a disk, in the unit that reads best. The unit is a key of the caller's texts.</summary>
 public static class DiskSpaceFormatter
 {
-    public readonly record struct Amount(double Value, bool Terabytes);
+    private const double Mb = 1024d * 1024;
+    private const double Gb = Mb * 1024;
+    private const double Tb = Gb * 1024;
 
-    public static Amount Format(double gigabytes)
+    public readonly record struct Amount(string Text, string UnitKey);
+
+    public static Amount FromBytes(long bytes) => Math.Max(0, bytes) switch
     {
-        if (double.IsNaN(gigabytes) || gigabytes < 0)
-            gigabytes = 0;
-
-        if (gigabytes >= 1024d)
-            return new Amount(gigabytes / 1024d, Terabytes: true);
-
-        return new Amount(gigabytes, Terabytes: false);
-    }
-
-    public static string Text(double value) => value.ToString("0.#");
-
-    public static string UnitKey(bool terabytes) => terabytes ? "DiskUnitTb" : "DiskUnitGb";
-
-    public static string LevelClass(double freePercent) => freePercent switch
-    {
-        <= 10 => "dashboard-disk-volume--critical",
-        <= 20 => "dashboard-disk-volume--warning",
-        _ => ""
+        // Rounded, 1023.6 GB would read "1024 GB".
+        >= (long)(Gb * 1023.5) => new Amount((bytes / Tb).ToString("0.#"), "DiskUnitTb"),
+        >= (long)(Mb * 1023.5) => new Amount((bytes / Gb).ToString(bytes >= Gb * 100 ? "0" : "0.#"), "DiskUnitGb"),
+        var small => new Amount(Math.Ceiling(small / Mb).ToString("0"), "DiskUnitMb")
     };
+
+    public static DiskSpaceLevel LevelOf(long freeBytes, long totalBytes) =>
+        (totalBytes > 0 ? freeBytes * 100d / totalBytes : 0) switch
+        {
+            <= 10 => DiskSpaceLevel.Critical,
+            <= 20 => DiskSpaceLevel.Low,
+            _ => DiskSpaceLevel.Fine
+        };
+}
+
+public enum DiskSpaceLevel
+{
+    Fine,
+    Low,
+    Critical
 }

@@ -126,6 +126,8 @@ public static class DependencyInjection
         services.AddSingleton<IHubPresenceTracker>(sp => sp.GetRequiredService<HubPresenceTracker>());
         services.AddSingleton<ServerDiskMetricsProvider>();
         services.AddSingleton<IServerDiskMetricsProvider>(sp => sp.GetRequiredService<ServerDiskMetricsProvider>());
+        services.AddSingleton<IK7FilesMeter, K7FilesMeter>();
+        services.AddSingleton<IMachineMetricsReader, MachineMetricsReader>();
         services.AddSingleton<ServerMetricsCollector>();
         services.AddSingleton<IServerMetricsCollector>(sp => sp.GetRequiredService<ServerMetricsCollector>());
         services.AddScoped<ISyncPlayInviteStore, SyncPlayInviteStore>();

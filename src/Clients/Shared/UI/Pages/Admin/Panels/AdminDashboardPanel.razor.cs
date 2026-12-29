@@ -37,9 +37,6 @@ public partial class AdminDashboardPanel : IDisposable
     private int OnlineUsersCount =>
         _metricSnapshots.Count > 0 ? _metricSnapshots[^1].OnlineUsersCount : 0;
 
-    private IReadOnlyList<ServerDiskVolumeDto> DiskVolumes =>
-        _metricSnapshots.Count > 0 ? _metricSnapshots[^1].DiskVolumes : [];
-
     protected override void OnInitialized()
     {
         _isTv = DeviceService.CachedDeviceType == DeviceType.TV;

@@ -1,0 +1,117 @@
+@using K7.Clients.Shared.UI.Helpers
+@inject IStringLocalizer<AdminDashboardPanel> L
+
+<section class="disk-usage" data-testid="disk-usage">
+    <div class="disk-usage__header">
+        <h6>@L["DiskSpaceTitle"]</h6>
+        @if (MeasuredText is { } measured)
+        {
+            <span class="disk-usage__measured" aria-live="polite">@measured</span>
+        }
+        <K7IconButton Icon="@Phosphor.ArrowClockwise" OnClick="RefreshAsync" Disabled="_usage?.IsMeasuring == true" AriaLabel="@L["DiskMeasure"]" />
+    </div>
+    @if (_usage is null)
+    {
+        @if (!_loading)
+        {
+            <p class="disk-usage__empty">@L["NoDiskVolumesYet"]</p>
+        }
+    }
+    else
+    {
+        <div class="disk-usage__disks">
+            @foreach (var disk in _disks)
+            {
+                <article class="disk-usage__disk" @key="disk.Device">
+                    <div class="disk-usage__name">
+                        <span class="disk-usage__title">@disk.Title</span>
+                        @if (disk.Title != disk.Device)
+                        {
+                            <span class="disk-usage__device">@disk.Device</span>
+                        }
+                    </div>
+                    <div class="disk-usage__share disk-usage__share--@disk.Level.ToString().ToLowerInvariant()">
+                        <div class="disk-usage__amounts">
+                            <span><strong>@Size(disk.UsedBytes)</strong> @string.Format(L["DiskUsedOf"], Size(disk.TotalBytes))</span>
+                            <span class="disk-usage__free">
+                                @if (disk.Level != DiskSpaceLevel.Fine)
+                                {
+                                    <K7Icon Icon="@Phosphor.Warning" IconSize="K7IconSize.Sm" />
+                                }
+                                <span><strong>@Size(disk.FreeBytes)</strong> @L["DiskFree"]</span>
+                            </span>
+                        </div>
+                        <div class="disk-usage__bar" role="img" aria-label="@BarLabel(disk)">
+                            @foreach (var part in disk.Parts.Where(p => p.Bytes > 0))
+                            {
+                                <span class="disk-usage__part disk-usage__part--@part.Tone @(IsActive(disk, part) ? "disk-usage__part--active" : null)"
+                                      style="flex-grow: @part.Bytes"
+                                      @onmouseenter="@(() => _active = (disk.Device, part.Key))" @onmouseleave="@(() => _active = null)"></span>
+                            }
+                            <span class="disk-usage__part disk-usage__part--free" style="flex-grow: @disk.FreeBytes"></span>
+                        </div>
+                    </div>
+                    <ul class="disk-usage__rows">
+                        @foreach (var part in disk.Parts)
+                        {
+                            <li class="disk-usage__item" @key="part.Key"
+                                @onmouseenter="@(() => _active = (disk.Device, part.Key))" @onmouseleave="@(() => _active = null)"
+                                @onfocusin="@(() => _active = (disk.Device, part.Key))" @onfocusout="@(() => _active = null)">
+                                @if (part.Href is { } href)
+                                {
+                                    <a class="@RowClass(disk, part)" href="@href">@Row(disk, part)</a>
+                                }
+                                else if (part.Details.Count > 0)
+                                {
+                                    <button type="button" class="@RowClass(disk, part)" aria-expanded="@IsOpen(disk).ToString().ToLowerInvariant()"
+                                            @onclick="@(() => Toggle(disk))">@Row(disk, part)</button>
+                                }
+                                else
+                                {
+                                    <div class="@RowClass(disk, part)" tabindex="0">@Row(disk, part)</div>
+                                }
+                                @if (part.Details.Count > 0 && IsOpen(disk))
+                                {
+                                    <dl class="disk-usage__details">
+                                        @foreach (var detail in part.Details)
+                                        {
+                                            <div>
+                                                <dt>@L[$"DiskFiles{detail.Kind}"]</dt>
+                                                <dd>@Size(detail.SizeBytes)</dd>
+                                            </div>
+                                        }
+                                    </dl>
+                                }
+                            </li>
+                        }
+                    </ul>
+                </article>
+            }
+        </div>
+    }
+</section>
+
+@code {
+    private RenderFragment Row(DiskView disk, PartView part) =>
+        @<text>
+            <span class="disk-usage__icon disk-usage__part--@part.Tone" aria-hidden="true"><K7Icon Icon="@part.Icon" /></span>
+            <span class="disk-usage__text">
+                <span class="disk-usage__row-title">@part.Title</span>
+                <span class="disk-usage__hint">@part.Hint</span>
+            </span>
+            <span class="disk-usage__size">
+                <strong>@(part.IsPending ? "-" : Size(part.Bytes))</strong>
+                <span>@(part.IsPending ? "" : Percent(part.Bytes, disk.TotalBytes))</span>
+            </span>
+            <span class="disk-usage__caret" aria-hidden="true">
+                @if (part.Href is not null)
+                {
+                    <K7Icon Icon="@Phosphor.CaretRight" IconSize="K7IconSize.Sm" />
+                }
+                else if (part.Details.Count > 0)
+                {
+                    <K7Icon Icon="@(IsOpen(disk) ? Phosphor.CaretUp : Phosphor.CaretDown)" IconSize="K7IconSize.Sm" />
+                }
+            </span>
+        </text>;
+}

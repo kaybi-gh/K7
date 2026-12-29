@@ -15,7 +15,8 @@ public interface IServerMetricsCollector
 public sealed class ServerMetricsCollector(
     IActiveStreamTracker activeStreamTracker,
     IHubPresenceTracker hubPresenceTracker,
-    IServerDiskMetricsProvider diskMetricsProvider) : IServerMetricsCollector
+    IServerDiskMetricsProvider diskMetricsProvider,
+    IMachineMetricsReader machineReader) : IServerMetricsCollector
 {
     private const int MaxSnapshots = 72;
     private static readonly TimeSpan SampleInterval = TimeSpan.FromSeconds(5);
@@ -23,14 +24,16 @@ public sealed class ServerMetricsCollector(
     private readonly Process _process = Process.GetCurrentProcess();
     private readonly DateTime _processStartUtc = DateTime.UtcNow;
     private DateTime _lastSampleAt = DateTime.MinValue;
-    private TimeSpan _lastCpuTime = TimeSpan.Zero;
-    private DateTime _lastCpuSampleAt = DateTime.UtcNow;
+    private readonly object _lock = new();
+    private CpuSample? _lastCpu;
 
     public void PrimeCpuBaseline()
     {
-        _process.Refresh();
-        _lastCpuTime = _process.TotalProcessorTime;
-        _lastCpuSampleAt = DateTime.UtcNow;
+        lock (_lock)
+        {
+            _process.Refresh();
+            _lastCpu = CpuSample.From(DateTime.UtcNow, _process.TotalProcessorTime, machineReader.Read());
+        }
     }
 
     public void RecordSample(double networkMbps)
@@ -53,16 +56,25 @@ public sealed class ServerMetricsCollector(
 
     public ServerMetricsSnapshotDto GetCurrentSnapshot(double networkMbps)
     {
-        _process.Refresh();
+        MachineReading machine;
+        double cpuPercent;
+        double? machineCpuPercent;
+        lock (_lock)
+        {
+            _process.Refresh();
+            machine = machineReader.Read();
+            var sample = CpuSample.From(DateTime.UtcNow, _process.TotalProcessorTime, machine);
+            (cpuPercent, machineCpuPercent) = ComputeCpuPercent(_lastCpu, sample, machine.ProcessorCount);
+            _lastCpu = sample;
+        }
 
         var gcInfo = GC.GetGCMemoryInfo();
-        var usedMemoryMb = _process.WorkingSet64 / (1024d * 1024d);
-        var totalMemoryMb = gcInfo.TotalAvailableMemoryBytes / (1024d * 1024d);
+        var usedMemoryMb = ToMb(_process.WorkingSet64 + machine.Children.Sum(child => child.MemoryBytes));
+        var totalMemoryMb = ToMb(gcInfo.TotalAvailableMemoryBytes);
         if (totalMemoryMb <= 0)
             totalMemoryMb = Math.Max(usedMemoryMb, 1);
 
         var gcHeapMb = GC.GetTotalMemory(false) / (1024d * 1024d);
-        var cpuPercent = GetCpuPercent();
 
         if (networkMbps <= 0)
             networkMbps = GetActiveStreamNetworkMbps();
@@ -75,6 +87,12 @@ public sealed class ServerMetricsCollector(
             CpuPercent = cpuPercent,
             MemoryUsedMb = Math.Round(usedMemoryMb, 1),
             MemoryTotalMb = Math.Round(totalMemoryMb, 1),
+            MachineCpuPercent = machineCpuPercent,
+            MachineMemoryUsedMb = machine.Memory is { } used ? Math.Round(ToMb(used.Used), 1) : null,
+            MachineMemoryTotalMb = machine.Memory is { } total ? Math.Round(ToMb(total.Total), 1) : null,
+            MemoryLimitMb = machine.MemoryLimitBytes is { } limit && (machine.Memory is null || limit < machine.Memory.Value.Total)
+                ? Math.Round(ToMb(limit), 1)
+                : null,
             NetworkMbps = Math.Round(networkMbps, 2),
             GcHeapMb = Math.Round(gcHeapMb, 1),
             ThreadCount = _process.Threads.Count,
@@ -94,30 +112,33 @@ public sealed class ServerMetricsCollector(
         return totalKbps / 1000d;
     }
 
-    private double GetCpuPercent()
+    /// <summary>Share of the whole machine used by K7 and the programs it started, then by everything.</summary>
+    internal static (double K7, double? Machine) ComputeCpuPercent(CpuSample? before, CpuSample now, int processorCount)
     {
-        try
-        {
-            var now = DateTime.UtcNow;
-            var currentCpuTime = _process.TotalProcessorTime;
-            var elapsedMs = (now - _lastCpuSampleAt).TotalMilliseconds;
+        if (before is null)
+            return (0, null);
 
-            if (elapsedMs <= 0 || _lastCpuTime == TimeSpan.Zero)
-            {
-                _lastCpuTime = currentCpuTime;
-                _lastCpuSampleAt = now;
-                return 0;
-            }
+        var elapsedMs = (now.At - before.At).TotalMilliseconds;
+        if (elapsedMs <= 0)
+            return (0, null);
 
-            var cpuUsedMs = (currentCpuTime - _lastCpuTime).TotalMilliseconds;
-            _lastCpuTime = currentCpuTime;
-            _lastCpuSampleAt = now;
+        // A program that ended since is left out; one that started since counts whole.
+        var usedMs = (now.Process - before.Process).TotalMilliseconds
+            + now.Children.Sum(child => Math.Max(0, (child.Value - before.Children.GetValueOrDefault(child.Key)).TotalMilliseconds));
+        var k7 = Math.Clamp(usedMs / (elapsedMs * Math.Max(1, processorCount)) * 100d, 0, 100);
 
-            return Math.Round(Math.Clamp(cpuUsedMs / (elapsedMs * Environment.ProcessorCount) * 100d, 0, 100), 1);
-        }
-        catch
-        {
-            return 0;
-        }
+        double? machine = null;
+        if (before.Machine is { } first && now.Machine is { } last && last.Total > first.Total && last.Busy >= first.Busy)
+            machine = Math.Clamp((last.Busy - first.Busy) * 100d / (last.Total - first.Total), k7, 100);
+
+        return (Math.Round(k7, 1), machine is { } percent ? Math.Round(percent, 1) : null);
     }
+
+    private static double ToMb(long bytes) => bytes / (1024d * 1024d);
+}
+
+internal sealed record CpuSample(DateTime At, TimeSpan Process, IReadOnlyDictionary<int, TimeSpan> Children, CpuTicks? Machine)
+{
+    public static CpuSample From(DateTime at, TimeSpan process, MachineReading machine) =>
+        new(at, process, machine.Children.ToDictionary(child => child.Id, child => child.CpuTime), machine.Cpu);
 }

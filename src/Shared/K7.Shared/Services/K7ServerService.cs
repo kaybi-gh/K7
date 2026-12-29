@@ -1243,6 +1243,22 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
         return await HttpClient.GetFromK7JsonAsync<ServerMetricsHistoryDto>("api/admin/metrics", _serializerOptions, cancellationToken);
     }
 
+    public async Task<DiskUsageDto?> GetDiskUsageAsync(CancellationToken cancellationToken = default)
+    {
+        using var response = await HttpClient.GetAsync("api/admin/disk-usage", cancellationToken);
+        if (response.StatusCode == HttpStatusCode.NotFound)
+            return null;
+
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromK7JsonAsync<DiskUsageDto>(_serializerOptions, cancellationToken);
+    }
+
+    public async Task RefreshDiskUsageAsync(CancellationToken cancellationToken = default)
+    {
+        using var response = await HttpClient.PostAsync("api/admin/disk-usage/refresh", null, cancellationToken);
+        response.EnsureSuccessStatusCode();
+    }
+
     public async Task<PlaybackHistoryPageDto?> GetAdminPlaybackHistoryAsync(int page = 1, int pageSize = 25, string? mediaType = null, Guid? userId = null, string period = "all", DateTime? from = null, DateTime? to = null, string? q = null, CancellationToken cancellationToken = default)
     {
         var queryParams = new List<string> { $"page={page}", $"pageSize={pageSize}", $"period={Uri.EscapeDataString(period)}" };

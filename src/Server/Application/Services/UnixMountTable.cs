@@ -8,7 +8,7 @@ namespace K7.Server.Application.Services;
 /// </summary>
 internal static class UnixMountTable
 {
-    internal readonly record struct Mount(string DeviceId, string MountPoint, string Source);
+    internal readonly record struct Mount(string DeviceId, string MountPoint, string Source, string FileSystem = "");
 
     private const string MountInfoPath = "/proc/self/mountinfo";
 
@@ -103,7 +103,7 @@ internal static class UnixMountTable
             return false;
 
         var source = Unescape(tokens[separator + 2]);
-        mount = new Mount(deviceId, mountPoint, source);
+        mount = new Mount(deviceId, mountPoint, source, tokens[separator + 1]);
         return true;
     }
 

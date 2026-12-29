@@ -2,34 +2,31 @@ using K7.Clients.Shared.UI.Helpers;
 
 namespace K7.Clients.ComponentTests.Helpers;
 
+[SetCulture("en-US")]
 public class DiskSpaceFormatterTests
 {
-    [Test]
-    public void Format_ShouldStayInGigabytes_WhenBelowOneTerabyte()
-    {
-        var amount = DiskSpaceFormatter.Format(420.4);
+    private const long Mb = 1024L * 1024;
+    private const long Gb = Mb * 1024;
 
-        amount.Terabytes.Should().BeFalse();
-        amount.Value.Should().Be(420.4);
-        DiskSpaceFormatter.UnitKey(amount.Terabytes).Should().Be("DiskUnitGb");
+    [TestCase(0, "0", "DiskUnitMb")]
+    [TestCase(200_000, "1", "DiskUnitMb")]
+    [TestCase(300 * Mb, "300", "DiskUnitMb")]
+    [TestCase(Gb, "1", "DiskUnitGb")]
+    [TestCase(42 * Gb / 10, "4.2", "DiskUnitGb")]
+    [TestCase(9114 * Gb / 10, "911", "DiskUnitGb")]
+    [TestCase(1024 * Gb - 1, "1", "DiskUnitTb")]
+    [TestCase(7 * 1024 * Gb, "7", "DiskUnitTb")]
+    public void FromBytes_ShouldPickTheUnitThatReadsBest(long bytes, string text, string unitKey)
+    {
+        DiskSpaceFormatter.FromBytes(bytes).Should().Be(new DiskSpaceFormatter.Amount(text, unitKey));
     }
 
-    [Test]
-    public void Format_ShouldUseTerabytes_WhenAtLeastOneTerabyte()
+    [TestCase(21, DiskSpaceLevel.Fine)]
+    [TestCase(20, DiskSpaceLevel.Low)]
+    [TestCase(10, DiskSpaceLevel.Critical)]
+    [TestCase(0, DiskSpaceLevel.Critical)]
+    public void LevelOf_ShouldStepAtTwentyThenTenPercentFree(long free, DiskSpaceLevel expected)
     {
-        var amount = DiskSpaceFormatter.Format(12_000);
-
-        amount.Terabytes.Should().BeTrue();
-        amount.Value.Should().BeApproximately(11.71875, 0.0001);
-        DiskSpaceFormatter.UnitKey(amount.Terabytes).Should().Be("DiskUnitTb");
-    }
-
-    [Test]
-    public void LevelClass_ShouldStepFromAccentToWarningToCritical()
-    {
-        DiskSpaceFormatter.LevelClass(21).Should().BeEmpty();
-        DiskSpaceFormatter.LevelClass(20).Should().Be("dashboard-disk-volume--warning");
-        DiskSpaceFormatter.LevelClass(10).Should().Be("dashboard-disk-volume--critical");
-        DiskSpaceFormatter.LevelClass(0).Should().Be("dashboard-disk-volume--critical");
+        DiskSpaceFormatter.LevelOf(free, 100).Should().Be(expected);
     }
 }

@@ -39,5 +39,5 @@
 
     <ServerHealthCharts Snapshots="_metricSnapshots" Compact="_isTv" />
 
-    <DashboardDiskVolumesSection Volumes="DiskVolumes" />
+    <DashboardDiskUsage Tick="@(_metricSnapshots.Count > 0 ? _metricSnapshots[^1].Timestamp : null)" />
 </div>

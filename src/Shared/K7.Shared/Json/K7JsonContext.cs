@@ -148,6 +148,7 @@ namespace K7.Shared.Json;
 [JsonSerializable(typeof(List<LibraryGroupDto>))]
 [JsonSerializable(typeof(List<LibraryHealthSummaryDto>))]
 [JsonSerializable(typeof(DiagnosticsStateDto))]
+[JsonSerializable(typeof(DiskUsageDto))]
 [JsonSerializable(typeof(DuplicateGroupsDto))]
 [JsonSerializable(typeof(List<LibraryPictureDto>))]
 [JsonSerializable(typeof(List<LibraryStatisticsDto>))]

@@ -23,8 +23,6 @@
   <data name="Subtitle" xml:space="preserve"><value>Server status, active streams, and disk space.</value></data>
   <data name="OnlineUsersKpi" xml:space="preserve"><value>Online users</value></data>
   <data name="DiskSpaceTitle" xml:space="preserve"><value>Disk space</value></data>
-  <data name="DiskVolumeUsage" xml:space="preserve"><value>{0} {1} used / {2} {3}</value></data>
-  <data name="DiskVolumeFree" xml:space="preserve"><value>{0} {2} free ({1}%)</value></data>
   <data name="DiskUnitGb" xml:space="preserve"><value>GB</value></data>
   <data name="DiskUnitTb" xml:space="preserve"><value>TB</value></data>
   <data name="NoDiskVolumesYet" xml:space="preserve"><value>No volumes detected</value></data>
@@ -34,9 +32,9 @@
   <data name="ViewDiagnostics" xml:space="preserve"><value>View diagnostics</value></data>
   <data name="ViewTasks" xml:space="preserve"><value>View tasks</value></data>
   <data name="ServerHealthTitle" xml:space="preserve"><value>Server health</value></data>
-  <data name="CpuUsage" xml:space="preserve"><value>CPU (%)</value></data>
-  <data name="MemoryUsage" xml:space="preserve"><value>RAM (%)</value></data>
-  <data name="NetworkThroughput" xml:space="preserve"><value>Network (Mbps)</value></data>
+  <data name="CpuUsage" xml:space="preserve"><value>Processor</value></data>
+  <data name="MemoryUsage" xml:space="preserve"><value>Memory</value></data>
+  <data name="NetworkThroughput" xml:space="preserve"><value>Streaming bandwidth</value></data>
   <data name="NoMetricsYet" xml:space="preserve"><value>Waiting for metrics...</value></data>
   <data name="QuickLinksTitle" xml:space="preserve"><value>Quick links</value></data>
   <data name="QuickLinkDiagnostics" xml:space="preserve"><value>Diagnostics</value></data>
@@ -44,4 +42,36 @@
   <data name="QuickLinkStats" xml:space="preserve"><value>Statistics</value></data>
   <data name="GcHeap" xml:space="preserve"><value>GC heap: {0} MB</value></data>
   <data name="ThreadCount" xml:space="preserve"><value>Threads: {0}</value></data>
+  <data name="Percent" xml:space="preserve"><value>{0}%</value></data>
+  <data name="DiskUnitMb" xml:space="preserve"><value>MB</value></data>
+  <data name="DiskUsedOf" xml:space="preserve"><value>used of {0}</value></data>
+  <data name="DiskFree" xml:space="preserve"><value>free</value></data>
+  <data name="DiskMeasure" xml:space="preserve"><value>Measure now</value></data>
+  <data name="DiskMeasuring" xml:space="preserve"><value>Measuring...</value></data>
+  <data name="DiskMeasuredAt" xml:space="preserve"><value>Measured: {0}</value></data>
+  <data name="DiskFileCount" xml:space="preserve"><value>{0} files</value></data>
+  <data name="DiskFileCountOne" xml:space="preserve"><value>{0} file</value></data>
+  <data name="DiskK7Files" xml:space="preserve"><value>K7 files</value></data>
+  <data name="DiskK7FilesHint" xml:space="preserve"><value>Pictures, thumbnails, database</value></data>
+  <data name="DiskOtherFiles" xml:space="preserve"><value>Other files</value></data>
+  <data name="DiskOtherFilesHint" xml:space="preserve"><value>The rest of the disk</value></data>
+  <data name="DiskFilesPictures" xml:space="preserve"><value>Pictures</value></data>
+  <data name="DiskFilesSeekbarThumbnails" xml:space="preserve"><value>Seek bar thumbnails</value></data>
+  <data name="DiskFilesThemeSongs" xml:space="preserve"><value>Theme songs</value></data>
+  <data name="DiskFilesSubtitles" xml:space="preserve"><value>Extracted subtitles</value></data>
+  <data name="DiskFilesTranscoding" xml:space="preserve"><value>Transcoding cache</value></data>
+  <data name="DiskFilesDatabase" xml:space="preserve"><value>Database</value></data>
+  <data name="DiskFilesLogs" xml:space="preserve"><value>Logs</value></data>
+  <data name="DiskUnderOnePercent" xml:space="preserve"><value>under 1%</value></data>
+  <data name="DiskOfServer" xml:space="preserve"><value>Server disk</value></data>
+  <data name="DiskSystem" xml:space="preserve"><value>System</value></data>
+  <data name="DiskTitleTwo" xml:space="preserve"><value>{0} and {1}</value></data>
+  <data name="DiskTitleThree" xml:space="preserve"><value>{0}, {1} and 1 more</value></data>
+  <data name="DiskTitleMore" xml:space="preserve"><value>{0}, {1} and {2} more</value></data>
+  <data name="K7Part" xml:space="preserve"><value>K7: {0}</value></data>
+  <data name="K7PartLimited" xml:space="preserve"><value>K7: {0} of {1} allowed</value></data>
+  <data name="K7Only" xml:space="preserve"><value>K7 only</value></data>
+  <data name="MachineValue" xml:space="preserve"><value>Machine {0}</value></data>
+  <data name="K7Value" xml:space="preserve"><value>K7 {0}</value></data>
+  <data name="NetworkThroughputHint" xml:space="preserve"><value>Estimated from the current streams</value></data>
 </root>

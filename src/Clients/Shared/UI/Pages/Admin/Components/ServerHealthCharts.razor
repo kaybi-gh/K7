@@ -3,111 +3,9 @@
 <section class="dashboard-health @(Compact ? "dashboard-health--compact" : null)">
     <h6>@L["ServerHealthTitle"]</h6>
     <div class="dashboard-health__charts">
-        <div class="dashboard-health__chart-focus focusable" tabindex="0">
-        <K7Paper Outlined="true" Class="dashboard-health__chart">
-            <div class="dashboard-health__chart-header">
-                <span class="text-overline">@L["CpuUsage"]</span>
-                @if (Latest is not null)
-                {
-                    <span class="dashboard-health__current">@Latest.CpuPercent.ToString("0")%</span>
-                }
-            </div>
-            @if (!Compact)
-            {
-                @if (_cpuData.Count > 0)
-                {
-                    <div class="dashboard-health__plot">
-                    <ApexChart TItem="ChartDataPoint" Options="_cpuChartOptions" Height="160">
-                        <ApexPointSeries TItem="ChartDataPoint"
-                                         Items="_cpuData"
-                                         Name="@L["CpuUsage"]"
-                                         SeriesType="SeriesType.Area"
-                                         XValue="@(e => e.Label)"
-                                         YValue="@(e => e.Value)" />
-                    </ApexChart>
-                    </div>
-                }
-                else
-                {
-                    <div class="dashboard-health__empty">@L["NoMetricsYet"]</div>
-                }
-            }
-            else if (Latest is null)
-            {
-                <div class="dashboard-health__empty">@L["NoMetricsYet"]</div>
-            }
-        </K7Paper>
-        </div>
-        <div class="dashboard-health__chart-focus focusable" tabindex="0">
-        <K7Paper Outlined="true" Class="dashboard-health__chart">
-            <div class="dashboard-health__chart-header">
-                <span class="text-overline">@L["MemoryUsage"]</span>
-                @if (Latest is not null)
-                {
-                    <span class="dashboard-health__current">@FormatMemoryPercent(Latest)</span>
-                }
-            </div>
-            @if (!Compact)
-            {
-                @if (_memoryData.Count > 0)
-                {
-                    <div class="dashboard-health__plot">
-                    <ApexChart TItem="ChartDataPoint" Options="_memoryChartOptions" Height="160">
-                        <ApexPointSeries TItem="ChartDataPoint"
-                                         Items="_memoryData"
-                                         Name="@L["MemoryUsage"]"
-                                         SeriesType="SeriesType.Area"
-                                         XValue="@(e => e.Label)"
-                                         YValue="@(e => e.Value)" />
-                    </ApexChart>
-                    </div>
-                }
-                else
-                {
-                    <div class="dashboard-health__empty">@L["NoMetricsYet"]</div>
-                }
-            }
-            else if (Latest is null)
-            {
-                <div class="dashboard-health__empty">@L["NoMetricsYet"]</div>
-            }
-        </K7Paper>
-        </div>
-        <div class="dashboard-health__chart-focus focusable" tabindex="0">
-        <K7Paper Outlined="true" Class="dashboard-health__chart">
-            <div class="dashboard-health__chart-header">
-                <span class="text-overline">@L["NetworkThroughput"]</span>
-                @if (Latest is not null)
-                {
-                    <span class="dashboard-health__current">@Latest.NetworkMbps.ToString("0.##") Mbps</span>
-                }
-            </div>
-            @if (!Compact)
-            {
-                @if (_networkData.Count > 0)
-                {
-                    <div class="dashboard-health__plot">
-                    <ApexChart TItem="ChartDataPoint" Options="_networkChartOptions" Height="160">
-                        <ApexPointSeries TItem="ChartDataPoint"
-                                         Items="_networkData"
-                                         Name="@L["NetworkThroughput"]"
-                                         SeriesType="SeriesType.Area"
-                                         XValue="@(e => e.Label)"
-                                         YValue="@(e => e.Value)" />
-                    </ApexChart>
-                    </div>
-                }
-                else
-                {
-                    <div class="dashboard-health__empty">@L["NoMetricsYet"]</div>
-                }
-            }
-            else if (Latest is null)
-            {
-                <div class="dashboard-health__empty">@L["NoMetricsYet"]</div>
-            }
-        </K7Paper>
-        </div>
+        @Chart(L["CpuUsage"], Latest is null ? null : FormatPercent(Latest.MachineCpuPercent ?? Latest.CpuPercent), CpuDetail, _cpu, 100, FormatPercent)
+        @Chart(L["MemoryUsage"], Latest is null ? null : FormatPercent(MemoryPercent(Latest)), MemoryDetail, _memory, 100, FormatPercent)
+        @Chart(L["NetworkThroughput"], Latest is null ? null : FormatMbps(Latest.NetworkMbps), Latest is null ? null : L["NetworkThroughputHint"].Value, _network, null, FormatMbps)
     </div>
     @if (Latest is not null && (Latest.GcHeapMb > 0 || Latest.ThreadCount > 0))
     {
@@ -123,3 +21,40 @@
         </div>
     }
 </section>
+
+@code {
+    private RenderFragment Chart(string title, string? current, string? detail, Series series, double? max, Func<double, string> format) =>
+        @<div class="dashboard-health__chart-focus focusable" tabindex="0">
+            <K7Paper Outlined="true" Class="dashboard-health__chart">
+                <div class="dashboard-health__chart-header">
+                    <span class="text-overline">@title</span>
+                    @if (current is not null)
+                    {
+                        <span class="dashboard-health__current">@current</span>
+                    }
+                </div>
+                @if (detail is not null)
+                {
+                    <span class="dashboard-health__detail">
+                        @if (series.HasPart)
+                        {
+                            <span class="dashboard-health__dot" aria-hidden="true"></span>
+                        }
+                        @detail
+                    </span>
+                }
+                @if (Latest is null || (!Compact && series.Values.Count == 0))
+                {
+                    <div class="dashboard-health__empty">@L["NoMetricsYet"]</div>
+                }
+                else if (!Compact)
+                {
+                    <div class="dashboard-health__plot">
+                        <K7AreaChart Values="series.Values" Part="series.Part" Captions="_times" Max="max" AriaLabel="@title"
+                                     ValueText="@(value => series.HasPart ? string.Format(L["MachineValue"], format(value)) : format(value))"
+                                     PartText="@(value => string.Format(L["K7Value"], format(value)))" />
+                    </div>
+                }
+            </K7Paper>
+        </div>;
+}

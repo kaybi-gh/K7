@@ -28,6 +28,12 @@ public interface IServerInfoService
     Task UpdateDefaultSkinsAsync(ServerSkinsDto skins, CancellationToken cancellationToken = default);
     Task<List<ActiveStreamDto>?> GetActiveStreamsAsync(CancellationToken cancellationToken = default);
     Task<ServerMetricsHistoryDto?> GetServerMetricsAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>What takes the room on each disk. Null from a server that does not know it.</summary>
+    Task<DiskUsageDto?> GetDiskUsageAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Reads the disks again. The files of K7 are counted aside, see <see cref="DiskUsageDto.IsMeasuring"/>.</summary>
+    Task RefreshDiskUsageAsync(CancellationToken cancellationToken = default);
     Task<PlaybackHistoryPageDto?> GetAdminPlaybackHistoryAsync(int page = 1, int pageSize = 25, string? mediaType = null, Guid? userId = null, string period = "all", DateTime? from = null, DateTime? to = null, string? q = null, CancellationToken cancellationToken = default);
     Task<WatchStatsDto?> GetAdminWatchStatsAsync(string? mediaType = null, string period = "month", Guid? userId = null, DateTime? from = null, DateTime? to = null, string? timeZoneId = null, CancellationToken cancellationToken = default);
 

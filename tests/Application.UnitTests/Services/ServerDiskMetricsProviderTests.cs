@@ -174,4 +174,50 @@ public class ServerDiskMetricsProviderTests
         movies.Value.Key.Should().Be(shows!.Value.Key);
         system!.Value.Key.Should().Be("C:");
     }
+
+    [Test]
+    public void MergeSameDisk_ShouldShowTheContainerLayerWithTheDiskUnderIt()
+    {
+        var merged = ServerDiskMetricsProvider.MergeSameDisk(
+        [
+            Reading("0:41", "/", "overlay", 911, 580, isRoot: true),
+            Reading("259:2", "/k7/config", "ext4", 911, 580),
+            Reading("8:16", "/media/Films", "ext4", 7000, 1600, library: "Films")
+        ]);
+
+        merged.Should().HaveCount(2);
+        merged[0].Group.Match.DisplayRoot.Should().Be("/k7/config");
+        merged[0].Group.IsRoot.Should().BeTrue();
+        merged[0].Group.Keys.Should().BeEquivalentTo("0:41", "259:2");
+        merged[1].Group.Libraries.Should().ContainSingle();
+    }
+
+    [Test]
+    public void MergeSameDisk_ShouldKeepTwoRealDisksOfTheSameSizeApart()
+    {
+        ServerDiskMetricsProvider.MergeSameDisk(
+        [
+            Reading("8:1", "/media/a", "ext4", 8000, 8000),
+            Reading("8:16", "/media/b", "ext4", 8000, 8000)
+        ]).Should().HaveCount(2);
+    }
+
+    [Test]
+    public void MergeSameDisk_ShouldKeepTheLayerApart_WhenTheRoomDiffers()
+    {
+        ServerDiskMetricsProvider.MergeSameDisk(
+        [
+            Reading("0:41", "/", "overlay", 500, 200, isRoot: true),
+            Reading("8:1", "/data", "ext4", 911, 580)
+        ]).Should().HaveCount(2);
+    }
+
+    private static VolumeReading Reading(string key, string root, string fileSystem, long totalGb, long freeGb, bool isRoot = false, string? library = null)
+    {
+        var group = new VolumeGroup(new VolumeMatch(key, root, root, "/dev/disk", fileSystem)) { IsRoot = isRoot };
+        if (library is not null)
+            group.Libraries.Add(new LibraryMount(library, root));
+
+        return new VolumeReading(group, null, totalGb << 30, freeGb << 30);
+    }
 }

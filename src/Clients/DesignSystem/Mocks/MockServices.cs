@@ -970,6 +970,9 @@ public sealed class MockServerInfoService : IServerInfoService
             {
                 Timestamp = now.AddSeconds(-55 + i * 5),
                 CpuPercent = 8 + i * 1.5,
+                MachineCpuPercent = 21 + i * 1.8,
+                MachineMemoryUsedMb = 5200 + i * 12,
+                MachineMemoryTotalMb = 8192,
                 MemoryUsedMb = 420 + i * 4,
                 MemoryTotalMb = 8192,
                 NetworkMbps = i * 0.15,
@@ -977,29 +980,49 @@ public sealed class MockServerInfoService : IServerInfoService
                 ThreadCount = 42 + i % 3,
                 UptimeSeconds = 3600 + i * 5,
                 OnlineUsersCount = 2 + i % 3,
-                ConnectedDevicesCount = 3 + i % 4,
-                DiskVolumes =
-                [
-                    new ServerDiskVolumeDto
-                    {
-                        Label = "Data (C:)",
-                        UsedGb = 420 + i,
-                        TotalGb = 1024,
-                        FreePercent = 58.9 - i * 0.2
-                    },
-                    new ServerDiskVolumeDto
-                    {
-                        Label = "Media (D:)",
-                        UsedGb = 1800,
-                        TotalGb = 2000,
-                        FreePercent = 10
-                    }
-                ]
+                ConnectedDevicesCount = 3 + i % 4
             })
             .ToList();
 
         return Task.FromResult<ServerMetricsHistoryDto?>(new ServerMetricsHistoryDto { Snapshots = snapshots });
     }
+    public Task<DiskUsageDto?> GetDiskUsageAsync(CancellationToken cancellationToken = default)
+    {
+        const long Gb = 1024L * 1024 * 1024;
+        return Task.FromResult<DiskUsageDto?>(new DiskUsageDto
+        {
+            MeasuredAt = DateTime.UtcNow.AddHours(-2),
+            Disks =
+            [
+                new DiskUsageDiskDto
+                {
+                    Device = "/dev/nvme0n1p2",
+                    TotalBytes = 500 * Gb,
+                    FreeBytes = 212 * Gb,
+                    HoldsApplication = true,
+                    K7Files =
+                    [
+                        new DiskUsageFilesDto { Kind = DiskUsageFileKind.Pictures, SizeBytes = 11 * Gb },
+                        new DiskUsageFilesDto { Kind = DiskUsageFileKind.SeekbarThumbnails, SizeBytes = 9 * Gb },
+                        new DiskUsageFilesDto { Kind = DiskUsageFileKind.ThemeSongs, SizeBytes = Gb }
+                    ]
+                },
+                new DiskUsageDiskDto
+                {
+                    Device = "/dev/sdb1",
+                    TotalBytes = 8000 * Gb,
+                    FreeBytes = 1200 * Gb,
+                    Libraries =
+                    [
+                        new DiskUsageLibraryDto { Id = Guid.NewGuid(), Title = "Series", MediaType = LibraryMediaType.Serie, FileCount = 4210, SizeBytes = 3200 * Gb },
+                        new DiskUsageLibraryDto { Id = Guid.NewGuid(), Title = "Movies", MediaType = LibraryMediaType.Movie, FileCount = 1126, SizeBytes = 2600 * Gb },
+                        new DiskUsageLibraryDto { Id = Guid.NewGuid(), Title = "Music", MediaType = LibraryMediaType.Music, FileCount = 9480, SizeBytes = 300 * Gb }
+                    ]
+                }
+            ]
+        });
+    }
+    public Task RefreshDiskUsageAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
     public Task<PlaybackHistoryPageDto?> GetAdminPlaybackHistoryAsync(int page = 1, int pageSize = 25, string? mediaType = null, Guid? userId = null, string period = "all", DateTime? from = null, DateTime? to = null, string? q = null, CancellationToken cancellationToken = default) => Task.FromResult<PlaybackHistoryPageDto?>(null);
     public Task<WatchStatsDto?> GetAdminWatchStatsAsync(string? mediaType = null, string period = "month", Guid? userId = null, DateTime? from = null, DateTime? to = null, string? timeZoneId = null, CancellationToken cancellationToken = default) => Task.FromResult<WatchStatsDto?>(null);
     public Task<K7.Shared.Dtos.Discovery.DiscoveryStatsDto?> GetDiscoveryStatsAsync(string period = "month", DateTime? from = null, DateTime? to = null, CancellationToken cancellationToken = default) => Task.FromResult<K7.Shared.Dtos.Discovery.DiscoveryStatsDto?>(MockDiscoveryStats.Own());

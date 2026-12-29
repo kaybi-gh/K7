@@ -6,18 +6,18 @@ The administration shows the activity of the server, the anomalies of the librar
 
 ## Dashboard
 
-It shows in real time the accounts online, the current streams, the processor, the memory, the network and the free space of each disk. Each stream gives the account, the device, the playback mode and the reason for transcoding.
+It shows in real time the accounts online, the current streams, the processor and the memory of the machine with the part of K7, and the bandwidth of the streams. For each disk, a bar gives the share of each library, of the files of K7 and of the free space. Each stream gives the account, the device, the playback mode and the reason for transcoding.
 
 ## Diagnostics
 
-Anomalies are sorted into errors, warnings and information.
+A bar gives the share of titles in order. Anomalies are in two groups: those that wait for the administrator, and those K7 repairs when asked.
 
 | Anomaly | Repair |
 |---|---|
 | Missing poster, texts or cast, identifier not found | New search at the providers |
 | File not analyzed, missing thumbnails, chapters, theme song, openings or sound analysis | New processing of the file |
 | File without a title | New attempt to create the title |
-| Duplicates | Merge |
+| Duplicates | Merge, all at once or into the entry you choose |
 | Name of a file not recognized | By hand |
 | Album to check | Decision of the administrator |
 | Title without a file, folder unavailable | Outside K7: files, disk or access rights |
