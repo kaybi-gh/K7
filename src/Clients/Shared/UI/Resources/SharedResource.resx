@@ -260,4 +260,6 @@
   <data name="PlayCountMany" xml:space="preserve"><value>{0} lectures</value></data>
   <data name="Hide" xml:space="preserve"><value>Masquer</value></data>
   <data name="ManagePage" xml:space="preserve"><value>Gérer la fiche</value></data>
+  <data name="Saved" xml:space="preserve"><value>Modifications enregistrées</value></data>
+  <data name="None" xml:space="preserve"><value>Aucun</value></data>
 </root>

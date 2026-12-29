@@ -76,4 +76,5 @@
   <data name="RequestsToHandleCount" xml:space="preserve"><value>{0} demande(s) ou signalement(s) à traiter</value></data>
   <data name="ViewChat" xml:space="preserve"><value>Discussion</value></data>
   <data name="ViewMembers" xml:space="preserve"><value>Participants</value></data>
+  <data name="SyncPlayHubNotConnected" xml:space="preserve"><value>Connexion au serveur interrompue. Réessayez dans un instant.</value></data>
 </root>

@@ -260,4 +260,6 @@
   <data name="PlayCountMany" xml:space="preserve"><value>{0} plays</value></data>
   <data name="Hide" xml:space="preserve"><value>Hide</value></data>
   <data name="ManagePage" xml:space="preserve"><value>Manage the page</value></data>
+  <data name="Saved" xml:space="preserve"><value>Changes saved</value></data>
+  <data name="None" xml:space="preserve"><value>None</value></data>
 </root>

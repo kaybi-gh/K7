@@ -22,7 +22,6 @@
   <data name="NameLabel" xml:space="preserve"><value>Collection name</value></data>
   <data name="NameRequired" xml:space="preserve"><value>Name is required</value></data>
   <data name="DescriptionOptional" xml:space="preserve"><value>Description (optional)</value></data>
-  <data name="IsPublic" xml:space="preserve"><value>Public collection</value></data>
   <data name="Creating" xml:space="preserve"><value>Creating...</value></data>
   <data name="Created" xml:space="preserve"><value>Collection created</value></data>
   <data name="Error" xml:space="preserve"><value>Error creating collection</value></data>

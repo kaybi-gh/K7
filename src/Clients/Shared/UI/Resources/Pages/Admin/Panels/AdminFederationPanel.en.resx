@@ -83,4 +83,17 @@
   <data name="StatusUnreachable" xml:space="preserve"><value>Unreachable</value></data>
   <data name="SocialContentTasteProfile" xml:space="preserve"><value>Taste profile</value></data>
   <data name="SocialContentRetrospective" xml:space="preserve"><value>Retrospective</value></data>
+  <data name="SocialPolicyTitle" xml:space="preserve"><value>Social policy</value></data>
+  <data name="SocialPolicyDescription" xml:space="preserve"><value>Overall control of social sharing between federated servers.</value></data>
+  <data name="SocialPolicyEnabled" xml:space="preserve"><value>Enable social sharing</value></data>
+  <data name="SocialOutbound" xml:space="preserve"><value>Outbound</value></data>
+  <data name="SocialInbound" xml:space="preserve"><value>Inbound</value></data>
+  <data name="SocialContentReviews" xml:space="preserve"><value>Reviews</value></data>
+  <data name="SocialContentCollections" xml:space="preserve"><value>Collections</value></data>
+  <data name="SocialContentPlaylists" xml:space="preserve"><value>Playlists</value></data>
+  <data name="SocialContentDynamicPlaylists" xml:space="preserve"><value>Dynamic playlists</value></data>
+  <data name="SocialContentPlaybackHistory" xml:space="preserve"><value>Playback history</value></data>
+  <data name="SaveSocialPolicy" xml:space="preserve"><value>Save the policy</value></data>
+  <data name="SocialPolicySaved" xml:space="preserve"><value>Social policy saved</value></data>
+  <data name="SocialPolicySaveError" xml:space="preserve"><value>Failed to save the policy</value></data>
 </root>

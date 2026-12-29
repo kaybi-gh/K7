@@ -76,4 +76,5 @@
   <data name="RequestsToHandleCount" xml:space="preserve"><value>{0} request(s) or report(s) to handle</value></data>
   <data name="ViewChat" xml:space="preserve"><value>Chat</value></data>
   <data name="ViewMembers" xml:space="preserve"><value>Participants</value></data>
+  <data name="SyncPlayHubNotConnected" xml:space="preserve"><value>Connection to the server lost. Try again in a moment.</value></data>
 </root>
