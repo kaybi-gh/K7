@@ -103,8 +103,7 @@ Each title that exists on both a file-less album and the playable album is liste
 **Missing files on a media** is not diagnosed: medias may intentionally remain without files for watch
 history, ratings, and stats.
 
-In-app **?** help on the diagnostics dashboard and details lists each surfaced issue, definition,
-applies-to scope, and what bulk fix will attempt.
+In-app **?** help on the diagnostics dashboard and details lists each surfaced issue with its cause and what to do, one short line each.
 
 Admin Dashboard still shows a short health overview and active streams (encoder / hardware vs software).
 

@@ -1,6 +1,4 @@
-using K7.Clients.Shared.Enums;
 using K7.Clients.Shared.Interfaces;
-using K7.Clients.Shared.UI.Components;
 using K7.Clients.Shared.UI.Helpers;
 using K7.Server.Domain.Enums;
 using K7.Shared.Diagnostics;
@@ -9,10 +7,27 @@ using Microsoft.AspNetCore.Components;
 
 namespace K7.Clients.Shared.UI.Pages.Admin.Panels;
 
+/// <summary>
+/// First page of the diagnostics: the state of the libraries, then the issues, the ones that wait
+/// for a person apart from the ones K7 repairs. A line opens the second page on its issue.
+/// </summary>
 public partial class AdminDiagnosticsPanel : IDisposable
 {
+    private const int NamedLibraries = 2;
+
+    private readonly CancellationTokenSource _cts = new();
+    private List<LibraryHealthSummaryDto>? _summaries;
+    private DiagnosticsStateDto? _state;
+    private List<IssueEntry> _needsYou = [];
+    private List<IssueEntry> _alone = [];
+    private List<LibraryEntry> _libraries = [];
+    private Guid? _libraryId;
+    private bool _isLoading = true;
+    private bool _stateLoading;
+    private bool _isQueueing;
+
     [Inject] private IDiagnosticsService DiagnosticsService { get; set; } = default!;
-    [Inject] private IDeviceService DeviceService { get; set; } = default!;
+    [Inject] private ILibraryService LibraryService { get; set; } = default!;
     [Inject] private IK7DialogService DialogService { get; set; } = default!;
     [Inject] private IK7Snackbar Snackbar { get; set; } = default!;
     [Inject] private NavigationManager Navigation { get; set; } = default!;
@@ -20,319 +35,194 @@ public partial class AdminDiagnosticsPanel : IDisposable
     [SupplyParameterFromQuery(Name = "libraryId")]
     public Guid? QueryLibraryId { get; set; }
 
-    private List<LibraryHealthSummaryDto>? _summaries;
-    private List<LibraryHealthSummaryDto> _scopedSummaries = [];
-    private List<LibraryHealthSummaryDto> _librariesWithIssues = [];
-    private bool _isLoading = true;
-    private bool _isQueueingFix;
-    private bool _redirecting;
-    private bool _isTv;
-    private Guid? _filterLibraryId;
-    private int _totalIssueCount;
-    private int _errorCount;
-    private int _warningCount;
-    private int _infoCount;
-    private readonly CancellationTokenSource _cts = new();
-
-    protected override void OnInitialized()
+    private (string Title, string? Hint) Headline
     {
-        _isTv = DeviceService.CachedDeviceType == DeviceType.TV;
-    }
-
-    protected override async Task OnInitializedAsync()
-    {
-        _isTv = await DeviceService.GetDeviceTypeAsync() == DeviceType.TV;
-
-        if (PageFilterUrlSync.HasAnyQuery(Navigation, "issue", "entityType", "severity", "workClass"))
+        get
         {
-            _redirecting = true;
-            var uri = Navigation.ToAbsoluteUri(Navigation.Uri);
-            Navigation.NavigateTo($"/admin/diagnostics/details{uri.Query}", replace: true);
-            return;
-        }
-
-        _filterLibraryId = QueryLibraryId
-            ?? (Guid.TryParse(PageFilterUrlSync.GetQueryValue(Navigation, "libraryId"), out var libraryId)
-                ? libraryId
-                : null);
-
-        await LoadAsync();
-    }
-
-    private async Task LoadAsync()
-    {
-        if (_redirecting)
-            return;
-
-        _isLoading = true;
-        await InvokeAsync(StateHasChanged);
-
-        try
-        {
-            _summaries = await DiagnosticsService.GetDiagnosticsSummaryAsync(_cts.Token);
-            RefreshDerivedState();
-        }
-        catch (OperationCanceledException)
-        {
-            throw;
-        }
-        catch (Exception ex)
-        {
-            _summaries = null;
-            _scopedSummaries = [];
-            _librariesWithIssues = [];
-            _totalIssueCount = 0;
-            Snackbar.Add(string.Format(S["ErrorWithDetails"], ex.Message), K7Severity.Error);
-        }
-        finally
-        {
-            _isLoading = false;
+            var paths = _needsYou.Find(i => i.Issue == DiagnosticIssue.InaccessiblePath)?.Count ?? 0;
+            if (paths > 0)
+                return (paths == 1 ? L["HeadlinePathOne"] : string.Format(L["HeadlinePathMany"], paths), L["HeadlinePathHint"]);
+            if (_needsYou.Count > 0)
+                return (L["HeadlineNeedsYou"], L["HeadlineNeedsYouHint"]);
+            return _alone.Count > 0 ? (L["HeadlineAlone"], L["HeadlineAloneHint"]) : (L["AllClear"], null);
         }
     }
-
-    private void RefreshDerivedState()
-    {
-        if (_summaries is null)
-        {
-            _scopedSummaries = [];
-            _librariesWithIssues = [];
-            _totalIssueCount = 0;
-            _errorCount = 0;
-            _warningCount = 0;
-            _infoCount = 0;
-            return;
-        }
-
-        _scopedSummaries = _filterLibraryId is { } libraryId
-            ? _summaries.Where(s => s.LibraryId == libraryId).ToList()
-            : _summaries;
-
-        _errorCount = LibraryHealthSummaryCounts.SumErrors(_scopedSummaries);
-        _warningCount = LibraryHealthSummaryCounts.SumWarnings(_scopedSummaries);
-        _infoCount = LibraryHealthSummaryCounts.SumInfo(_scopedSummaries);
-        _totalIssueCount = _errorCount + _warningCount + _infoCount;
-
-        _librariesWithIssues = _scopedSummaries
-            .Where(s => LibraryHealthSummaryCounts.SumLibraryIssues(s) > 0)
-            .OrderByDescending(s => LibraryHealthSummaryCounts.SumErrors([s]))
-            .ThenByDescending(s => LibraryHealthSummaryCounts.SumWarnings([s]))
-            .ThenByDescending(s => LibraryHealthSummaryCounts.SumInfo([s]))
-            .ThenBy(s => s.LibraryTitle, StringComparer.OrdinalIgnoreCase)
-            .ToList();
-    }
-
-    private IEnumerable<(string Severity, string Label, int Count)> GetSeverityStats() =>
-    [
-        ("error", L["SeverityErrors"], _errorCount),
-        ("warning", L["SeverityWarnings"], _warningCount),
-        ("info", L["SeverityInfo"], _infoCount)
-    ];
-
-    private static string StatValueClass(int count, string severity) =>
-        count == 0
-            ? "diagnostics-dashboard__stat-value--ok"
-            : $"diagnostics-dashboard__stat-value--{severity}";
-
-    private int GetWorkClassCount(DiagnosticWorkClass workClass) =>
-        LibraryHealthSummaryCounts.SumWorkClass(_scopedSummaries, workClass);
-
-    private List<(DiagnosticIssue Issue, int Count)> GetIssuesWithCount(DiagnosticWorkClass workClass) =>
-        DiagnosticIssueTaxonomy.IssuesForWorkClass(workClass)
-            .Select(issue => (Issue: issue, Count: LibraryHealthSummaryCounts.SumIssue(_scopedSummaries, issue)))
-            .Where(entry => entry.Count > 0)
-            .OrderByDescending(entry => entry.Count)
-            .ThenBy(entry => entry.Issue.ToString(), StringComparer.Ordinal)
-            .ToList();
-
-    private string BuildDetailsHref(
-        string? severity = null,
-        DiagnosticWorkClass? workClass = null,
-        DiagnosticIssue? issue = null,
-        Guid? libraryId = null)
-    {
-        var parameters = new Dictionary<string, object?>();
-        var resolvedLibraryId = libraryId ?? _filterLibraryId;
-        if (resolvedLibraryId is { } id)
-            parameters["libraryId"] = id;
-        if (severity is not null)
-            parameters["severity"] = severity;
-        if (workClass is { } wc)
-            parameters["workClass"] = wc.ToString();
-        if (issue is { } selectedIssue)
-            parameters["issue"] = selectedIssue.ToString();
-
-        return Navigation.GetUriWithQueryParameters("/admin/diagnostics/details", parameters);
-    }
-
-    private void NavigateToDetails(
-        string? severity = null,
-        DiagnosticWorkClass? workClass = null,
-        DiagnosticIssue? issue = null,
-        Guid? libraryId = null) =>
-        Navigation.NavigateTo(BuildDetailsHref(severity, workClass, issue, libraryId));
-
-    private void OnLibraryRowClick(TableRowClickEventArgs<LibraryHealthSummaryDto> args) =>
-        NavigateToDetails(libraryId: args.Item.LibraryId);
-
-    private async Task OpenHelpAsync()
-    {
-        var options = new K7DialogOptions
-        {
-            MaxWidth = K7DialogMaxWidth.Large,
-            FullWidth = true,
-            CloseOnEscapeKey = true
-        };
-        await DialogService.ShowAsync<Dialogs.DiagnosticsHelpDialog>(L["HelpTitle"], null, options);
-    }
-
-    private async Task QueueIssueFixAsync(DiagnosticIssue issue, int count)
-    {
-        var action = GetFixActionForIssue(issue);
-        if (action is null || count <= 0)
-            return;
-
-        if (!await ConfirmBulkFixAsync(count, issue, action.Value))
-            return;
-
-        _isQueueingFix = true;
-        try
-        {
-            var result = await DiagnosticsService.QueueDiagnosticFixesAsync(issue, _filterLibraryId);
-            Snackbar.Add(string.Format(L["AllFixesQueued"], result), K7Severity.Success);
-            await LoadAsync();
-        }
-        catch (Exception ex)
-        {
-            Snackbar.Add(string.Format(S["ErrorWithDetails"], ex.Message), K7Severity.Error);
-        }
-        finally
-        {
-            _isQueueingFix = false;
-        }
-    }
-
-    private async Task<bool> ConfirmBulkFixAsync(int count, DiagnosticIssue issue, DiagnosticFixAction action)
-    {
-        var issueLabel = GetIssueLabel(issue);
-        var actionLabel = GetFixActionLabel(action);
-        var libraryLabel = _filterLibraryId.HasValue && _summaries is not null
-            ? _summaries.FirstOrDefault(l => l.LibraryId == _filterLibraryId.Value)?.LibraryTitle ?? L["FilterLibrary"]
-            : L["AllLibraries"];
-
-        var messageKey = action == DiagnosticFixAction.MergeDuplicateExternalIds
-            ? "ConfirmBulkFixMessage_MergeDuplicates"
-            : "ConfirmBulkFixMessage";
-        var confirmed = await DialogService.ShowMessageBoxAsync(
-            L["ConfirmBulkFixTitle"],
-            string.Format(
-                L[messageKey],
-                count,
-                issueLabel,
-                actionLabel,
-                libraryLabel,
-                GetBulkFixDetail(issue)),
-            yesText: L["ConfirmBulkFixConfirm"],
-            cancelText: S["Cancel"]);
-
-        return confirmed is true;
-    }
-
-    private string GetBulkFixDetail(DiagnosticIssue issue)
-    {
-        var key = $"ConfirmBulkFixDetail_{DiagnosticIssueTaxonomy.Canonicalize(issue)}";
-        var detail = L[key];
-        return detail.ResourceNotFound ? L["ConfirmBulkFixDetail_Generic"] : detail.Value;
-    }
-
-    private static DiagnosticFixAction? GetFixActionForIssue(DiagnosticIssue issue) =>
-        DiagnosticIssueTaxonomy.Canonicalize(issue) switch
-        {
-            DiagnosticIssue.MissingExternalId => DiagnosticFixAction.AutoReidentifyMetadata,
-            DiagnosticIssue.MissingPictures or DiagnosticIssue.MissingMetadata or DiagnosticIssue.StaleMetadata
-                or DiagnosticIssue.MissingMembers => DiagnosticFixAction.RefreshMetadata,
-            DiagnosticIssue.MissingAudioAnalysis => DiagnosticFixAction.AnalyzeMusicTrackAudio,
-            DiagnosticIssue.MissingFileMetadata => DiagnosticFixAction.ExtractFileMetadata,
-            DiagnosticIssue.MissingHlsSegments => DiagnosticFixAction.ComputeHlsSegments,
-            DiagnosticIssue.MissingChapters => DiagnosticFixAction.ExtractChapters,
-            DiagnosticIssue.MissingThemeSong => DiagnosticFixAction.ExtractSerieThemeSong,
-            DiagnosticIssue.MissingIntroOutro => DiagnosticFixAction.DetectMediaSegments,
-            DiagnosticIssue.OrphanFile => DiagnosticFixAction.RetryCreateMedia,
-            DiagnosticIssue.DuplicateExternalId => DiagnosticFixAction.MergeDuplicateExternalIds,
-            DiagnosticIssue.SuspectedDuplicateMedia => DiagnosticFixAction.MergeNamedDuplicates,
-            _ => null
-        };
-
-    private string GetFixActionLabel(DiagnosticFixAction action) => action switch
-    {
-        DiagnosticFixAction.AutoReidentifyMetadata => L["ActionReidentify"],
-        DiagnosticFixAction.RefreshMetadata => L["ActionRefresh"],
-        DiagnosticFixAction.ExtractFileMetadata => L["ActionExtract"],
-        DiagnosticFixAction.ComputeHlsSegments => L["ActionHls"],
-        DiagnosticFixAction.ExtractChapters => L["ActionExtractChapters"],
-        DiagnosticFixAction.ExtractSerieThemeSong => L["ActionExtractThemeSong"],
-        DiagnosticFixAction.DetectMediaSegments => L["ActionDetectIntroOutro"],
-        DiagnosticFixAction.AnalyzeMusicTrackAudio => L["ActionAnalyzeAudio"],
-        DiagnosticFixAction.RetryCreateMedia => L["ActionRetryCreateMedia"],
-        DiagnosticFixAction.MergeDuplicateExternalIds => L["ActionMergeDuplicates"],
-        DiagnosticFixAction.MergeNamedDuplicates => L["ActionMergeDuplicates"],
-        _ => action.ToString()
-    };
-
-    private string GetIssueLabel(DiagnosticIssue issue) => issue switch
-    {
-        DiagnosticIssue.OrphanFile => L["OrphanFiles"],
-        DiagnosticIssue.UnidentifiedFile => L["UnidentifiedFiles"],
-        DiagnosticIssue.MissingFileMetadata => L["MissingFileMetadata"],
-        DiagnosticIssue.MissingHlsSegments => L["MissingHlsSegments"],
-        DiagnosticIssue.MissingChapters => L["MissingChapters"],
-        DiagnosticIssue.MissingThemeSong => L["MissingThemeSong"],
-        DiagnosticIssue.MissingIntroOutro => L["MissingIntroOutro"],
-        DiagnosticIssue.MissingPictures => L["MissingPictures"],
-        DiagnosticIssue.MissingMetadata => L["MissingMetadata"],
-        DiagnosticIssue.MissingExternalId => L["MissingExternalId"],
-        DiagnosticIssue.StaleMetadata => L["StaleMetadata"],
-        DiagnosticIssue.MissingAudioAnalysis => L["MissingAudioAnalysis"],
-        DiagnosticIssue.MissingFiles => L["MissingFiles"],
-        DiagnosticIssue.InaccessiblePath => L["InaccessiblePath"],
-        DiagnosticIssue.MissingMembers => L["MissingMembers"],
-        DiagnosticIssue.DuplicateExternalId => L["DuplicateExternalId"],
-        DiagnosticIssue.SuspectedDuplicateMedia => L["SuspectedDuplicateMedia"],
-        DiagnosticIssue.MusicIdentificationReview => L["MusicIdentificationReview"],
-        _ => issue.ToString()
-    };
-
-    private string GetAppliesToLabel(DiagnosticIssue issue) =>
-        DiagnosticIssueTaxonomy.GetEntityType(DiagnosticIssueTaxonomy.Canonicalize(issue)) switch
-        {
-            DiagnosticEntityType.IndexedFile => L["AppliesToIndexedFile"],
-            DiagnosticEntityType.Library => L["AppliesToLibrary"],
-            _ => L["AppliesToMedia"]
-        };
-
-    private string GetIssueCardCaption(DiagnosticIssue issue) => GetAppliesToLabel(issue);
-
-    private string GetIssueLabelStyle(DiagnosticIssue issue) =>
-        $"color: var(--color-{GetIssueColor(issue)})";
-
-    private string GetWorkClassLabel(DiagnosticWorkClass workClass) => workClass switch
-    {
-        DiagnosticWorkClass.Catalog => L["WorkClassCatalog"],
-        DiagnosticWorkClass.Enrichment => L["WorkClassEnrichment"],
-        DiagnosticWorkClass.Polish => L["WorkClassPolish"],
-        _ => workClass.ToString()
-    };
-
-    private static string GetIssueColor(DiagnosticIssue issue) =>
-        DiagnosticIssueTaxonomy.GetSeverity(DiagnosticIssueTaxonomy.Canonicalize(issue)) switch
-        {
-            DiagnosticSeverity.Error => "error",
-            DiagnosticSeverity.Info => "info",
-            _ => "warning"
-        };
 
     public void Dispose()
     {
         _cts.Cancel();
         _cts.Dispose();
     }
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (PageFilterUrlSync.HasAnyQuery(Navigation, "issue", "entityType", "severity", "workClass"))
+        {
+            var uri = Navigation.ToAbsoluteUri(Navigation.Uri);
+            Navigation.NavigateTo($"/admin/diagnostics/details{uri.Query}", replace: true);
+            return;
+        }
+
+        _libraryId = QueryLibraryId;
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _isLoading = true;
+        try
+        {
+            _summaries = await DiagnosticsService.GetDiagnosticsSummaryAsync(_cts.Token);
+            ListIssues();
+        }
+        catch (OperationCanceledException) when (_cts.IsCancellationRequested)
+        {
+            return;
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add(string.Format(S["ErrorWithDetails"], ex.Message), K7Severity.Error);
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+
+        if (_summaries is not null)
+            await LoadStateAsync();
+    }
+
+    /// <summary>The bar reads every title: the issues show without waiting for it.</summary>
+    private async Task LoadStateAsync()
+    {
+        var libraryId = _libraryId;
+        _stateLoading = true;
+        StateHasChanged();
+        try
+        {
+            var state = await DiagnosticsService.GetDiagnosticsStateAsync(libraryId, _cts.Token);
+            if (libraryId == _libraryId)
+                _state = state;
+        }
+        catch (Exception)
+        {
+            // The issues below say the same: the page goes without its bar.
+            _state = null;
+        }
+        finally
+        {
+            _stateLoading = false;
+        }
+    }
+
+    private async Task OnLibraryChangedAsync(string? value)
+    {
+        _libraryId = Guid.TryParse(value, out var id) ? id : null;
+        _state = null;
+        ListIssues();
+        PageFilterUrlSync.SetQuery(Navigation, new Dictionary<string, string?> { ["libraryId"] = _libraryId?.ToString() });
+        await LoadStateAsync();
+    }
+
+    private void ListIssues()
+    {
+        var summaries = (_summaries ?? []).Where(s => _libraryId is null || s.LibraryId == _libraryId).ToList();
+        var entries = DiagnosticIssueTaxonomy.SurfacedIssues
+            .Select(issue => new IssueEntry(
+                issue,
+                LibraryHealthSummaryCounts.SumIssue(summaries, issue),
+                LibrariesText(summaries.Where(s => LibraryHealthSummaryCounts.SumIssue([s], issue) > 0).ToList())))
+            .Where(entry => entry.Count > 0)
+            .OrderByDescending(entry => DiagnosticIssueTaxonomy.GetSeverity(entry.Issue))
+            .ThenByDescending(entry => entry.Issue == DiagnosticIssue.InaccessiblePath)
+            .ThenByDescending(entry => entry.Count)
+            .ToList();
+        _needsYou = entries.FindAll(entry => DiagnosticIssueTaxonomy.NeedsAdministrator(entry.Issue));
+        _alone = entries.FindAll(entry => !DiagnosticIssueTaxonomy.NeedsAdministrator(entry.Issue));
+        _libraries = summaries
+            .Select(library => new LibraryEntry(
+                library.LibraryId,
+                library.LibraryTitle,
+                library.MediaType switch
+                {
+                    LibraryMediaType.Serie => Phosphor.Television,
+                    LibraryMediaType.Music => Phosphor.MusicNotes,
+                    _ => Phosphor.FilmStrip
+                },
+                CountIssues(library, needsYou: true),
+                CountIssues(library, needsYou: false)))
+            .OrderByDescending(library => library.NeedsYou)
+            .ThenByDescending(library => library.Alone)
+            .ThenBy(library => library.Title, StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
+    }
+
+    private static int CountIssues(LibraryHealthSummaryDto library, bool needsYou) =>
+        DiagnosticIssueTaxonomy.SurfacedIssues
+            .Where(issue => DiagnosticIssueTaxonomy.NeedsAdministrator(issue) == needsYou)
+            .Sum(issue => LibraryHealthSummaryCounts.SumIssue([library], issue));
+
+    private string LibrariesText(List<LibraryHealthSummaryDto> libraries) =>
+        libraries.Count > NamedLibraries
+            ? string.Format(L["AcrossLibraries"], libraries.Count)
+            : string.Join(", ", libraries.Select(l => l.LibraryTitle));
+
+    private (int Count, string Label, string Tone)[] StateParts(DiagnosticsStateDto state) =>
+    [
+        (state.HealthyCount, L["StateHealthy"], "success"),
+        (state.ToCompleteCount, L["StateToComplete"], "info"),
+        (state.ToCheckCount, L["StateToCheck"], "warning"),
+        (state.BlockedCount, L["StateBlocked"], "error")
+    ];
+
+    private string BuildDetailsHref(DiagnosticIssue issue) => BuildHref("/admin/diagnostics/details", issue);
+
+    private string BuildDecideHref(DiagnosticIssue issue) => BuildHref("/admin/diagnostics/decide", issue);
+
+    private string BuildHref(string path, DiagnosticIssue issue) =>
+        $"{path}?issue={issue}" + (_libraryId is { } id ? $"&libraryId={id}" : "");
+
+    private async Task OpenHelpAsync() =>
+        await DialogService.ShowAsync<Dialogs.DiagnosticsHelpDialog>(
+            L["HelpTitle"],
+            null,
+            new K7DialogOptions { MaxWidth = K7DialogMaxWidth.Large, FullWidth = true, CloseOnEscapeKey = true });
+
+    private Task FixAllAsync(IssueEntry entry) => QueueAsync(async () =>
+    {
+        var library = _summaries?.Find(s => s.LibraryId == _libraryId)?.LibraryTitle;
+        if (!await DiagnosticIssueText.ConfirmFixAllAsync(DialogService, L, S, entry.Issue, entry.Count, library))
+            return;
+
+        var queued = await DiagnosticsService.QueueDiagnosticFixesAsync(entry.Issue, _libraryId);
+        Snackbar.Add(string.Format(L["AllFixesQueued"], queued), K7Severity.Success);
+    });
+
+    private Task RetryPathsAsync() => QueueAsync(async () =>
+    {
+        foreach (var library in (_summaries ?? []).Where(s => s.InaccessiblePathCount > 0 && (_libraryId is null || s.LibraryId == _libraryId)))
+            await LibraryService.IndexLibraryFilesAsync(library.LibraryId);
+        Snackbar.Add(L["RetryQueued"], K7Severity.Success);
+    });
+
+    private async Task QueueAsync(Func<Task> action)
+    {
+        _isQueueing = true;
+        try
+        {
+            await action();
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add(string.Format(S["ErrorWithDetails"], ex.Message), K7Severity.Error);
+        }
+        finally
+        {
+            _isQueueing = false;
+        }
+    }
+
+    private sealed record IssueEntry(DiagnosticIssue Issue, int Count, string Libraries);
+
+    private sealed record LibraryEntry(Guid Id, string Title, string Icon, int NeedsYou, int Alone);
 }

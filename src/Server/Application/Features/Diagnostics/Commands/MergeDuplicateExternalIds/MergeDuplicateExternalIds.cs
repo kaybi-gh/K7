@@ -1,4 +1,5 @@
 using K7.Server.Application.Common.Interfaces;
+using K7.Server.Application.Features.Diagnostics.Services;
 using K7.Server.Application.Features.Medias.Commands.RefreshMediaMetadatas;
 using K7.Server.Application.Helpers;
 using K7.Server.Domain.Entities.Medias;
@@ -30,6 +31,11 @@ public record MergeDuplicateExternalIdsCommand : IRequest<int>
     /// When set, only groups that contain one of these ids are merged.
     /// </summary>
     public IReadOnlyCollection<Guid>? LimitToIds { get; init; }
+
+    /// <summary>
+    /// The entry an administrator chose to keep. Without it, the fullest entry of each group is kept.
+    /// </summary>
+    public Guid? KeepId { get; init; }
 }
 
 public class MergeDuplicateExternalIdsCommandHandler(
@@ -40,6 +46,7 @@ public class MergeDuplicateExternalIdsCommandHandler(
 {
     public async Task<int> Handle(MergeDuplicateExternalIdsCommand request, CancellationToken cancellationToken)
     {
+        request = await WithoutIgnoredAsync(request, cancellationToken);
         if (request.Scope == DuplicateMergeScope.NamedArtistsAndPersons)
         {
             return await DuplicateExternalIdMergeHelper.MergeNamedArtistsAndPersonsAsync(
@@ -49,7 +56,7 @@ public class MergeDuplicateExternalIdsCommandHandler(
         await RefreshAlbumsForDuplicateMusicTracksAsync(request, cancellationToken);
 
         return await DuplicateExternalIdMergeHelper.MergeAllAsync(
-            context, request.LibraryId, logger, cancellationToken, request.LimitToIds);
+            context, request.LibraryId, logger, cancellationToken, request.LimitToIds, request.KeepId);
     }
 
     /// <summary>
@@ -82,6 +89,32 @@ public class MergeDuplicateExternalIdsCommandHandler(
             bytes[^1] ^= 0xA5;
 
         return new Guid(bytes);
+    }
+
+    /// <summary>A merge of everything leaves out the groups an administrator chose to ignore.</summary>
+    private async Task<MergeDuplicateExternalIdsCommand> WithoutIgnoredAsync(
+        MergeDuplicateExternalIdsCommand request,
+        CancellationToken cancellationToken)
+    {
+        if (request.LimitToIds is not null)
+            return request;
+
+        var named = request.Scope == DuplicateMergeScope.NamedArtistsAndPersons;
+        var issue = named ? DiagnosticIssue.SuspectedDuplicateMedia : DiagnosticIssue.DuplicateExternalId;
+        var ignored = await IgnoredDiagnosticReader.ReadAsync(context, cancellationToken);
+        if (!ignored.Any(i => i.Issue == issue))
+            return request;
+
+        var ids = named
+            ? await DuplicateMediaDiagnosticHelper.GetSuspectedDuplicateMediaIdsAsync(
+                context, request.LibraryId, limitToMediaIds: null, cancellationToken)
+            : await DuplicateMediaDiagnosticHelper.GetDuplicateExternalIdMediaIdsAsync(
+                context, limitToMediaIds: null, cancellationToken);
+        ids.UnionWith(named
+            ? await DuplicateMediaDiagnosticHelper.GetSuspectedDuplicatePersonIdsAsync(context, request.LibraryId, cancellationToken)
+            : await DuplicateMediaDiagnosticHelper.GetDuplicateExternalIdPersonIdsAsync(context, request.LibraryId, cancellationToken));
+        ids.RemoveWhere(id => ignored.Contains((id, issue)));
+        return request with { LimitToIds = ids };
     }
 
     private async Task RefreshAlbumsForDuplicateMusicTracksAsync(

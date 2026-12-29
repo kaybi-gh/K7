@@ -21,7 +21,7 @@ Repair a wrong match, a poster or a text, without touching your files.
 <details>
 <summary>An album with the wrong tracks</summary>
 
-Open **Diagnostics**, then **Album identification to review**.
+Open **Diagnostics**, then **Albums to confirm**.
 
 </details>
 
@@ -52,7 +52,7 @@ Open **Diagnostics**, then **Album identification to review**.
 
 ### Open Re-identify
 
-It is in the menu on the page of the title.
+It is in the menu on the page of the title, under **Manage the page**.
 
 ### Search
 

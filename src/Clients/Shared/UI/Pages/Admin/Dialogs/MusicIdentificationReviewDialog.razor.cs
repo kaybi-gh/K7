@@ -44,6 +44,23 @@ public partial class MusicIdentificationReviewDialog
             _ => reason.ToString()
         };
 
+    internal static string GetCandidateTitle(IStringLocalizer<MusicIdentificationReviewDialog> localizer, MusicIdentificationCandidateDto candidate) =>
+        string.IsNullOrWhiteSpace(candidate.Title) ? localizer["UnknownTitle"] : candidate.Title;
+
+    internal static string GetCandidateMeta(IStringLocalizer<MusicIdentificationReviewDialog> localizer, MusicIdentificationCandidateDto candidate)
+    {
+        var parts = new List<string>();
+        if (!string.IsNullOrWhiteSpace(candidate.ArtistName))
+            parts.Add(candidate.ArtistName);
+        if (candidate.Year is { } year)
+            parts.Add(year.ToString(CultureInfo.CurrentCulture));
+        if (candidate.TrackCount is { } trackCount)
+            parts.Add(string.Format(localizer["CandidateTrackCount"], trackCount));
+        parts.Add(string.Format(localizer["CandidateScore"], FormatScore(candidate.Score)));
+
+        return string.Join(" - ", parts);
+    }
+
     private static string FormatScore(double score) =>
         Math.Clamp(score, 0d, 1d).ToString("P0", CultureInfo.CurrentCulture);
 
@@ -68,22 +85,9 @@ public partial class MusicIdentificationReviewDialog
             : string.Format(L["ConfidenceOnly"], confidenceLabel);
     }
 
-    private string GetCandidateTitle(MusicIdentificationCandidateDto candidate) =>
-        string.IsNullOrWhiteSpace(candidate.Title) ? L["UnknownTitle"] : candidate.Title;
+    private string GetCandidateTitle(MusicIdentificationCandidateDto candidate) => GetCandidateTitle(L, candidate);
 
-    private string GetCandidateMeta(MusicIdentificationCandidateDto candidate)
-    {
-        var parts = new List<string>();
-        if (!string.IsNullOrWhiteSpace(candidate.ArtistName))
-            parts.Add(candidate.ArtistName);
-        if (candidate.Year is { } year)
-            parts.Add(year.ToString(CultureInfo.CurrentCulture));
-        if (candidate.TrackCount is { } trackCount)
-            parts.Add(string.Format(L["CandidateTrackCount"], trackCount));
-        parts.Add(string.Format(L["CandidateScore"], FormatScore(candidate.Score)));
-
-        return string.Join(" - ", parts);
-    }
+    private string GetCandidateMeta(MusicIdentificationCandidateDto candidate) => GetCandidateMeta(L, candidate);
 
     private Task UseCandidateAsync(MusicIdentificationCandidateDto candidate) =>
         SubmitAsync(

@@ -1712,7 +1712,7 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
         return await HttpClient.GetFromK7JsonAsync<List<LibraryHealthSummaryDto>>("api/diagnostics/summary", _serializerOptions, cancellationToken) ?? [];
     }
 
-    public async Task<PaginatedListDto<DiagnosticItemDto>> GetDiagnosticItemsAsync(Guid? libraryId = null, DiagnosticEntityType? entityType = null, DiagnosticIssue? issue = null, IReadOnlyCollection<DiagnosticIssue>? issues = null, int pageNumber = 1, int pageSize = 20, DiagnosticSeverity? severity = null, CancellationToken cancellationToken = default)
+    public async Task<PaginatedListDto<DiagnosticItemDto>> GetDiagnosticItemsAsync(Guid? libraryId = null, DiagnosticEntityType? entityType = null, DiagnosticIssue? issue = null, IReadOnlyCollection<DiagnosticIssue>? issues = null, int pageNumber = 1, int pageSize = 20, DiagnosticSeverity? severity = null, string? search = null, bool ignored = false, CancellationToken cancellationToken = default)
     {
         var uri = $"api/diagnostics/items?pageNumber={pageNumber}&pageSize={pageSize}";
         if (libraryId.HasValue)
@@ -1721,6 +1721,10 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
             uri += $"&entityType={entityType.Value}";
         if (severity.HasValue)
             uri += $"&severity={severity.Value}";
+        if (!string.IsNullOrWhiteSpace(search))
+            uri += $"&search={Uri.EscapeDataString(search.Trim())}";
+        if (ignored)
+            uri += "&ignored=true";
         // Server binds repeated `issue` as an OR set. Prefer a single explicit issue over a severity set.
         if (issue.HasValue)
             uri += $"&issue={issue.Value}";
@@ -1730,12 +1734,30 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
         return await HttpClient.GetFromK7JsonAsync<PaginatedListDto<DiagnosticItemDto>>(uri, _serializerOptions, cancellationToken) ?? new PaginatedListDto<DiagnosticItemDto>();
     }
 
-    public async Task<int> FixDiagnosticItemsAsync(IReadOnlyList<Guid> entityIds, DiagnosticFixAction action, CancellationToken cancellationToken = default)
+    public async Task<int> FixDiagnosticItemsAsync(IReadOnlyList<Guid> entityIds, DiagnosticFixAction action, Guid? keepEntityId = null, CancellationToken cancellationToken = default)
     {
-        var request = new FixDiagnosticItemsRequest { EntityIds = entityIds, Action = action };
+        var request = new FixDiagnosticItemsRequest { EntityIds = entityIds, Action = action, KeepEntityId = keepEntityId };
         var response = await HttpClient.PostAsK7JsonAsync("api/diagnostics/fix", request, _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
         return await response.Content.ReadFromK7JsonAsync<int>(_serializerOptions, cancellationToken);
+    }
+
+    public async Task<DiagnosticsStateDto?> GetDiagnosticsStateAsync(Guid? libraryId = null, CancellationToken cancellationToken = default)
+    {
+        var uri = "api/diagnostics/state" + (libraryId is { } id ? $"?libraryId={id}" : "");
+        using var response = await HttpClient.GetAsync(uri, cancellationToken);
+        if (response.StatusCode == HttpStatusCode.NotFound)
+            return null;
+
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromK7JsonAsync<DiagnosticsStateDto>(_serializerOptions, cancellationToken);
+    }
+
+    public async Task<DuplicateGroupsDto> GetDuplicateGroupsAsync(Guid? libraryId = null, CancellationToken cancellationToken = default)
+    {
+        var uri = "api/diagnostics/duplicates" + (libraryId is { } id ? $"?libraryId={id}" : "");
+        return await HttpClient.GetFromK7JsonAsync<DuplicateGroupsDto>(uri, _serializerOptions, cancellationToken)
+            ?? new DuplicateGroupsDto { TotalCount = 0, Groups = [] };
     }
 
     public async Task<int> QueueDiagnosticFixesAsync(DiagnosticIssue issue, Guid? libraryId = null, CancellationToken cancellationToken = default)
@@ -1743,6 +1765,13 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
         var request = new QueueDiagnosticFixesRequest { Issue = issue, LibraryId = libraryId };
         var response = await HttpClient.PostAsK7JsonAsync(
             "api/diagnostics/queue-fixes", request, _serializerOptions, cancellationToken);
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromK7JsonAsync<int>(_serializerOptions, cancellationToken);
+    }
+
+    public async Task<int> IgnoreDiagnosticItemsAsync(IgnoreDiagnosticItemsRequest request, CancellationToken cancellationToken = default)
+    {
+        var response = await HttpClient.PostAsK7JsonAsync("api/diagnostics/ignore", request, _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
         return await response.Content.ReadFromK7JsonAsync<int>(_serializerOptions, cancellationToken);
     }

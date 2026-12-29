@@ -9,180 +9,192 @@
 
 <PageTitle>@L["DashboardTitle"]</PageTitle>
 
-<div class="diagnostics-dashboard">
+<div class="diagnostics">
     <AdminPageHeader Title="@L["DashboardTitle"]" Subtitle="@L["DashboardSubtitle"]">
         <Actions>
-            <K7IconButton Icon="@Phosphor.Question" Size="sm" OnClick="OpenHelpAsync" AriaLabel="@L["HelpAriaLabel"]" />
-            <K7IconButton Icon="@Phosphor.ArrowClockwise" Size="sm" OnClick="LoadAsync" Disabled="_isLoading"
-                          AriaLabel="@L["Refresh"]" />
-            <K7Button Size="sm" Variant="filled" Color="primary" Href="@BuildDetailsHref()" StartIcon="@Phosphor.ListBullets">
-                @L["ViewAllIssues"]
-            </K7Button>
+            @if (_summaries is { Count: > 1 })
+            {
+                <K7Select TValue="string" Class="data-toolbar-field" FullWidth="false"
+                          Value="@(_libraryId?.ToString() ?? "")" ValueChanged="OnLibraryChangedAsync">
+                    <K7SelectItem TValue="string" Value="@("")" Text="@L["AllLibraries"]" />
+                    @foreach (var library in _summaries)
+                    {
+                        <K7SelectItem TValue="string" Value="@library.LibraryId.ToString()" Text="@library.LibraryTitle" />
+                    }
+                </K7Select>
+            }
+            <K7IconButton Icon="@Phosphor.Question" OnClick="OpenHelpAsync" AriaLabel="@L["HelpAriaLabel"]" />
+            <K7IconButton Icon="@Phosphor.ArrowClockwise" OnClick="LoadAsync" Disabled="_isLoading" AriaLabel="@L["Refresh"]" />
         </Actions>
     </AdminPageHeader>
 
-    @if (_isLoading)
+    @if (_isLoading && _summaries is null)
     {
         <K7ProgressBar Indeterminate="true" />
     }
-    else if (_summaries is not null)
+    else if (_summaries is null)
     {
-        <section class="diagnostics-dashboard__section" aria-label="@L["FilterSeverity"]">
-            <div class="diagnostics-dashboard__stat-grid">
-                @foreach (var (severity, label, count) in GetSeverityStats())
-                {
-                    @if (count == 0)
-                    {
-                        <span class="diagnostics-dashboard__stat-link diagnostics-dashboard__stat-link--disabled"
-                              aria-disabled="true">
-                            <K7Paper Outlined="true" Class="diagnostics-dashboard__stat-card">
-                                <span class="text-overline">@label</span>
-                                <h3 class="diagnostics-dashboard__stat-value @StatValueClass(count, severity)">@count</h3>
-                            </K7Paper>
-                        </span>
-                    }
-                    else
-                    {
-                        <a href="@BuildDetailsHref(severity: severity)"
-                           class="diagnostics-dashboard__stat-link focusable">
-                            <K7Paper Outlined="true" Class="diagnostics-dashboard__stat-card">
-                                <span class="text-overline">@label</span>
-                                <h3 class="diagnostics-dashboard__stat-value @StatValueClass(count, severity)">@count</h3>
-                            </K7Paper>
-                        </a>
-                    }
-                }
-            </div>
-            @if (_totalIssueCount > 0)
+        <K7EmptyState Icon="@Phosphor.CloudWarning" Title="@S["LoadFailedTitle"]" Subtitle="@S["LoadFailedSubtitle"]">
+            <ActionContent>
+                <K7Button Variant="outlined" StartIcon="@Phosphor.ArrowClockwise" OnClick="LoadAsync">@S["TryAgain"]</K7Button>
+            </ActionContent>
+        </K7EmptyState>
+    }
+    else
+    {
+        <section class="diagnostics__state" aria-live="polite">
+            <h2 class="diagnostics__headline">@Headline.Title</h2>
+            @if (Headline.Hint is { } hint)
             {
-                <p class="text-caption diagnostics-dashboard__stat-hint">@L["SeverityTotalsHint"]</p>
+                <p class="diagnostics__headline-hint">@hint</p>
+            }
+            @if (_state is { } state)
+            {
+                <div class="diagnostics__bar" role="img"
+                     aria-label="@string.Format(L["StateSummary"], state.HealthyCount, state.ToCompleteCount, state.ToCheckCount, state.BlockedCount)">
+                    @foreach (var part in StateParts(state).Where(p => p.Count > 0))
+                    {
+                        <span class="diagnostics__part diagnostics__part--@part.Tone" style="flex-grow: @part.Count"></span>
+                    }
+                </div>
+                <ul class="diagnostics__legend" aria-hidden="true">
+                    @foreach (var part in StateParts(state).Where(p => p.Count > 0))
+                    {
+                        <li>
+                            <span class="diagnostics__dot diagnostics__part--@part.Tone"></span>
+                            <strong>@part.Count.ToString("N0")</strong>
+                            @part.Label
+                        </li>
+                    }
+                </ul>
+            }
+            else if (_stateLoading)
+            {
+                <div class="diagnostics__bar diagnostics__bar--loading" aria-hidden="true"></div>
+                <div class="diagnostics__legend" aria-hidden="true">&nbsp;</div>
             }
         </section>
 
-        @if (_totalIssueCount == 0)
+        @if (_needsYou.Count > 0)
         {
-            <div class="diagnostics-dashboard__all-clear" role="status">
-                <K7Icon Icon="@Phosphor.Fill.CheckCircle" Color="success" IconSize="K7IconSize.Xl" />
-                <h6 class="diagnostics-dashboard__all-clear-title">@L["AllClear"]</h6>
-            </div>
+            <StatsSection Title="@L["NeedsYou"]" Note="@string.Format(L["Items"], _needsYou.Sum(i => i.Count).ToString("N0"))" TestId="diagnostics-needs-you">
+                @IssueRows(_needsYou)
+            </StatsSection>
         }
-        else
+        @if (_alone.Count > 0)
         {
-
-        @if (!_isTv)
-        {
-            @foreach (var workClass in Enum.GetValues<DiagnosticWorkClass>())
-            {
-                var issues = GetIssuesWithCount(workClass);
-                if (issues.Count == 0)
-                {
-                    continue;
-                }
-
-                var workClassCount = GetWorkClassCount(workClass);
-                <section class="diagnostics-dashboard__section" aria-label="@GetWorkClassLabel(workClass)">
-                    <div class="diagnostics-dashboard__section-heading">
-                        <h6 class="diagnostics-dashboard__section-title">@GetWorkClassLabel(workClass)</h6>
-                        <a href="@BuildDetailsHref(workClass: workClass)"
-                           class="diagnostics-dashboard__see-all focusable">
-                            @string.Format(L["WorkClassSeeAll"], workClassCount)
-                        </a>
-                    </div>
-                    <div class="diagnostics-dashboard__issue-grid">
-                        @foreach (var (issue, count) in issues)
-                        {
-                            var canFix = DiagnosticIssueTaxonomy.SupportsBulkFix(issue);
-                            <K7Paper Outlined="true" Class="diagnostics-dashboard__issue-card">
-                                <a href="@BuildDetailsHref(issue: issue)"
-                                   class="diagnostics-dashboard__issue-card-body focusable">
-                                    <div class="diagnostics-dashboard__issue-card-main">
-                                        <span class="text-sm diagnostics-dashboard__issue-label"
-                                              style="@(GetIssueLabelStyle(issue))">
-                                            @GetIssueLabel(issue)
-                                        </span>
-                                        <span class="diagnostics-dashboard__issue-count">@count</span>
-                                    </div>
-                                </a>
-                                <div class="diagnostics-dashboard__issue-card-footer">
-                                    <span class="text-caption diagnostics-dashboard__stat-caption">
-                                        @GetIssueCardCaption(issue)
-                                    </span>
-                                    @if (canFix)
-                                    {
-                                        <button type="button"
-                                                class="diagnostics-dashboard__issue-fix focusable"
-                                                @onclick="@(() => QueueIssueFixAsync(issue, count))"
-                                                disabled="@_isQueueingFix"
-                                                aria-label="@string.Format(L["QueueAllFixes"], count)">
-                                            <K7Icon Icon="@Phosphor.Wrench" IconSize="K7IconSize.Sm" />
-                                            <span>@L["FixAll"]</span>
-                                        </button>
-                                    }
-                                </div>
-                            </K7Paper>
-                        }
-                    </div>
-                </section>
-            }
+            <StatsSection Title="@L["K7Alone"]" Note="@string.Format(L["ItemsOnRequest"], _alone.Sum(i => i.Count).ToString("N0"))" TestId="diagnostics-alone">
+                @IssueRows(_alone)
+            </StatsSection>
         }
-
-        @if (_librariesWithIssues.Count > 0)
+        @if (_libraryId is null && _libraries.Count > 1)
         {
-            <section class="diagnostics-dashboard__section" aria-label="@L["PerLibraryTitle"]">
-                <h6 class="diagnostics-dashboard__section-title">@L["PerLibraryTitle"]</h6>
-                <K7Table TItem="LibraryHealthSummaryDto" Items="_librariesWithIssues" Dense="true" Hover="true"
-                         Class="diagnostics-dashboard__library-table"
-                         OnRowClick="OnLibraryRowClick">
-                    <HeaderContent>
-                        <th>@L["FilterLibrary"]</th>
-                        <th class="diagnostics-dashboard__library-col-kpi">@L["SeverityErrors"]</th>
-                        <th class="diagnostics-dashboard__library-col-kpi">@L["SeverityWarnings"]</th>
-                        <th class="diagnostics-dashboard__library-col-kpi">@L["SeverityInfo"]</th>
-                    </HeaderContent>
-                    <RowTemplate Context="library">
-                        @{
-                            var libraryId = library.LibraryId;
-                            var errors = LibraryHealthSummaryCounts.SumErrors([library]);
-                            var warnings = LibraryHealthSummaryCounts.SumWarnings([library]);
-                            var infos = LibraryHealthSummaryCounts.SumInfo([library]);
-                            var libraryHref = BuildDetailsHref(libraryId: libraryId);
-                        }
-                        <td>
-                            <a href="@libraryHref"
-                               class="text-sm diagnostics-dashboard__library-title focusable"
-                               @onclick:stopPropagation="true">
-                                @library.LibraryTitle
-                            </a>
-                        </td>
-                        @foreach (var (severity, count) in new (string, int)[]
-                                  {
-                                      ("error", errors),
-                                      ("warning", warnings),
-                                      ("info", infos)
-                                  })
-                        {
-                            <td class="diagnostics-dashboard__library-col-kpi">
-                                @if (count == 0)
-                                {
-                                    <span class="diagnostics-dashboard__library-kpi diagnostics-dashboard__library-kpi--disabled"
-                                          aria-disabled="true">
-                                        <span class="diagnostics-dashboard__library-kpi-value diagnostics-dashboard__library-kpi-value--ok">@count</span>
-                                    </span>
-                                }
-                                else
-                                {
-                                    <a href="@BuildDetailsHref(severity: severity, libraryId: libraryId)"
-                                       class="diagnostics-dashboard__library-kpi focusable"
-                                       @onclick:stopPropagation="true">
-                                        <span class="diagnostics-dashboard__library-kpi-value diagnostics-dashboard__library-kpi-value--@severity">@count</span>
-                                    </a>
-                                }
-                            </td>
-                        }
-                    </RowTemplate>
-                </K7Table>
-            </section>
+            <StatsSection Title="@L["PerLibraryTitle"]" TestId="diagnostics-libraries">
+                <ul class="diagnostics__issues">
+                    @foreach (var library in _libraries)
+                    {
+                        var isFine = library.NeedsYou + library.Alone == 0;
+                        <li class="diagnostics__issue" @key="library.Id">
+                            @if (isFine)
+                            {
+                                <div class="diagnostics__issue-link">@LibraryLine(library)</div>
+                            }
+                            else
+                            {
+                                <a class="diagnostics__issue-link focusable" data-zone-link="" href="@($"/admin/diagnostics/details?libraryId={library.Id}")">@LibraryLine(library)</a>
+                            }
+                            <span class="diagnostics__issue-caret @(isFine ? "diagnostics__issue-caret--none" : null)" aria-hidden="true"><K7Icon Icon="@Phosphor.CaretRight" IconSize="K7IconSize.Sm" /></span>
+                        </li>
+                    }
+                </ul>
+            </StatsSection>
         }
+        @if (_state is { IgnoredCount: > 0 } counted)
+        {
+            <ul class="diagnostics__issues" data-testid="diagnostics-ignored">
+                <li class="diagnostics__issue">
+                    <a class="diagnostics__issue-link focusable" data-zone-link="" href="@($"/admin/diagnostics/details?ignored=true{(_libraryId is { } library ? $"&libraryId={library}" : "")}")">
+                        <span class="diagnostics__library-icon" aria-hidden="true"><K7Icon Icon="@Phosphor.EyeSlash" /></span>
+                        <span class="diagnostics__issue-text">
+                            <span class="diagnostics__issue-title">@L["Ignored"]</span>
+                            <span class="diagnostics__issue-hint">@L["IgnoredHint"]</span>
+                        </span>
+                        <span class="diagnostics__issue-count">@counted.IgnoredCount.ToString("N0")</span>
+                    </a>
+                    <span class="diagnostics__issue-caret" aria-hidden="true"><K7Icon Icon="@Phosphor.CaretRight" IconSize="K7IconSize.Sm" /></span>
+                </li>
+            </ul>
         }
     }
 </div>
+
+@code {
+    private RenderFragment LibraryLine(LibraryEntry library) =>
+        @<text>
+            <span class="diagnostics__library-icon" aria-hidden="true"><K7Icon Icon="@library.Icon" /></span>
+            <span class="diagnostics__issue-text">
+                <span class="diagnostics__issue-title">@library.Title</span>
+            </span>
+            <span class="diagnostics__library-counts">
+                @if (library.NeedsYou + library.Alone == 0)
+                {
+                    <span><span class="diagnostics__dot diagnostics__part--success" aria-hidden="true"></span>@L["LibraryFine"]</span>
+                }
+                @if (library.NeedsYou > 0)
+                {
+                    <span><span class="diagnostics__dot diagnostics__part--warning" aria-hidden="true"></span>@string.Format(L["LibraryNeedsYou"], library.NeedsYou.ToString("N0"))</span>
+                }
+                @if (library.Alone > 0)
+                {
+                    <span><span class="diagnostics__dot diagnostics__part--info" aria-hidden="true"></span>@string.Format(L["LibraryAlone"], library.Alone.ToString("N0"))</span>
+                }
+            </span>
+        </text>;
+
+    private RenderFragment IssueRows(IReadOnlyList<IssueEntry> entries) =>
+        @<ul class="diagnostics__issues">
+            @foreach (var entry in entries)
+            {
+                <li class="diagnostics__issue" @key="entry.Issue" data-testid="@($"diagnostics-{entry.Issue}")">
+                    <a class="diagnostics__issue-link focusable" data-zone-link="" data-zone-start="" href="@BuildDetailsHref(entry.Issue)">
+                        <span class="diagnostics__issue-icon diagnostics__issue-icon--@DiagnosticIssueText.Tone(entry.Issue)" aria-hidden="true">
+                            <K7Icon Icon="@DiagnosticIssueText.Icon(entry.Issue)" />
+                        </span>
+                        <span class="diagnostics__issue-text">
+                            <span class="diagnostics__issue-title">@DiagnosticIssueText.Label(L, entry.Issue)</span>
+                            <span class="diagnostics__issue-hint">@DiagnosticIssueText.Hint(L, entry.Issue)</span>
+                        </span>
+                        <span class="diagnostics__issue-libraries">@entry.Libraries</span>
+                        <span class="diagnostics__issue-count">@entry.Count.ToString("N0")</span>
+                    </a>
+                    <span class="diagnostics__issue-action">@ActionButton(entry)</span>
+                    <span class="diagnostics__issue-caret" aria-hidden="true"><K7Icon Icon="@Phosphor.CaretRight" IconSize="K7IconSize.Sm" /></span>
+                </li>
+            }
+        </ul>;
+
+    private RenderFragment ActionButton(IssueEntry entry) =>
+        @<text>
+            @if (entry.Issue == DiagnosticIssue.InaccessiblePath)
+            {
+                <K7Button Size="sm" Color="primary" OnClick="RetryPathsAsync" Disabled="_isQueueing">@L["Retry"]</K7Button>
+            }
+            else if (DiagnosticIssueText.IsDecided(entry.Issue))
+            {
+                <K7Button Size="sm" Variant="outlined" data-zone-link="" Href="@BuildDecideHref(entry.Issue)">@L["Decide"]</K7Button>
+            }
+            else if (DiagnosticIssueTaxonomy.NeedsAdministrator(entry.Issue))
+            {
+                <K7Button Size="sm" Variant="outlined" data-zone-link="" Href="@BuildDetailsHref(entry.Issue)">
+                    @(entry.Issue == DiagnosticIssue.SuspectedDuplicateMedia ? L["View"] : L["Identify"])
+                </K7Button>
+            }
+            else
+            {
+                <K7Button Size="sm" Variant="outlined" OnClick="@(() => FixAllAsync(entry))" Disabled="_isQueueing"
+                          AriaLabel="@string.Format(L["RepairNamed"], DiagnosticIssueText.Label(L, entry.Issue))">
+                    @L["Repair"]
+                </K7Button>
+            }
+        </text>;
+}

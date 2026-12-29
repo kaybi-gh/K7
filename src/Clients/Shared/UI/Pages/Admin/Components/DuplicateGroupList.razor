@@ -1,0 +1,61 @@
+@namespace K7.Clients.Shared.UI.Pages.Admin.Components
+@using K7.Shared.Dtos.Diagnostics
+@inject IStringLocalizer<AdminDiagnosticsPanel> L
+@inject IStringLocalizer<SharedResource> S
+
+@if (Groups.Count == 0)
+{
+    <K7EmptyState Icon="@Phosphor.MagnifyingGlass" Title="@L["SearchEmpty"]" Subtitle="@L["SearchEmptyHint"]" />
+}
+else
+{
+    <ul class="duplicate-groups">
+        @foreach (var group in Groups)
+        {
+            <li class="duplicate-group" id="@GroupId(group)" @key="group">
+                @if (!group.CanMerge)
+                {
+                    <p class="duplicate-group__note">@L[DuplicateEntryText.IsFilmAndEpisode(group) ? "FilmAndEpisodeHint" : "WrongIdHint"]</p>
+                }
+                @for (var i = 0; i < group.Entries.Count; i++)
+                {
+                    var entry = group.Entries[i];
+                    var name = DuplicateEntryText.Name(entry);
+                    <div class="duplicate-group__entry" @key="entry.Id">
+                        <div class="duplicate-group__title">
+                            <LibraryTableMediaTitle ImageUrl="@GetPictureUrl(entry)"
+                                                    MediaType="@entry.MediaType?.ToString()"
+                                                    Title="@name"
+                                                    Subtitle="@string.Join(" · ", DuplicateEntryText.Facts(L, S, group, entry))"
+                                                    Href="@entry.Url"
+                                                    AlignThumbs="true"
+                                                    ThumbSize="TableMediaThumbHelper.Size.Large" />
+                        </div>
+                        <div class="duplicate-group__actions">
+                            @if (group.CanMerge && i == 0)
+                            {
+                                <span class="duplicate-group__fullest">@L["Fullest"]</span>
+                            }
+                            @if (group.CanMerge)
+                            {
+                                <K7Button Size="sm" Variant="outlined" Disabled="Disabled"
+                                          AriaLabel="@string.Format(L["KeepThisNamed"], name)"
+                                          OnClick="@(() => OnKeep.InvokeAsync((group, entry)))">@L["KeepThis"]</K7Button>
+                            }
+                            else if (DuplicateEntryText.CanReIdentify(entry))
+                            {
+                                <K7Button Size="sm" Variant="outlined" Disabled="Disabled"
+                                          OnClick="@(() => OnReIdentify.InvokeAsync((group, entry)))">@L["ReIdentifyThis"]</K7Button>
+                            }
+                        </div>
+                    </div>
+                }
+                <div class="duplicate-group__ignore">
+                    <K7Button Size="sm" Variant="text" Disabled="Disabled" OnClick="@(() => OnIgnore.InvokeAsync(group))">
+                        @L[DuplicateEntryText.IsFilmAndEpisode(group) ? "KeepBoth" : "Ignore"]
+                    </K7Button>
+                </div>
+            </li>
+        }
+    </ul>
+}

@@ -70,6 +70,7 @@ public interface IApplicationDbContext // How to put this into domain?
     DbSet<ContentRestrictionProfile> ContentRestrictionProfiles { get; }
     DbSet<MediaRecommendation> MediaRecommendations { get; }
     DbSet<LibraryScanIssue> ScanIssues { get; }
+    DbSet<IgnoredDiagnostic> IgnoredDiagnostics { get; }
     DbSet<Download> Downloads { get; }
     DbSet<NotificationRule> NotificationRules { get; }
     DbSet<UserScrobblerAccount> UserScrobblerAccounts { get; }

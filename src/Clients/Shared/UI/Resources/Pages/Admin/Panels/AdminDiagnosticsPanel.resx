@@ -19,81 +19,36 @@
   </xsd:schema>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
-  <data name="Title" xml:space="preserve"><value>Diagnostic</value></data>
   <data name="Refresh" xml:space="preserve"><value>Rafraîchir</value></data>
-  <data name="AllIssues" xml:space="preserve"><value>Total</value></data>
-  <data name="SeverityErrors" xml:space="preserve"><value>Erreurs</value></data>
-  <data name="SeverityWarnings" xml:space="preserve"><value>Avertissements</value></data>
   <data name="SeverityInfo" xml:space="preserve"><value>Info</value></data>
-  <data name="NoData" xml:space="preserve"><value>Aucune donnée disponible.</value></data>
   <data name="AllClear" xml:space="preserve"><value>Tout fonctionne parfaitement</value></data>
   <data name="Empty" xml:space="preserve"><value>Aucun problème</value></data>
   <data name="EmptyDescription" xml:space="preserve"><value>Tout semble en ordre, ou aucun élément ne correspond aux filtres.</value></data>
-  <data name="EntityAndProblemCount" xml:space="preserve"><value>{0} élément(s) · {1} problème(s)</value></data>
-  <data name="MediaSection" xml:space="preserve"><value>Médias</value></data>
-  <data name="TotalMedia" xml:space="preserve"><value>Total</value></data>
   <data name="MissingPictures" xml:space="preserve"><value>Images manquantes</value></data>
   <data name="MissingMetadata" xml:space="preserve"><value>Métadonnées manquantes</value></data>
-  <data name="MissingExternalId" xml:space="preserve"><value>Identifiant externe manquant</value></data>
-  <data name="MissingFiles" xml:space="preserve"><value>Fichiers manquants</value></data>
-  <data name="StaleMetadata" xml:space="preserve"><value>Métadonnées obsolètes</value></data>
-  <data name="IndexedFilesSection" xml:space="preserve"><value>Fichiers source</value></data>
-  <data name="TotalFiles" xml:space="preserve"><value>Total</value></data>
-  <data name="OrphanFiles" xml:space="preserve"><value>Fichier hors catalogue</value></data>
-  <data name="UnidentifiedFiles" xml:space="preserve"><value>Fichiers non identifiés</value></data>
-  <data name="MissingFileMetadata" xml:space="preserve"><value>Métadonnées fichier manquantes</value></data>
+  <data name="MissingExternalId" xml:space="preserve"><value>Titres non reconnus</value></data>
+  <data name="StaleMetadata" xml:space="preserve"><value>Métadonnées anciennes</value></data>
+  <data name="OrphanFiles" xml:space="preserve"><value>Fichiers non identifiés</value></data>
+  <data name="MissingFileMetadata" xml:space="preserve"><value>Fichiers non analysés</value></data>
   <data name="MissingHlsSegments" xml:space="preserve"><value>Segments HLS manquants</value></data>
   <data name="MissingChapters" xml:space="preserve"><value>Chapitres non extraits</value></data>
   <data name="ActionExtractChapters" xml:space="preserve"><value>Extraire les chapitres</value></data>
-  <data name="MissingThemeSong" xml:space="preserve"><value>Thème non généré</value></data>
+  <data name="MissingThemeSong" xml:space="preserve"><value>Thèmes musicaux manquants</value></data>
   <data name="ActionExtractThemeSong" xml:space="preserve"><value>Générer le thème</value></data>
-  <data name="MissingIntroOutro" xml:space="preserve"><value>Intro/outro manquant</value></data>
-  <data name="DuplicateExternalId" xml:space="preserve"><value>Doublon (identifiant externe partagé)</value></data>
-  <data name="SuspectedDuplicateMedia" xml:space="preserve"><value>Doublon suspecté (même identité)</value></data>
+  <data name="MissingIntroOutro" xml:space="preserve"><value>Génériques non repérés</value></data>
+  <data name="DuplicateExternalId" xml:space="preserve"><value>Doublons</value></data>
+  <data name="SuspectedDuplicateMedia" xml:space="preserve"><value>Doublons possibles</value></data>
   <data name="ActionDetectIntroOutro" xml:space="preserve"><value>Détecter intros/outros</value></data>
   <data name="MissingAudioAnalysis" xml:space="preserve"><value>Analyse audio manquante</value></data>
-  <data name="MissingMembers" xml:space="preserve"><value>Membres manquants</value></data>
-  <data name="BackgroundTasksSection" xml:space="preserve"><value>Tâches d'arrière-plan</value></data>
-  <data name="PendingTasks" xml:space="preserve"><value>En attente</value></data>
-  <data name="FailedTasks" xml:space="preserve"><value>Échouées</value></data>
-  <data name="ItemsTitle" xml:space="preserve"><value>Détails</value></data>
-  <data name="ClearFilters" xml:space="preserve"><value>Effacer les filtres</value></data>
-  <data name="FilterLibrary" xml:space="preserve"><value>Bibliothèque</value></data>
-  <data name="FilterSeverity" xml:space="preserve"><value>Sévérité</value></data>
-  <data name="FilterEntityType" xml:space="preserve"><value>Type</value></data>
-  <data name="FilterIssue" xml:space="preserve"><value>Problème</value></data>
-  <data name="EntityTypeMedia" xml:space="preserve"><value>Média</value></data>
-  <data name="EntityTypeIndexedFile" xml:space="preserve"><value>Fichier source</value></data>
-  <data name="EntityTypeLibrary" xml:space="preserve"><value>Bibliothèque</value></data>
-  <data name="EntityTypePerson" xml:space="preserve"><value>Personne</value></data>
-  <data name="MediaTypeMovie" xml:space="preserve"><value>Film</value></data>
-  <data name="MediaTypeSerie" xml:space="preserve"><value>Série</value></data>
-  <data name="MediaTypeSerieSeason" xml:space="preserve"><value>Saison</value></data>
-  <data name="MediaTypeSerieEpisode" xml:space="preserve"><value>Épisode</value></data>
-  <data name="MediaTypeMusicArtist" xml:space="preserve"><value>Artiste</value></data>
-  <data name="MediaTypeMusicAlbum" xml:space="preserve"><value>Album</value></data>
-  <data name="MediaTypeMusicTrack" xml:space="preserve"><value>Morceau</value></data>
-  <data name="NoItems" xml:space="preserve"><value>Aucun élément.</value></data>
+  <data name="MissingMembers" xml:space="preserve"><value>Membres d'artistes manquants</value></data>
   <data name="ColName" xml:space="preserve"><value>Nom</value></data>
   <data name="ColLibrary" xml:space="preserve"><value>Bibliothèque</value></data>
-  <data name="ColType" xml:space="preserve"><value>Type</value></data>
-  <data name="ColIssues" xml:space="preserve"><value>Problèmes</value></data>
-  <data name="ColSeverity" xml:space="preserve"><value>Sévérité</value></data>
-  <data name="ColActions" xml:space="preserve"><value>Actions</value></data>
-  <data name="AriaRefreshMetadata" xml:space="preserve"><value>Rafraîchir les métadonnées</value></data>
-  <data name="RefreshMetadataSent" xml:space="preserve"><value>Rafraîchissement des métadonnées lancé en tâche de fond.</value></data>
-  <data name="GoToMedia" xml:space="preserve"><value>Voir le média</value></data>
-  <data name="ExtractMetadata" xml:space="preserve"><value>Extraire les métadonnées du fichier</value></data>
-  <data name="ComputeHls" xml:space="preserve"><value>Calculer les segments HLS</value></data>
-  <data name="FixSelected" xml:space="preserve"><value>Corriger ({0})</value></data>
   <data name="FixQueued" xml:space="preserve"><value>Correction lancée en tâche de fond.</value></data>
-  <data name="BulkFixQueued" xml:space="preserve"><value>{0} correction(s) lancée(s) en tâche de fond.</value></data>
   <data name="DetailMissingPictures" xml:space="preserve"><value>Manquant : {0}</value></data>
   <data name="DetailMissingIntroOutro" xml:space="preserve"><value>Manquant : {0}</value></data>
   <data name="DetailStaleRefreshed" xml:space="preserve"><value>Dernier rafraîchissement : {0} (seuil : {1} jours)</value></data>
   <data name="DetailNeverRefreshed" xml:space="preserve"><value>Jamais rafraîchi</value></data>
   <data name="AcrossLibraries" xml:space="preserve"><value>{0} bibliothèques</value></data>
-  <data name="SeverityTotalsHint" xml:space="preserve"><value>Les totaux comptent les occurrences par sévérité. Les cartes ci-dessous comptent par type de problème et peuvent mélanger fichiers source et médias.</value></data>
   <data name="ActionRefresh" xml:space="preserve"><value>Rafraîchir</value></data>
   <data name="ActionReidentify" xml:space="preserve"><value>Ré-identifier</value></data>
   <data name="ActionExtract" xml:space="preserve"><value>Extraire</value></data>
@@ -103,10 +58,7 @@
   <data name="ActionMergeDuplicates" xml:space="preserve"><value>Fusionner</value></data>
   <data name="ReIdentifyIndexedFileDialogTitle" xml:space="preserve"><value>Ré-identifier le fichier</value></data>
   <data name="ReIdentifyIndexedFileSent" xml:space="preserve"><value>Ré-identification lancée.</value></data>
-  <data name="QueueAllFixes" xml:space="preserve"><value>Tout corriger ({0})</value></data>
-  <data name="FixAll" xml:space="preserve"><value>Tout corriger</value></data>
   <data name="AllFixesQueued" xml:space="preserve"><value>{0} correction(s) lancée(s) en tâche de fond.</value></data>
-  <data name="DuplicatesMerged" xml:space="preserve"><value>{0} doublon(s) fusionné(s).</value></data>
   <data name="AllLibraries" xml:space="preserve"><value>Toutes les bibliothèques</value></data>
   <data name="ConfirmBulkFixTitle" xml:space="preserve"><value>Lancer les corrections en masse ?</value></data>
   <data name="ConfirmBulkFixMessage" xml:space="preserve"><value>{0} élément(s) seront traités pour "{1}" ({2}) dans {3}. Des tâches de fond seront créées et peuvent solliciter fortement le serveur pendant un moment.
@@ -140,35 +92,18 @@ Résultat attendu : les chapitres apparaissent s'ils existent dans le fichier. S
 Résultat attendu : un fichier thème peut être produit si un audio d'intro utilisable existe. Sinon le thème peut rester manquant.</value></data>
   <data name="ConfirmBulkFixDetail_MissingIntroOutro" xml:space="preserve"><value>Ce qui se passe : file la détection d'intro/outro au niveau saison.
 Résultat attendu : des segments Intro/Outro apparaissent si le détecteur trouve une correspondance fiable. Saisons courtes ou similarité faible peuvent ne rien trouver.</value></data>
-  <data name="ConfirmBulkFixDetail_MissingAudioAnalysis" xml:space="preserve"><value>Ce qui se passe : file l'analyse audio (AudioMuse) des pistes.
-Résultat attendu : l'analyse se termine pour les pistes traitables. En cas d'échec, l'analyse reste manquante.</value></data>
+  <data name="ConfirmBulkFixDetail_MissingAudioAnalysis" xml:space="preserve"><value>K7 écoute chaque piste pour en tirer la forme d'onde, les fondus et le volume. Une piste illisible reste dans la liste.</value></data>
   <data name="ConfirmBulkFixDetail_DuplicateExternalId" xml:space="preserve"><value>Ce qui se passe : fusionne les médias et les personnes qui partagent un identifiant fournisseur. La fiche qui a le plus d'épisodes, de pistes, de fichiers ou de rôles est gardée. Saisons, pistes, albums, fichiers, rôles et état utilisateur sont déplacés. Un même morceau sur deux albums n'est pas fusionné.
 Résultat attendu : le doublon disparaît quand la fiche vide peut être supprimée. S'il reste des données qui empêchent la suppression, la fiche source est conservée.</value></data>
   <data name="ConfirmBulkFixDetail_SuspectedDuplicateMedia" xml:space="preserve"><value>Ce qui se passe : fusionne les artistes musicaux et les personnes qui partagent un nom normalisé et ne sont pas déjà des identités fournisseur distinctes. Une copie sans identifiant rejoint un seul homonyme identifié, ou d'autres copies sans identifiant. La fiche qui a le plus d'albums, de pistes ou de rôles est gardée. Les titres déjà présents sur l'album lisible sont repris depuis l'album sans fichier, puis supprimés de cette coquille. Les films, séries et albums qui ont des fichiers ne sont pas fusionnés.
 Résultat attendu : le doublon disparaît une fois ces titres retirés de la coquille. Un titre absent de l'album lisible reste sur la coquille et n'est plus remonté.</value></data>
-  <data name="InaccessiblePath" xml:space="preserve"><value>Chemin inaccessible</value></data>
-  <data name="FilterBy" xml:space="preserve"><value>Filtrer</value></data>
-  <data name="FilterWorkClass" xml:space="preserve"><value>Classe de travail</value></data>
-  <data name="WorkClassCatalog" xml:space="preserve"><value>Catalogue</value></data>
-  <data name="WorkClassEnrichment" xml:space="preserve"><value>Enrichissement</value></data>
-  <data name="WorkClassPolish" xml:space="preserve"><value>Finition</value></data>
-  <data name="BulkFixHint" xml:space="preserve"><value>Sélectionnez un problème pour corriger en masse.</value></data>
-  <data name="ViewAllIssues" xml:space="preserve"><value>Voir toutes les remontées</value></data>
-  <data name="WorkClassSeeAll" xml:space="preserve"><value>({0} tout voir)</value></data>
+  <data name="InaccessiblePath" xml:space="preserve"><value>Dossiers inaccessibles</value></data>
   <data name="DashboardTitle" xml:space="preserve"><value>Diagnostic</value></data>
-  <data name="DashboardSubtitle" xml:space="preserve"><value>Vue d'ensemble de la santé des bibliothèques.</value></data>
+  <data name="DashboardSubtitle" xml:space="preserve"><value>Ce qui vous attend, et ce que K7 peut réparer.</value></data>
   <data name="HelpAriaLabel" xml:space="preserve"><value>Aide diagnostic</value></data>
   <data name="HelpTitle" xml:space="preserve"><value>Aide diagnostic</value></data>
-  <data name="AppliesToIndexedFile" xml:space="preserve"><value>Fichier source</value></data>
-  <data name="AppliesToMedia" xml:space="preserve"><value>Média</value></data>
-  <data name="AppliesToLibrary" xml:space="preserve"><value>Bibliothèque</value></data>
-  <data name="AppliesToSerie" xml:space="preserve"><value>Série</value></data>
-  <data name="PolishShortcutsTitle" xml:space="preserve"><value>Corrections rapides</value></data>
-  <data name="PerLibraryTitle" xml:space="preserve"><value>Par bibliothèque</value></data>
-  <data name="DetailsTitle" xml:space="preserve"><value>Remontées</value></data>
-  <data name="DetailsSubtitle" xml:space="preserve"><value>Toutes les remontées, avec filtres.</value></data>
-  <data name="MusicIdentificationReview" xml:space="preserve"><value>Identification d'album à vérifier</value></data>
-  <data name="ActionReviewMusicIdentification" xml:space="preserve"><value>Vérifier l'identification</value></data>
+  <data name="DetailsTitle" xml:space="preserve"><value>À traiter</value></data>
+  <data name="MusicIdentificationReview" xml:space="preserve"><value>Albums à confirmer</value></data>
   <data name="MusicIdentificationReviewDialogTitle" xml:space="preserve"><value>Identification de l'album : {0}</value></data>
   <data name="MusicIdentificationCandidateApplied" xml:space="preserve"><value>Album sélectionné. L'identification est mise à jour.</value></data>
   <data name="MusicIdentificationKeptLocal" xml:space="preserve"><value>Album non associé : K7 ne le cherche plus en ligne.</value></data>
@@ -176,4 +111,115 @@ Résultat attendu : le doublon disparaît une fois ces titres retirés de la coq
   <data name="ReviewReason_AmbiguousMatch" xml:space="preserve"><value>Plusieurs albums possibles, aucun assez proche</value></data>
   <data name="ReviewReason_UnconfirmedMatch" xml:space="preserve"><value>Correspondance plausible à confirmer</value></data>
   <data name="ReviewReason_TagsAndFolderDisagree" xml:space="preserve"><value>Les tags et le dossier décrivent des albums différents</value></data>
+  <data name="Hint_OrphanFile" xml:space="preserve"><value>K7 n'a pas trouvé à quel titre ils correspondent.</value></data>
+  <data name="Hint_MissingFileMetadata" xml:space="preserve"><value>K7 n'a pas encore pu lire leur contenu.</value></data>
+  <data name="Hint_InaccessiblePath" xml:space="preserve"><value>Rebranchez le disque ou vérifiez les droits, puis réessayez.</value></data>
+  <data name="Hint_DuplicateExternalId" xml:space="preserve"><value>Plusieurs fiches désignent le même titre.</value></data>
+  <data name="Hint_SuspectedDuplicateMedia" xml:space="preserve"><value>Des fiches portent le même nom, sans preuve que ce soit le même titre.</value></data>
+  <data name="Hint_MissingExternalId" xml:space="preserve"><value>Aucun fournisseur n'est associé : ni affiche ni résumé.</value></data>
+  <data name="Hint_MusicIdentificationReview" xml:space="preserve"><value>La correspondance trouvée est plausible, pas certaine.</value></data>
+  <data name="Hint_MissingMetadata" xml:space="preserve"><value>Des genres ou des dates sont absents.</value></data>
+  <data name="Hint_MissingPictures" xml:space="preserve"><value>Une affiche, un fond ou une pochette est absent.</value></data>
+  <data name="Hint_StaleMetadata" xml:space="preserve"><value>Elles ont dépassé le délai de mise à jour de la bibliothèque.</value></data>
+  <data name="Hint_MissingMembers" xml:space="preserve"><value>Les musiciens de ces artistes sont inconnus.</value></data>
+  <data name="Hint_MissingHlsSegments" xml:space="preserve"><value>Le premier démarrage de la lecture peut être plus lent.</value></data>
+  <data name="Hint_MissingChapters" xml:space="preserve"><value>La barre de lecture n'affiche pas de repères.</value></data>
+  <data name="Hint_MissingThemeSong" xml:space="preserve"><value>La page de la série reste silencieuse.</value></data>
+  <data name="Hint_MissingIntroOutro" xml:space="preserve"><value>Le bouton pour passer le générique n'apparaît pas.</value></data>
+  <data name="Hint_MissingAudioAnalysis" xml:space="preserve"><value>Sans elle, la barre de lecture reste une simple barre.</value></data>
+  <data name="NeedsYou" xml:space="preserve"><value>Nécessite votre intervention</value></data>
+  <data name="K7Alone" xml:space="preserve"><value>K7 peut le faire seul</value></data>
+  <data name="ItemsOnRequest" xml:space="preserve"><value>{0} éléments, sur votre demande</value></data>
+  <data name="Items" xml:space="preserve"><value>{0} éléments</value></data>
+  <data name="StateHealthy" xml:space="preserve"><value>en ordre</value></data>
+  <data name="StateToComplete" xml:space="preserve"><value>à compléter</value></data>
+  <data name="StateToCheck" xml:space="preserve"><value>à vérifier</value></data>
+  <data name="StateBlocked" xml:space="preserve"><value>bloqués</value></data>
+  <data name="StateSummary" xml:space="preserve"><value>{0} en ordre, {1} à compléter, {2} à vérifier, {3} bloqués</value></data>
+  <data name="HeadlinePathOne" xml:space="preserve"><value>Un dossier ne répond plus</value></data>
+  <data name="HeadlinePathMany" xml:space="preserve"><value>{0} dossiers ne répondent plus</value></data>
+  <data name="HeadlinePathHint" xml:space="preserve"><value>Ses titres ne peuvent peut-être pas être lus. Le reste fonctionne.</value></data>
+  <data name="HeadlineNeedsYou" xml:space="preserve"><value>Quelques titres vous attendent</value></data>
+  <data name="HeadlineNeedsYouHint" xml:space="preserve"><value>La lecture fonctionne. Ces titres sont mal rangés ou sans fiche.</value></data>
+  <data name="HeadlineAlone" xml:space="preserve"><value>Rien ne vous attend</value></data>
+  <data name="HeadlineAloneHint" xml:space="preserve"><value>K7 peut encore compléter des titres, quand vous le voulez.</value></data>
+  <data name="Decide" xml:space="preserve"><value>Décider</value></data>
+  <data name="Identify" xml:space="preserve"><value>Identifier</value></data>
+  <data name="View" xml:space="preserve"><value>Voir</value></data>
+  <data name="Retry" xml:space="preserve"><value>Réessayer</value></data>
+  <data name="Repair" xml:space="preserve"><value>Tout réparer</value></data>
+  <data name="RepairNamed" xml:space="preserve"><value>{0} : tout réparer</value></data>
+  <data name="RetryQueued" xml:space="preserve"><value>Nouvelle analyse des dossiers lancée.</value></data>
+  <data name="DecideOneByOne" xml:space="preserve"><value>Décider une par une</value></data>
+  <data name="BackToDiagnostics" xml:space="preserve"><value>Retour au diagnostic</value></data>
+  <data name="Issues" xml:space="preserve"><value>Problèmes</value></data>
+  <data name="SearchTitle" xml:space="preserve"><value>Rechercher un nom</value></data>
+  <data name="RowActions" xml:space="preserve"><value>Actions pour {0}</value></data>
+  <data name="OpenPage" xml:space="preserve"><value>Ouvrir la fiche</value></data>
+  <data name="DecideProgress" xml:space="preserve"><value>{0} sur {1}</value></data>
+  <data name="SameTitle" xml:space="preserve"><value>Est-ce le même titre ?</value></data>
+  <data name="SamePerson" xml:space="preserve"><value>Est-ce la même personne ?</value></data>
+  <data name="SameTitleHint" xml:space="preserve"><value>Les fichiers, les lectures et les avis seront réunis sur la fiche que vous gardez. Si ce sont deux titres différents, réidentifiez celui qui se trompe.</value></data>
+  <data name="SamePersonHint" xml:space="preserve"><value>Ses rôles seront réunis sur la fiche que vous gardez.</value></data>
+  <data name="KeepThis" xml:space="preserve"><value>Garder celle-ci</value></data>
+  <data name="KeepThisNamed" xml:space="preserve"><value>Garder {0}</value></data>
+  <data name="ReIdentifyThis" xml:space="preserve"><value>Réidentifier</value></data>
+  <data name="ReIdentifyTitle" xml:space="preserve"><value>Réidentifier le titre</value></data>
+  <data name="Later" xml:space="preserve"><value>Plus tard</value></data>
+  <data name="MergeQueued" xml:space="preserve"><value>Fusion lancée en tâche de fond.</value></data>
+  <data name="DecideDone" xml:space="preserve"><value>C'est tout pour le moment</value></data>
+  <data name="DecideDoneHint" xml:space="preserve"><value>Les décisions prises sont appliquées en tâche de fond.</value></data>
+  <data name="WhichAlbum" xml:space="preserve"><value>Quel est cet album ?</value></data>
+  <data name="NoFile" xml:space="preserve"><value>Aucun fichier</value></data>
+  <data name="FilesMore" xml:space="preserve"><value>{0} et {1} autres</value></data>
+  <data name="Episodes" xml:space="preserve"><value>{0} épisodes</value></data>
+  <data name="Tracks" xml:space="preserve"><value>{0} morceaux</value></data>
+  <data name="Albums" xml:space="preserve"><value>{0} albums</value></data>
+  <data name="Roles" xml:space="preserve"><value>{0} rôles</value></data>
+  <data name="PlayedBy" xml:space="preserve"><value>Lu par {0}</value></data>
+  <data name="NeverPlayed" xml:space="preserve"><value>Jamais lu</value></data>
+  <data name="Reviews" xml:space="preserve"><value>{0} avis</value></data>
+  <data name="NoCandidate" xml:space="preserve"><value>Aucune proposition. Gardez les informations locales, ou cherchez vous-même.</value></data>
+  <data name="KeepLocal" xml:space="preserve"><value>Aucun, garder tel quel</value></data>
+  <data name="UseThis" xml:space="preserve"><value>Choisir</value></data>
+  <data name="SearchMyself" xml:space="preserve"><value>Chercher moi-même</value></data>
+  <data name="RepairOne" xml:space="preserve"><value>Réparer</value></data>
+  <data name="RetryAll" xml:space="preserve"><value>Tout réessayer</value></data>
+  <data name="MergeAll" xml:space="preserve"><value>Tout fusionner</value></data>
+  <data name="Merge" xml:space="preserve"><value>Fusionner</value></data>
+  <data name="SearchEmpty" xml:space="preserve"><value>Aucun résultat</value></data>
+  <data name="SearchEmptyHint" xml:space="preserve"><value>Aucun nom ne contient ce texte.</value></data>
+  <data name="WrongId" xml:space="preserve"><value>Laquelle est mal identifiée ?</value></data>
+  <data name="WrongIdHint" xml:space="preserve"><value>Ces fiches ont le même identifiant alors qu'elles ne peuvent pas être réunies. Corrigez celle qui se trompe.</value></data>
+  <data name="PerLibraryTitle" xml:space="preserve"><value>Par bibliothèque</value></data>
+  <data name="LibraryFine" xml:space="preserve"><value>en ordre</value></data>
+  <data name="LibraryNeedsYou" xml:space="preserve"><value>{0} à voir</value></data>
+  <data name="LibraryAlone" xml:space="preserve"><value>{0} que K7 peut réparer</value></data>
+  <data name="Fullest" xml:space="preserve"><value>La plus complète</value></data>
+  <data name="MergeAllHint" xml:space="preserve"><value>« Tout fusionner » garde la plus complète de chaque groupe.</value></data>
+  <data name="MoreGroups" xml:space="preserve"><value>{0} autres groupes apparaîtront une fois ceux-ci traités.</value></data>
+  <data name="MergeNamedTitle" xml:space="preserve"><value>Réunir ces fiches ?</value></data>
+  <data name="MergeNamedMessage" xml:space="preserve"><value>Toutes les fiches au nom de « {0} » seront réunies en une seule. K7 garde celle qui a le plus de contenu et y déplace le reste.</value></data>
+  <data name="Ignore" xml:space="preserve"><value>Ignorer</value></data>
+  <data name="IgnoreAll" xml:space="preserve"><value>Tout ignorer</value></data>
+  <data name="IgnoreAllTitle" xml:space="preserve"><value>Tout ignorer ?</value></data>
+  <data name="IgnoreAllMessage" xml:space="preserve"><value>{0} élément(s) de « {1} » quitteront cette liste ({2}). Vous les retrouverez dans « Ignorés ». Les suivants s'afficheront normalement.</value></data>
+  <data name="IgnoredDone" xml:space="preserve"><value>{0} élément(s) dans « Ignorés ».</value></data>
+  <data name="Ignored" xml:space="preserve"><value>Ignorés</value></data>
+  <data name="IgnoredHint" xml:space="preserve"><value>K7 ne vous en parle plus et ne les répare pas.</value></data>
+  <data name="IgnoredEmpty" xml:space="preserve"><value>Rien n'est ignoré</value></data>
+  <data name="IgnoredEmptyHint" xml:space="preserve"><value>« Ignorer » range ici ce que vous ne voulez pas traiter.</value></data>
+  <data name="Restore" xml:space="preserve"><value>Rétablir</value></data>
+  <data name="RestoreNamed" xml:space="preserve"><value>Rétablir {0}</value></data>
+  <data name="RestoredDone" xml:space="preserve"><value>{0} élément(s) de retour dans la liste.</value></data>
+  <data name="KeepBoth" xml:space="preserve"><value>Garder les deux</value></data>
+  <data name="FilmAndEpisodeHint" xml:space="preserve"><value>Le même film, rangé aussi en épisode ? Gardez les deux, supprimez-en un, ou réunissez les fichiers au même endroit.</value></data>
+  <data name="TwinSpecial" xml:space="preserve"><value>Aussi en épisode : {0}</value></data>
+  <data name="TwinMovie" xml:space="preserve"><value>Aussi dans les films : {0}</value></data>
+  <data name="TwinTitle" xml:space="preserve"><value>Un film, deux emplacements</value></data>
+  <data name="TwinMessage" xml:space="preserve"><value>« {0} » existe comme film et comme épisode. Les deux se lisent normalement.
+
+Gardez les deux, supprimez-en un, ou réunissez les fichiers au même endroit.</value></data>
+  <data name="WhatToDo" xml:space="preserve"><value>Que faire ?</value></data>
+  <data name="OpenOtherCopy" xml:space="preserve"><value>Ouvrir l'autre fiche</value></data>
 </root>

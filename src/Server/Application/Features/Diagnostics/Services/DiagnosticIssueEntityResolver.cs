@@ -4,6 +4,7 @@ using K7.Server.Application.Helpers;
 using K7.Server.Domain.Entities.Medias;
 using K7.Server.Domain.Entities.Metadatas.Files;
 using K7.Server.Domain.Enums;
+using K7.Shared.Diagnostics;
 using Microsoft.Extensions.Options;
 
 namespace K7.Server.Application.Features.Diagnostics.Services;
@@ -15,6 +16,20 @@ public class DiagnosticIssueEntityResolver(
     private readonly PathsConfiguration _paths = pathsOptions.Value;
 
     public async Task<List<Guid>> ResolveEntityIdsAsync(
+        DiagnosticIssue issue,
+        Guid? libraryId,
+        CancellationToken cancellationToken)
+    {
+        var ids = await ListEntityIdsAsync(issue, libraryId, cancellationToken);
+        if (ids.Count == 0)
+            return ids;
+
+        var ignored = await IgnoredDiagnosticReader.ReadAsync(context, cancellationToken);
+        ids.RemoveAll(id => ignored.Contains((id, DiagnosticIssueTaxonomy.Canonicalize(issue))));
+        return ids;
+    }
+
+    private async Task<List<Guid>> ListEntityIdsAsync(
         DiagnosticIssue issue,
         Guid? libraryId,
         CancellationToken cancellationToken)

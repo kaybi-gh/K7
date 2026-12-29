@@ -1,5 +1,11 @@
 using K7.Server.Application.Common.Configuration;
+using K7.Server.Application.Common.Models;
+using K7.Server.Application.Features.Diagnostics.Commands.IgnoreDiagnosticItems;
 using K7.Server.Application.Features.Diagnostics.Queries.GetDiagnosticItems;
+using K7.Server.Application.Features.Diagnostics.Queries.GetDiagnosticsState;
+using K7.Server.Application.Features.Diagnostics.Queries.GetDiagnosticsSummary;
+using K7.Server.Application.Features.Diagnostics.Queries.GetDuplicateGroups;
+using K7.Server.Application.Features.Diagnostics.Services;
 using K7.Server.Application.Features.Medias.Services.MusicIdentification;
 using K7.Server.Domain.Entities;
 using K7.Server.Domain.Entities.Federation;
@@ -7,6 +13,7 @@ using K7.Server.Domain.Entities.Medias;
 using K7.Server.Domain.Enums;
 using K7.Server.Domain.Models;
 using K7.Server.Infrastructure.Database.Context.Data;
+using K7.Shared.Dtos.Diagnostics;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -43,6 +50,65 @@ public class GetDiagnosticItemsPagingTests
     {
         _context.Dispose();
         _connection.Dispose();
+    }
+
+    [Test]
+    public async Task Handle_ShouldKeepTheNamesThatContainTheText_WhenSearching()
+    {
+        AddMovie("Blue River", 2020);
+        AddMovie("Red Lake", 2020);
+        await _context.SaveChangesAsync();
+
+        var result = await _handler.Handle(
+            new GetDiagnosticItemsQuery
+            {
+                Issues = [DiagnosticIssue.MissingExternalId],
+                Search = " river ",
+                PageNumber = 1,
+                PageSize = 10
+            },
+            CancellationToken.None);
+
+        result.TotalCount.Should().Be(1);
+        result.Items.Should().ContainSingle(i => i.EntityName.Contains("Blue River"));
+    }
+
+    [Test]
+    public async Task State_ShouldCountEachTitleOnceUnderItsWorstIssue()
+    {
+        AddMovie("No id and no poster", 2020);
+        var noPoster = AddMovie("No poster", 2020);
+        AddExternalId(noPoster, "tmdb", "1");
+        await _context.SaveChangesAsync();
+        var rows = await _handler.Handle(
+            new GetDiagnosticItemsQuery { PageNumber = 1, PageSize = 50 }, CancellationToken.None);
+
+        var state = await new GetDiagnosticsStateQueryHandler(_context, Options.Create(new PathsConfiguration()))
+            .Handle(new GetDiagnosticsStateQuery { LibraryId = _libraryId }, CancellationToken.None);
+
+        state.BlockedCount.Should().Be(rows.Items.Count(i => i.Severity == DiagnosticSeverity.Error));
+        state.ToCheckCount.Should().Be(rows.Items.Count(i => i.Severity == DiagnosticSeverity.Warning));
+        state.ToCompleteCount.Should().Be(rows.Items.Count(i => i.Severity == DiagnosticSeverity.Info));
+        (state.HealthyCount + state.BlockedCount + state.ToCheckCount + state.ToCompleteCount).Should().Be(2);
+    }
+
+    [Test]
+    public async Task Duplicates_ShouldGroupTheEntriesThatShareAnId()
+    {
+        var first = AddMovie("Twin", 2020);
+        var second = AddMovie("Twin again", 2021);
+        AddMovie("Alone", 2020);
+        AddExternalId(first, "tmdb", "7");
+        AddExternalId(second, "tmdb", "7");
+        await _context.SaveChangesAsync();
+
+        var result = await new GetDuplicateGroupsQueryHandler(_context)
+            .Handle(new GetDuplicateGroupsQuery { LibraryId = _libraryId }, CancellationToken.None);
+
+        result.TotalCount.Should().Be(1);
+        result.Groups.Should().ContainSingle().Which.Entries.Select(e => e.Id).Should().BeEquivalentTo([first, second]);
+        result.Groups[0].CanMerge.Should().BeTrue();
+        result.Groups[0].Entries.Should().OnlyContain(e => e.Url != null && e.ContentCount == null);
     }
 
     [Test]
@@ -698,6 +764,263 @@ public class GetDiagnosticItemsPagingTests
         // Kept local is not a blanket dismiss: the album has no cover, and that still shows.
         unfiltered.Items.Should().ContainSingle(i => i.EntityId == keptLocal)
             .Which.Issues.Should().Equal(DiagnosticIssue.MissingPictures);
+    }
+
+    [Test]
+    public async Task Handle_ShouldFillEveryPage_WhenSomeMediasOnlyLookLikeIssues()
+    {
+        // No genre and only a Spotify id: nothing an administrator can fix, so no row and no count.
+        for (var i = 0; i < 12; i++)
+            AddCompleteMovie($"Alpha {i:D2}", "spotify");
+
+        var listed = new List<Guid>();
+        for (var i = 0; i < 7; i++)
+            listed.Add(AddCompleteMovie($"Bravo {i:D2}", "tmdb"));
+
+        await _context.SaveChangesAsync();
+
+        var pages = await ReadAllPagesAsync(entityType: null, severity: null);
+
+        pages.Should().OnlyContain(page => page.TotalCount == 7);
+        pages.Select(page => page.Items.Count).Should().Equal(5, 2);
+        pages.SelectMany(page => page.Items).Select(item => item.EntityId).Should().BeEquivalentTo(listed);
+    }
+
+    [TestCase(DiagnosticSeverity.Error, 6)]
+    [TestCase(DiagnosticSeverity.Warning, 3)]
+    [TestCase(DiagnosticSeverity.Info, 16)]
+    public async Task Handle_ShouldCountOnlyTheSeverity_WhenFilteringBySeverity(DiagnosticSeverity severity, int expected)
+    {
+        for (var i = 0; i < 10; i++)
+            AddExternalId(AddMovie($"Alpha {i:D2}", 2000 + i), "tmdb", $"{i}");
+        for (var i = 0; i < 3; i++)
+            AddMovie($"Zulu {i}", 2020 + i);
+        for (var i = 0; i < 3; i++)
+            AddAlbum($"Yankee {i}", album => album.IdentificationReviewReason = MusicIdentificationReviewReason.NoMatch);
+        await _context.SaveChangesAsync();
+
+        var pages = await ReadAllPagesAsync(DiagnosticEntityType.Media, severity);
+
+        var items = pages.SelectMany(page => page.Items).ToList();
+        pages.Should().OnlyContain(page => page.TotalCount == expected);
+        pages.SkipLast(1).Should().OnlyContain(page => page.Items.Count == 5);
+        items.Should().HaveCount(expected).And.OnlyContain(item => item.Severity == severity);
+    }
+
+    [Test]
+    public async Task Handle_ShouldKeepOneOrderAcrossPages_WhenSeveritiesAreMixed()
+    {
+        for (var i = 0; i < 10; i++)
+            AddExternalId(AddMovie($"Alpha {i:D2}", 2000 + i), "tmdb", $"{i}");
+        for (var i = 0; i < 8; i++)
+            AddMovie($"Zulu {i}", 2010 + i);
+        await _context.SaveChangesAsync();
+
+        var items = (await ReadAllPagesAsync(entityType: null, severity: null))
+            .SelectMany(page => page.Items)
+            .ToList();
+
+        items.Select(item => item.EntityId).Should().OnlyHaveUniqueItems().And.HaveCount(18);
+        items.Select(item => item.Severity).Should().BeInDescendingOrder();
+        items.Take(8).Should().OnlyContain(item => item.EntityName.StartsWith("Zulu"));
+    }
+
+    [Test]
+    public async Task Ignore_ShouldTakeTheLineOutOfEveryView_AndGiveItBack()
+    {
+        var kept = AddMovie("Kept", 2020);
+        var ignored = AddMovie("Ignored", 2020);
+        await _context.SaveChangesAsync();
+        var before = await SummarizeAsync();
+
+        (await IgnoreAsync(DiagnosticIssue.MissingExternalId, [ignored])).Should().Be(1);
+
+        (await ListAsync(DiagnosticIssue.MissingExternalId)).Should().Equal(kept);
+        (await ListAsync(DiagnosticIssue.MissingExternalId, ignored: true)).Should().Equal(ignored);
+        // Another issue of the same title still shows.
+        (await ListAsync(DiagnosticIssue.MissingPictures)).Should().BeEquivalentTo([kept, ignored]);
+        var after = await SummarizeAsync();
+        after.MediaMissingExternalIdCount.Should().Be(before.MediaMissingExternalIdCount - 1);
+        after.MediaMissingPicturesCount.Should().Be(before.MediaMissingPicturesCount);
+
+        (await IgnoreAsync(DiagnosticIssue.MissingExternalId, [ignored], ignore: false)).Should().Be(1);
+
+        (await ListAsync(DiagnosticIssue.MissingExternalId)).Should().BeEquivalentTo([kept, ignored]);
+        _context.IgnoredDiagnostics.Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task Ignore_ShouldCountTheTitleAsFineAndSkipItInRepairs()
+    {
+        var movie = AddMovie("No poster", 2020);
+        AddExternalId(movie, "spotify", "1");
+        AddFile(movie);
+        await _context.SaveChangesAsync();
+
+        await IgnoreAsync(DiagnosticIssue.MissingPictures, [movie]);
+
+        var paths = Options.Create(new PathsConfiguration());
+        var ids = await new DiagnosticIssueEntityResolver(_context, paths)
+            .ResolveEntityIdsAsync(DiagnosticIssue.MissingPictures, null, CancellationToken.None);
+        ids.Should().BeEmpty();
+        var state = await new GetDiagnosticsStateQueryHandler(_context, paths)
+            .Handle(new GetDiagnosticsStateQuery(), CancellationToken.None);
+        state.IgnoredCount.Should().Be(1);
+    }
+
+    [Test]
+    public async Task Ignore_ShouldHideTheGroupUntilANewCopyComes()
+    {
+        var first = AddMovie("Twin", 2020);
+        var second = AddMovie("Twin again", 2021);
+        AddExternalId(first, "tmdb", "7");
+        AddExternalId(second, "tmdb", "7");
+        await _context.SaveChangesAsync();
+        var groups = new GetDuplicateGroupsQueryHandler(_context);
+
+        await IgnoreAsync(DiagnosticIssue.DuplicateExternalId, [first, second]);
+        (await groups.Handle(new GetDuplicateGroupsQuery(), CancellationToken.None)).TotalCount.Should().Be(0);
+        (await IgnoreAsync(DiagnosticIssue.DuplicateExternalId, [first], ignore: false)).Should().Be(2, "the copies go together");
+        await IgnoreAsync(DiagnosticIssue.DuplicateExternalId, [first]);
+
+        AddExternalId(AddMovie("Third", 2022), "tmdb", "7");
+        await _context.SaveChangesAsync();
+        (await groups.Handle(new GetDuplicateGroupsQuery(), CancellationToken.None))
+            .Groups.Should().ContainSingle().Which.Entries.Should().HaveCount(3);
+    }
+
+    [Test]
+    public async Task Ignore_ShouldTakeEveryLineOfTheIssue_WhenNoneIsNamed()
+    {
+        AddMovie("Blue River", 2020);
+        AddMovie("Blue Lake", 2020);
+        var other = AddMovie("Red Lake", 2020);
+        await _context.SaveChangesAsync();
+
+        (await IgnoreAsync(DiagnosticIssue.MissingExternalId, ids: null, search: "blue")).Should().Be(2);
+
+        (await ListAsync(DiagnosticIssue.MissingExternalId)).Should().Equal(other);
+    }
+
+    [Test]
+    public async Task Ignore_ShouldFollowTheFolder_WhenAScanWritesItsIssueAgain()
+    {
+        AddScanIssue("/media/locked");
+        await _context.SaveChangesAsync();
+        await IgnoreAsync(DiagnosticIssue.InaccessiblePath, ids: null);
+
+        _context.ScanIssues.RemoveRange(_context.ScanIssues);
+        AddScanIssue("/media/locked");
+        AddScanIssue("/media/other");
+        await _context.SaveChangesAsync();
+
+        var result = await _handler.Handle(
+            new GetDiagnosticItemsQuery { Issue = DiagnosticIssue.InaccessiblePath, PageNumber = 1, PageSize = 10 },
+            CancellationToken.None);
+        result.Items.Should().ContainSingle().Which.EntityName.Should().Be("/media/other");
+    }
+
+    [Test]
+    public async Task Handle_ShouldNameTheOtherCopy_WhenAMovieIsAlsoASpecial()
+    {
+        var movie = AddMovie("The Film", 2020);
+        AddExternalId(movie, "tmdb", "42");
+        AddFile(movie);
+        var serie = new Serie { Id = Guid.NewGuid(), Title = "The Show" };
+        var season = new SerieSeason { Id = Guid.NewGuid(), Title = "Specials", SeasonNumber = 0, Serie = serie, SerieId = serie.Id };
+        var special = new SerieEpisode
+        {
+            Id = Guid.NewGuid(),
+            Title = "The Film (special)",
+            EpisodeNumber = 5,
+            Serie = serie,
+            SerieId = serie.Id,
+            Season = season,
+            SeasonId = season.Id
+        };
+        _context.Medias.AddRange(serie, season, special);
+        AddExternalId(special.Id, "tmdbmovie", "42");
+        AddFile(special.Id);
+        await _context.SaveChangesAsync();
+
+        var result = await _handler.Handle(
+            new GetDiagnosticItemsQuery { Issue = DiagnosticIssue.SuspectedDuplicateMedia, PageNumber = 1, PageSize = 10 },
+            CancellationToken.None);
+
+        result.Items.Select(i => i.EntityId).Should().BeEquivalentTo([movie, special.Id]);
+        result.Items.Single(i => i.EntityId == movie).SpecialTwin.Should().BeEquivalentTo(new { IsSpecial = true, Name = "The Show - S00E05" });
+        result.Items.Single(i => i.EntityId == special.Id).SpecialTwin!.Name.Should().Be("The Film");
+        (await SummarizeAsync()).SuspectedDuplicateMediaCount.Should().Be(2);
+
+        // Both copies go together.
+        (await IgnoreAsync(DiagnosticIssue.SuspectedDuplicateMedia, [movie])).Should().Be(2);
+        (await SummarizeAsync()).SuspectedDuplicateMediaCount.Should().Be(0);
+    }
+
+    private Task<int> IgnoreAsync(DiagnosticIssue issue, IReadOnlyList<Guid>? ids, bool ignore = true, string? search = null) =>
+        new IgnoreDiagnosticItemsCommandHandler(_context, Options.Create(new PathsConfiguration())).Handle(
+            new IgnoreDiagnosticItemsCommand { Issue = issue, EntityIds = ids, Ignored = ignore, Search = search },
+            CancellationToken.None);
+
+    private async Task<List<Guid>> ListAsync(DiagnosticIssue issue, bool ignored = false) =>
+        (await _handler.Handle(
+            new GetDiagnosticItemsQuery { Issue = issue, Ignored = ignored, PageNumber = 1, PageSize = 50 },
+            CancellationToken.None)).Items.Select(i => i.EntityId).ToList();
+
+    private async Task<LibraryHealthSummaryDto> SummarizeAsync() =>
+        (await new GetDiagnosticsSummaryQueryHandler(_context, Options.Create(new PathsConfiguration()))
+            .Handle(new GetDiagnosticsSummaryQuery(), CancellationToken.None)).Single(s => s.LibraryId == _libraryId);
+
+    private void AddScanIssue(string path) => _context.ScanIssues.Add(new LibraryScanIssue
+    {
+        Id = Guid.NewGuid(),
+        LibraryId = _libraryId,
+        Path = path,
+        ErrorMessage = "denied",
+        DetectedAt = DateTimeOffset.UtcNow
+    });
+
+    private void AddFile(Guid mediaId) => _context.IndexedFiles.Add(new IndexedFile
+    {
+        Id = Guid.NewGuid(),
+        LibraryId = _libraryId,
+        MediaId = mediaId,
+        Name = "file",
+        Extension = ".mkv",
+        Path = $"/media/{mediaId}/file.mkv",
+        Hash = (uint)mediaId.GetHashCode(),
+        Size = 1
+    });
+
+    private async Task<List<PaginatedList<DiagnosticItemDto>>> ReadAllPagesAsync(
+        DiagnosticEntityType? entityType,
+        DiagnosticSeverity? severity)
+    {
+        var pages = new List<PaginatedList<DiagnosticItemDto>>();
+        do
+        {
+            pages.Add(await _handler.Handle(
+                new GetDiagnosticItemsQuery
+                {
+                    EntityType = entityType,
+                    Severity = severity,
+                    PageNumber = pages.Count + 1,
+                    PageSize = 5
+                },
+                CancellationToken.None));
+        }
+        while (pages[^1].HasNextPage);
+
+        return pages;
+    }
+
+    private Guid AddCompleteMovie(string title, string providerName)
+    {
+        var id = AddMovie(title, 2020);
+        AddExternalId(id, providerName, $"{providerName}-{title}");
+        foreach (var type in new[] { MetadataPictureType.Poster, MetadataPictureType.Backdrop })
+            _context.MetadataPictures.Add(new MetadataPicture { Id = Guid.NewGuid(), MediaId = id, Type = type });
+        return id;
     }
 
     private Guid AddAlbum(string title, Action<MusicAlbum> configure, Guid? libraryId = null, bool withFile = true)

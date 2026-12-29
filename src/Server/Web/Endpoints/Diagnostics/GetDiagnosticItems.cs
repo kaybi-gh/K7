@@ -19,6 +19,8 @@ public class GetDiagnosticItems : IEndpoint
             [FromQuery] DiagnosticEntityType? entityType,
             [FromQuery(Name = "issue")] DiagnosticIssue[]? issues,
             [FromQuery] DiagnosticSeverity? severity,
+            [FromQuery] string? search,
+            [FromQuery] bool ignored = false,
             [FromQuery] int pageNumber = 1,
             [FromQuery] int pageSize = PagingDefaults.DefaultPageSize,
             CancellationToken cancellationToken = default) =>
@@ -29,6 +31,8 @@ public class GetDiagnosticItems : IEndpoint
                 EntityType = entityType,
                 Issues = issues is { Length: > 0 } ? issues : null,
                 Severity = severity,
+                Search = search,
+                Ignored = ignored,
                 PageNumber = pageNumber,
                 PageSize = pageSize
             };

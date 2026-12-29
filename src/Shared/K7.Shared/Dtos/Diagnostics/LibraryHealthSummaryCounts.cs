@@ -148,6 +148,32 @@ public static class LibraryHealthSummaryCounts
     private static bool IssueBelongsToEntityType(DiagnosticIssue issue, DiagnosticEntityType entityType) =>
         DiagnosticIssueTaxonomy.GetEntityType(issue) == entityType;
 
+    /// <summary>The summary once <paramref name="count"/> lines of an issue are ignored.</summary>
+    public static LibraryHealthSummaryDto Subtract(LibraryHealthSummaryDto summary, DiagnosticIssue issue, int count)
+    {
+        var left = Math.Max(0, CountIssue(summary, issue) - count);
+        return issue switch
+        {
+            DiagnosticIssue.OrphanFile => summary with { OrphanIndexedFileCount = left },
+            DiagnosticIssue.MissingFileMetadata => summary with { MissingFileMetadataCount = left },
+            DiagnosticIssue.MissingHlsSegments => summary with { MissingHlsSegmentsCount = left },
+            DiagnosticIssue.MissingChapters => summary with { MissingChaptersCount = left },
+            DiagnosticIssue.MissingThemeSong => summary with { MissingThemeSongCount = left },
+            DiagnosticIssue.MissingIntroOutro => summary with { MissingIntroOutroCount = left },
+            DiagnosticIssue.MissingPictures => summary with { MediaMissingPicturesCount = left },
+            DiagnosticIssue.MissingMetadata => summary with { MediaMissingMetadataCount = left },
+            DiagnosticIssue.MissingExternalId => summary with { MediaMissingExternalIdCount = left },
+            DiagnosticIssue.StaleMetadata => summary with { StaleMetadataCount = left },
+            DiagnosticIssue.MissingAudioAnalysis => summary with { MissingAudioAnalysisCount = left },
+            DiagnosticIssue.MissingMembers => summary with { MissingMembersCount = left },
+            DiagnosticIssue.DuplicateExternalId => summary with { DuplicateExternalIdCount = left },
+            DiagnosticIssue.SuspectedDuplicateMedia => summary with { SuspectedDuplicateMediaCount = left },
+            DiagnosticIssue.MusicIdentificationReview => summary with { MusicIdentificationReviewCount = left },
+            DiagnosticIssue.InaccessiblePath => summary with { InaccessiblePathCount = left },
+            _ => summary
+        };
+    }
+
     private static int CountIssue(LibraryHealthSummaryDto summary, DiagnosticIssue issue) => issue switch
     {
         DiagnosticIssue.OrphanFile => summary.OrphanIndexedFileCount,

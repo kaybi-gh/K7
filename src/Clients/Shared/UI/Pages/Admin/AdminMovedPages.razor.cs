@@ -18,6 +18,7 @@ public partial class AdminMovedPages
                 "home" => $"{InterfaceSettingsSections.AdminBasePath}/{InterfaceSettingsSections.Home}",
                 "discover" => AdminDiscoverRowsPanel.BasePath,
                 "navigation" => $"{NavigationSettingsSections.AdminBasePath}/{NavigationSettingsSections.Shortcuts}",
+                VideoSettingsSections.ThemeSongs => $"/admin/video-playback/{VideoSettingsSections.ThemeSongs}",
                 _ => "/admin/transcoding"
             },
             replace: true);

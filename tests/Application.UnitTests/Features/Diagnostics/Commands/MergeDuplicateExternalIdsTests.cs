@@ -73,6 +73,26 @@ public class MergeDuplicateExternalIdsTests
     }
 
     [Test]
+    public async Task Handle_ShouldKeepTheChosenEntry_WhenAnotherOneIsFuller()
+    {
+        var fuller = AddSerie("Fuller");
+        AddEpisode(fuller, 1, 1);
+        AddEpisode(fuller, 1, 2);
+        var chosen = AddSerie("Chosen");
+        AddEpisode(chosen, 1, 3);
+        AddExternalId(fuller, "tmdb", "42");
+        AddExternalId(chosen, "tmdb", "42");
+        await _context.SaveChangesAsync();
+
+        await _handler.Handle(
+            new MergeDuplicateExternalIdsCommand { LimitToIds = [fuller, chosen], KeepId = chosen },
+            CancellationToken.None);
+
+        (await _context.Medias.OfType<Serie>().AsNoTracking().Select(s => s.Id).ToListAsync()).Should().Equal(chosen);
+        (await _context.Medias.OfType<SerieEpisode>().AsNoTracking().CountAsync(e => e.SerieId == chosen)).Should().Be(3);
+    }
+
+    [Test]
     public async Task Handle_ShouldMoveSeasonOntoSerieWithMoreEpisodes_AndDropTheDuplicate()
     {
         var populated = AddSerie("Les Carnets de l'apothicaire");

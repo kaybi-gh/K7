@@ -1,4 +1,4 @@
-<!-- english: 2cb31c43 -->
+<!-- english: faf50f73 -->
 
 # Corriger un titre
 
@@ -23,7 +23,7 @@ Réparez une mauvaise correspondance, une affiche ou un texte, sans toucher à v
 <details>
 <summary>Un album avec les mauvais titres</summary>
 
-Ouvrez **Diagnostic**, puis **Identification d'album à vérifier**.
+Ouvrez **Diagnostic**, puis **Albums à confirmer**.
 
 </details>
 
@@ -54,7 +54,7 @@ Ouvrez **Diagnostic**, puis **Identification d'album à vérifier**.
 
 ### Ouvrir Ré-identifier
 
-Le choix est dans le menu, sur la page du titre.
+Le choix est dans le menu, sur la page du titre, sous **Gérer la fiche**.
 
 ### Chercher
 

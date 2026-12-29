@@ -8,9 +8,16 @@ namespace K7.Shared.Interfaces;
 public interface IDiagnosticsService
 {
     Task<List<LibraryHealthSummaryDto>> GetDiagnosticsSummaryAsync(CancellationToken cancellationToken = default);
-    Task<PaginatedListDto<DiagnosticItemDto>> GetDiagnosticItemsAsync(Guid? libraryId = null, DiagnosticEntityType? entityType = null, DiagnosticIssue? issue = null, IReadOnlyCollection<DiagnosticIssue>? issues = null, int pageNumber = 1, int pageSize = 20, DiagnosticSeverity? severity = null, CancellationToken cancellationToken = default);
-    Task<int> FixDiagnosticItemsAsync(IReadOnlyList<Guid> entityIds, DiagnosticFixAction action, CancellationToken cancellationToken = default);
+    Task<PaginatedListDto<DiagnosticItemDto>> GetDiagnosticItemsAsync(Guid? libraryId = null, DiagnosticEntityType? entityType = null, DiagnosticIssue? issue = null, IReadOnlyCollection<DiagnosticIssue>? issues = null, int pageNumber = 1, int pageSize = 20, DiagnosticSeverity? severity = null, string? search = null, bool ignored = false, CancellationToken cancellationToken = default);
+    Task<int> FixDiagnosticItemsAsync(IReadOnlyList<Guid> entityIds, DiagnosticFixAction action, Guid? keepEntityId = null, CancellationToken cancellationToken = default);
+    /// <summary>What is fine and what is not, each element once. Null from a server that predates it.</summary>
+    Task<DiagnosticsStateDto?> GetDiagnosticsStateAsync(Guid? libraryId = null, CancellationToken cancellationToken = default);
+
+    /// <summary>The entries that share a provider id, group by group.</summary>
+    Task<DuplicateGroupsDto> GetDuplicateGroupsAsync(Guid? libraryId = null, CancellationToken cancellationToken = default);
     Task<int> QueueDiagnosticFixesAsync(DiagnosticIssue issue, Guid? libraryId = null, CancellationToken cancellationToken = default);
+    /// <summary>Takes lines out of the lists for good, or puts them back. Answers how many.</summary>
+    Task<int> IgnoreDiagnosticItemsAsync(IgnoreDiagnosticItemsRequest request, CancellationToken cancellationToken = default);
     Task<string?> GetDiagnosticRedactionKeyAsync(CancellationToken cancellationToken = default);
     Task<byte[]> SubmitDiagnosticReportAsync(ClientDiagnosticReportPayload payload, CancellationToken cancellationToken = default);
 

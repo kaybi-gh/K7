@@ -2767,6 +2767,14 @@ var SpatialNav = (function () {
         if (!active) return false;
         if (!zones.sidebar || !zones.body.contains(active)) return false;
 
+        // A page opened from another one of the same entry goes back to it before the sidebar.
+        var parent = visibleZone(zones.body, '[data-zone-back]');
+        if (parent && window.Blazor) {
+            if (historyPosition() > 0) return false;
+            window.Blazor.navigateTo(parent.href, { replaceHistoryEntry: true });
+            return true;
+        }
+
         var entry = currentInZone(zones.sidebar, '.nav-link.active')
             || currentInZone(zones.sidebar, '.nav-group--active .nav-group-toggle')
             || firstInZone(zones.sidebar);

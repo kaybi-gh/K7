@@ -1,357 +1,288 @@
-.diagnostics-dashboard {
+.diagnostics {
     display: flex;
     flex-direction: column;
-    gap: var(--space-5);
+    gap: var(--space-8);
     width: 100%;
-    max-width: 100%;
     min-width: 0;
-    box-sizing: border-box;
     padding: var(--space-4);
 }
 
-.diagnostics-dashboard__section {
+.diagnostics__state {
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
 }
 
-.diagnostics-dashboard__section-title {
+.diagnostics__headline {
     margin: 0;
+    font-family: var(--font-heading);
+    font-size: var(--text-3xl);
+    font-weight: var(--font-bold);
+    line-height: 1.2;
 }
 
-.diagnostics-dashboard__section-heading {
+.diagnostics__headline-hint {
+    margin: 0;
+    color: var(--color-text-secondary);
+}
+
+.diagnostics__bar {
     display: flex;
-    align-items: baseline;
-    gap: var(--space-2);
+    gap: 3px;
+    height: 10px;
+    margin-top: var(--space-2);
+}
+
+/* The room of the bar, until its counts are known. */
+.diagnostics__bar--loading {
+    border-radius: var(--radius-full);
+    background: var(--color-bg-gray);
+}
+
+.diagnostics__part {
+    flex: 1 1 0;
+    min-width: 6px;
+    border-radius: 3px;
+}
+
+.diagnostics__part:first-child {
+    border-start-start-radius: 5px;
+    border-end-start-radius: 5px;
+}
+
+.diagnostics__part:last-child {
+    border-start-end-radius: 5px;
+    border-end-end-radius: 5px;
+}
+
+.diagnostics__part--success { background: color-mix(in srgb, var(--color-success) 70%, var(--color-bg)); }
+.diagnostics__part--info { background: color-mix(in srgb, var(--color-info) 70%, var(--color-bg)); }
+.diagnostics__part--warning { background: var(--color-warning); }
+.diagnostics__part--error { background: var(--color-error); }
+
+.diagnostics__legend {
+    display: flex;
     flex-wrap: wrap;
-}
-
-.diagnostics-dashboard__see-all {
-    padding: 0;
+    gap: var(--space-2) var(--space-6);
     margin: 0;
-    border: 0;
-    background: transparent;
-    color: var(--color-text-muted);
-    font: inherit;
-    font-size: var(--text-sm, 0.875rem);
-    cursor: pointer;
-    border-radius: var(--radius-sm);
-    text-decoration: underline;
-    text-underline-offset: 0.15em;
+    padding: 0;
+    list-style: none;
+    font-size: var(--text-sm);
+    color: var(--color-text-secondary);
 }
 
-.diagnostics-dashboard__see-all:hover {
+.diagnostics__legend li {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.diagnostics__legend strong {
     color: var(--color-text);
-}
-
-.diagnostics-dashboard__see-all:focus-visible {
-    outline: 2px solid var(--color-accent);
-    outline-offset: 2px;
-}
-
-.diagnostics-dashboard__stat-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-    gap: var(--space-3);
-    min-width: 0;
-    width: 100%;
-}
-
-.diagnostics-dashboard__issue-grid {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: var(--space-3);
-}
-
-@media (min-width: 600px) {
-    .diagnostics-dashboard__issue-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-}
-
-@media (min-width: 1100px) {
-    .diagnostics-dashboard__issue-grid {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-}
-
-@media (min-width: 1700px) {
-    .diagnostics-dashboard__issue-grid {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
-}
-
-.diagnostics-dashboard__stat-link {
-    display: block;
-    width: 100%;
-    padding: 0;
-    margin: 0;
-    border: 0;
-    background: transparent;
-    color: inherit;
-    text-align: left;
-    text-decoration: none;
-    cursor: pointer;
-    border-radius: var(--radius-md);
-    transition: opacity var(--transition-fast);
-}
-
-.diagnostics-dashboard__stat-link:hover:not(:disabled):not(.diagnostics-dashboard__stat-link--disabled) {
-    opacity: 0.92;
-}
-
-.diagnostics-dashboard__stat-link:disabled,
-.diagnostics-dashboard__stat-link--disabled {
-    cursor: default;
-}
-
-.diagnostics-dashboard__stat-link:focus-visible {
-    outline: 2px solid var(--color-accent);
-    outline-offset: 2px;
-}
-
-.diagnostics-dashboard__stat-card {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-    padding: var(--space-3);
-    height: 100%;
-    transition: border-color var(--transition-fast), background var(--transition-fast);
-}
-
-.diagnostics-dashboard__stat-link:hover:not(:disabled):not(.diagnostics-dashboard__stat-link--disabled) .diagnostics-dashboard__stat-card {
-    background: var(--color-surface-hover);
-    border-color: var(--color-border-strong, var(--color-border));
-}
-
-.diagnostics-dashboard__issue-card {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-    padding: var(--space-3);
-    height: 100%;
-    min-width: 0;
-}
-
-.diagnostics-dashboard__issue-card-body {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-    flex: 1 1 auto;
-    width: 100%;
-    min-width: 0;
-    padding: 0;
-    margin: 0;
-    border: 0;
-    background: transparent;
-    color: inherit;
-    text-align: left;
-    text-decoration: none;
-    cursor: pointer;
-    border-radius: var(--radius-sm);
-}
-
-.diagnostics-dashboard__issue-card-body:focus-visible {
-    outline: 2px solid var(--color-accent);
-    outline-offset: 2px;
-}
-
-.diagnostics-dashboard__issue-card-footer {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-2);
-    min-width: 0;
-}
-
-.diagnostics-dashboard__issue-card-footer .diagnostics-dashboard__stat-caption {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.diagnostics-dashboard__issue-fix {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-    flex: 0 0 auto;
-    padding: 0;
-    margin: 0;
-    border: 0;
-    background: transparent;
-    color: var(--color-accent-text);
-    font: inherit;
-    font-size: var(--text-sm, 0.875rem);
-    font-weight: 600;
-    line-height: 1.2;
-    cursor: pointer;
-    border-radius: var(--radius-sm);
-    white-space: nowrap;
-}
-
-.diagnostics-dashboard__issue-fix:hover:not(:disabled) {
-    filter: brightness(1.12);
-    text-decoration: underline;
-    text-underline-offset: 0.15em;
-}
-
-.diagnostics-dashboard__issue-fix:focus-visible {
-    outline: 2px solid var(--color-accent);
-    outline-offset: 2px;
-}
-
-.diagnostics-dashboard__issue-fix:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-}
-
-.diagnostics-dashboard__issue-card-main {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: var(--space-2);
-    min-width: 0;
-}
-
-.diagnostics-dashboard__library-table {
-    width: 100%;
-}
-
-.diagnostics-dashboard__library-col-kpi {
-    width: 1%;
-    text-align: right;
-    white-space: nowrap;
-}
-
-.diagnostics-dashboard__library-kpi {
-    display: inline-flex;
-    align-items: center;
-    justify-content: flex-end;
-    min-width: 2rem;
-    padding: 0.1rem 0.25rem;
-    margin: 0;
-    border: 0;
-    background: transparent;
-    color: inherit;
-    text-decoration: none;
-    cursor: pointer;
-    border-radius: var(--radius-sm);
-}
-
-.diagnostics-dashboard__library-kpi:hover:not(:disabled):not(.diagnostics-dashboard__library-kpi--disabled) {
-    background: var(--color-surface-hover);
-}
-
-.diagnostics-dashboard__library-kpi:disabled,
-.diagnostics-dashboard__library-kpi--disabled {
-    cursor: default;
-}
-
-.diagnostics-dashboard__library-kpi:focus-visible {
-    outline: 2px solid var(--color-accent);
-    outline-offset: 2px;
-}
-
-.diagnostics-dashboard__library-kpi-value {
-    font-size: var(--text-sm, 0.875rem);
-    font-weight: var(--font-weight-semibold, 600);
-    line-height: 1.2;
     font-variant-numeric: tabular-nums;
 }
 
-.diagnostics-dashboard__library-kpi-value--ok {
-    color: var(--color-success);
+.diagnostics__dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
 }
 
-.diagnostics-dashboard__library-kpi-value--error {
-    color: var(--color-error);
-}
-
-.diagnostics-dashboard__library-kpi-value--warning {
-    color: var(--color-warning);
-}
-
-.diagnostics-dashboard__library-kpi-value--info {
-    color: var(--color-info);
-}
-
-.diagnostics-dashboard__stat-value,
-.diagnostics-dashboard__issue-count {
+.diagnostics__issues {
     margin: 0;
-    font-size: var(--text-h3-size, 1.75rem);
-    font-weight: var(--font-weight-semibold, 600);
-    line-height: 1.2;
+    padding: 0;
+    list-style: none;
 }
 
-.diagnostics-dashboard__issue-count {
-    font-size: var(--text-body-lg-size, 1.125rem);
+.diagnostics__issue {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    min-height: 68px;
+    padding-inline: var(--space-2);
+    border-radius: var(--radius-md);
 }
 
-.diagnostics-dashboard__stat-hint {
-    margin: 0;
-    color: var(--color-text-muted);
+.diagnostics__issue + .diagnostics__issue::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 1px;
+    pointer-events: none;
+    background: linear-gradient(to right, transparent, var(--color-border-subtle) 20%, var(--color-border-subtle) 80%, transparent);
 }
 
-.diagnostics-dashboard__stat-value--ok {
-    color: var(--color-success);
-}
-
-.diagnostics-dashboard__stat-value--error {
-    color: var(--color-error);
-}
-
-.diagnostics-dashboard__stat-value--warning {
-    color: var(--color-warning);
-}
-
-.diagnostics-dashboard__stat-value--info {
-    color: var(--color-info);
-}
-
-.diagnostics-dashboard__issue-label {
+/* The whole line opens the issue; its button stays above. */
+.diagnostics__issue-link {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: var(--space-4);
     min-width: 0;
-    overflow-wrap: anywhere;
-    white-space: normal;
-}
-
-.diagnostics-dashboard__library-title {
-    display: block;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    padding-block: var(--space-3);
     color: inherit;
     text-decoration: none;
 }
 
-.diagnostics-dashboard__library-title:hover {
-    text-decoration: underline;
-    text-underline-offset: 0.15em;
+.diagnostics__issue-link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius-md);
 }
 
-.diagnostics-dashboard__all-clear {
+.diagnostics__issue-link:focus,
+.diagnostics__issue-link:focus-visible {
+    outline: none;
+    box-shadow: none;
+}
+
+.diagnostics__issue-link:focus-visible::after {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+}
+
+.diagnostics__issue:has(> .diagnostics__issue-link:focus-visible)::before,
+.diagnostics__issue:has(> .diagnostics__issue-link:focus-visible) + .diagnostics__issue::before {
+    content: none;
+}
+
+@media (hover: hover) {
+    .diagnostics__issue:hover {
+        background: var(--color-surface-hover);
+    }
+}
+
+.diagnostics__issue-icon {
+    --diagnostics-tone: var(--color-info);
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: var(--radius-md);
+    background: color-mix(in srgb, var(--diagnostics-tone) 14%, transparent);
+    color: var(--diagnostics-tone);
+}
+
+.diagnostics__issue-icon--error { --diagnostics-tone: var(--color-error); }
+.diagnostics__issue-icon--warning { --diagnostics-tone: var(--color-warning); }
+
+.diagnostics__library-icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: var(--radius-md);
+    background: var(--color-surface-hover);
+    color: var(--color-text-secondary);
+}
+
+.diagnostics__library-counts {
     display: flex;
-    flex-direction: column;
+    flex: none;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-6);
+    justify-content: flex-end;
+    font-size: var(--text-sm);
+    color: var(--color-text-secondary);
+}
+
+.diagnostics__library-counts > span {
+    display: flex;
     align-items: center;
-    justify-content: center;
-    gap: var(--space-3);
-    padding: var(--space-8) var(--space-4);
-    text-align: center;
+    gap: var(--space-2);
+    font-variant-numeric: tabular-nums;
 }
 
-.diagnostics-dashboard__all-clear-title {
-    margin: 0;
-    font-weight: var(--font-weight-semibold, 600);
+.diagnostics__issue-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
 }
 
-@media (max-width: 599.98px) {
-    .diagnostics-dashboard {
-        padding: var(--space-3);
-        gap: var(--space-4);
+.diagnostics__issue-title {
+    font-weight: var(--font-semibold);
+}
+
+.diagnostics__issue-hint {
+    font-size: var(--text-sm);
+    color: var(--color-text-secondary);
+}
+
+.diagnostics__issue-libraries {
+    flex: none;
+    width: 11rem;
+    overflow: hidden;
+    font-size: var(--text-sm);
+    color: var(--color-text-secondary);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.diagnostics__issue-count {
+    flex: none;
+    min-width: 4.5rem;
+    font-family: var(--font-heading);
+    font-size: var(--text-xl);
+    font-weight: var(--font-bold);
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+}
+
+.diagnostics__issue-action {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex: none;
+    justify-content: flex-end;
+    width: 8.5rem;
+}
+
+.diagnostics__issue-caret {
+    flex: none;
+    color: var(--color-text-muted);
+}
+
+.diagnostics__issue-caret--none {
+    visibility: hidden;
+}
+
+@media (max-width: 1099.98px) {
+    .diagnostics__issue-libraries {
+        display: none;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .diagnostics {
+        gap: var(--space-6);
     }
 
-    .diagnostics-dashboard__stat-grid {
-        grid-template-columns: 1fr;
+    .diagnostics__headline {
+        font-size: var(--text-2xl);
+    }
+
+    .diagnostics__issue {
+        gap: var(--space-3);
+        padding-inline: 0;
+    }
+
+    .diagnostics__issue-count {
+        min-width: 0;
+    }
+
+    .diagnostics__library-counts {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    /* The second page has the buttons. */
+    .diagnostics__issue-action {
+        display: none;
     }
 }

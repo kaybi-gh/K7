@@ -221,7 +221,8 @@ controls across a wide screen:
   that work (`layout.css`): for a moment on a computer, always on TV, never with the mouse. They sit in the middle of the action bar; on TV a page without one gives them a line of their own. OK never
   lands on **Follow the server** first. An entry of an index the arrows stop on opens beside it, the focus staying in the index: not in narrow
   windows, nor while something in the page carries `data-unsaved` (`K7SettingsActionBar` sets it). A link to another page of the menu that sits in the content
-  takes `data-zone-link`, so the focus goes into the page it opens. A control reached with the keys shows with
+  takes `data-zone-link`, so the focus goes into the page it opens (on the visible `[data-zone-start]` first, when there is one). A page opened from another one
+  of the same entry (the diagnostics details) marks its back arrow with `data-zone-back`: Escape goes back to the page before, on the line that was left, and only then to the sidebar. A control reached with the keys shows with
   its whole line, above the save bar (`scroll-margin-block` in `layout.css`).
 - Each sub-page is a page of its own, drawn again when the arrows reach its entry: nothing around the detail may
   move meanwhile, and the focus returns to the entry it was last on, which may be ahead of the page. Entries of an index that depend on the server start from the last answer

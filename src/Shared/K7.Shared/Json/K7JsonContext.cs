@@ -147,6 +147,8 @@ namespace K7.Shared.Json;
 [JsonSerializable(typeof(List<LibraryDto>))]
 [JsonSerializable(typeof(List<LibraryGroupDto>))]
 [JsonSerializable(typeof(List<LibraryHealthSummaryDto>))]
+[JsonSerializable(typeof(DiagnosticsStateDto))]
+[JsonSerializable(typeof(DuplicateGroupsDto))]
 [JsonSerializable(typeof(List<LibraryPictureDto>))]
 [JsonSerializable(typeof(List<LibraryStatisticsDto>))]
 [JsonSerializable(typeof(List<LiteMediaDto>))]
@@ -298,6 +300,7 @@ namespace K7.Shared.Json;
 // Request bodies, and results the service returns as read-only lists.
 [JsonSerializable(typeof(global::K7.Shared.Dtos.Diagnostics.FixDiagnosticItemsRequest))]
 [JsonSerializable(typeof(global::K7.Shared.Dtos.Diagnostics.QueueDiagnosticFixesRequest))]
+[JsonSerializable(typeof(global::K7.Shared.Dtos.Diagnostics.IgnoreDiagnosticItemsRequest))]
 [JsonSerializable(typeof(global::K7.Shared.Dtos.Requests.MergeUsersRequest))]
 [JsonSerializable(typeof(global::K7.Shared.Dtos.Requests.MusicIntelligenceSearchRequest))]
 [JsonSerializable(typeof(global::K7.Shared.Dtos.Requests.CreateDeviceRequest))]

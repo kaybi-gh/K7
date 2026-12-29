@@ -87,6 +87,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
     public DbSet<ContentRestrictionProfile> ContentRestrictionProfiles => Set<ContentRestrictionProfile>();
     public DbSet<MediaRecommendation> MediaRecommendations => Set<MediaRecommendation>();
     public DbSet<LibraryScanIssue> ScanIssues => Set<LibraryScanIssue>();
+    public DbSet<IgnoredDiagnostic> IgnoredDiagnostics => Set<IgnoredDiagnostic>();
     public DbSet<Download> Downloads => Set<Download>();
     public DbSet<NotificationRule> NotificationRules => Set<NotificationRule>();
     public DbSet<UserScrobblerAccount> UserScrobblerAccounts => Set<UserScrobblerAccount>();

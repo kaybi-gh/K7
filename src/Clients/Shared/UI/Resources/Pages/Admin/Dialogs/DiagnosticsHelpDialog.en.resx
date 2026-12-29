@@ -19,55 +19,48 @@
   </xsd:schema>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
-  <data name="Intro" xml:space="preserve"><value>The dashboard is a health overview of your libraries. The Details page lists filterable findings and supports fixes. Severity (Error / Warning / Info) classifies findings. Work class (Catalog / Enrichment / Polish) shows which pipeline stage the issue belongs to.</value></data>
-  <data name="IssuesTitle" xml:space="preserve"><value>Surfaced issues</value></data>
-  <data name="ViewIssue" xml:space="preserve"><value>View</value></data>
-  <data name="MetaWorkClass" xml:space="preserve"><value>Work class</value></data>
-  <data name="MetaSeverity" xml:space="preserve"><value>Severity</value></data>
-  <data name="MetaAppliesTo" xml:space="preserve"><value>Applies to</value></data>
-  <data name="MetaRemediation" xml:space="preserve"><value>Remediation:</value></data>
-  <data name="ScrollRegionAria" xml:space="preserve"><value>Diagnostics help content, use arrow keys to scroll</value></data>
-  <data name="ExpandHint" xml:space="preserve"><value>Expand an issue to see its definition and remediation.</value></data>
-  <data name="SeverityOrphanShort" xml:space="preserve"><value>Error</value></data>
-  <data name="SeverityError" xml:space="preserve"><value>Error</value></data>
-  <data name="SeverityWarning" xml:space="preserve"><value>Warning</value></data>
-  <data name="SeverityInfo" xml:space="preserve"><value>Info</value></data>
-  <data name="SeverityOrphanDynamic" xml:space="preserve"><value>Error (identified or not)</value></data>
 
-  <data name="Def_OrphanFile" xml:space="preserve"><value>Indexed file on disk that is not attached to a navigable media, including files whose filename could not be parsed. After a successful re-identify the file drops off even if filename identification is still missing.</value></data>
-  <data name="Def_MissingFileMetadata" xml:space="preserve"><value>The file has not been probed yet (ffprobe): codecs, duration, and embedded chapters are missing for playback.</value></data>
-  <data name="Def_InaccessiblePath" xml:space="preserve"><value>The configured library path is unreachable (mount, permissions, disconnected volume).</value></data>
-  <data name="Def_DuplicateExternalId" xml:space="preserve"><value>Two local medias, or two persons, with the same peer share the same provider id. The same recording on different albums is not counted.</value></data>
-  <data name="Def_SuspectedDuplicateMedia" xml:space="preserve"><value>Movies and series share a normalized title and year in one library. Albums that have a file also share the artist name. Music artists and persons share a normalized name when they are not already distinct provider identities. Namesakes that each have their own provider id stay out. A copy with no provider id joins one identified namesake, or other copies that also have none. A file-less album, including "Album (imported)", is listed while one of its titles is already on the playable album of the same artist, or while the shell has no tracks left.</value></data>
-  <data name="Def_MissingExternalId" xml:space="preserve"><value>The media has no provider id (TMDb, TVDB, MusicBrainz...). Identification likely failed.</value></data>
-  <data name="Def_MusicIdentificationReview" xml:space="preserve"><value>A music album whose identification waits for a review: no album found at the provider, several possible albums, a plausible match to confirm, or tags and a folder that describe different albums.</value></data>
-  <data name="Def_MissingMetadata" xml:space="preserve"><value>Genres are missing on a movie, series, album, or track. An artist with no formation date is included too. Episodes and seasons are not.</value></data>
-  <data name="Def_MissingPictures" xml:space="preserve"><value>Expected posters, covers, or artwork are missing for this media.</value></data>
-  <data name="Def_StaleMetadata" xml:space="preserve"><value>Metadata has not been refreshed longer than the configured threshold.</value></data>
-  <data name="Def_MissingMembers" xml:space="preserve"><value>A music artist has no person credits / band members (PersonRoles) yet.</value></data>
-  <data name="Def_MissingHlsSegments" xml:space="preserve"><value>HLS keyframe segments for transmuxing have not been computed for this file yet.</value></data>
-  <data name="Def_MissingChapters" xml:space="preserve"><value>Embedded file chapters have not been extracted while chapter extraction is enabled on the library.</value></data>
-  <data name="Def_MissingThemeSong" xml:space="preserve"><value>Serie eligible for theme song generation with no theme file available (sidecar or extract).</value></data>
-  <data name="Def_MissingIntroOutro" xml:space="preserve"><value>Episode eligible for detection that is missing Intro and/or Outro (including outro-only). The list shows which segment is missing. Lock IntroOutro on the series to hide it.</value></data>
-  <data name="Def_MissingAudioAnalysis" xml:space="preserve"><value>Audio analysis (AudioMuse) is missing for a music track.</value></data>
 
-  <data name="Bulk_OrphanFile" xml:space="preserve"><value>Queues media creation (RetryCreateMedia) to attach identified files. Unidentified ones still need manual re-identify.</value></data>
-  <data name="Bulk_MissingFileMetadata" xml:space="preserve"><value>Queues file metadata extraction (CreateFileMetadatas / ffprobe).</value></data>
-  <data name="Bulk_MissingExternalId" xml:space="preserve"><value>Queues automatic metadata re-identification.</value></data>
-  <data name="Bulk_MissingMetadata" xml:space="preserve"><value>Queues a metadata refresh from providers.</value></data>
-  <data name="Bulk_MissingPictures" xml:space="preserve"><value>Queues a metadata refresh to re-download missing artwork.</value></data>
-  <data name="Bulk_StaleMetadata" xml:space="preserve"><value>Queues a refresh of stale metadata.</value></data>
-  <data name="Bulk_MissingMembers" xml:space="preserve"><value>Queues a refresh to complete missing artist members/credits.</value></data>
-  <data name="Bulk_MissingHlsSegments" xml:space="preserve"><value>Queues HLS segment computation (ComputeHlsSegments).</value></data>
-  <data name="Bulk_MissingChapters" xml:space="preserve"><value>Queues embedded chapter extraction (ExtractChapters).</value></data>
-  <data name="Bulk_MissingThemeSong" xml:space="preserve"><value>Queues theme song generation (ExtractSerieThemeSong), or intro detection when needed.</value></data>
-  <data name="Bulk_MissingIntroOutro" xml:space="preserve"><value>Queues season-level intro/outro detection (DetectMediaSegments).</value></data>
-  <data name="Bulk_MissingAudioAnalysis" xml:space="preserve"><value>Queues track audio analysis (AnalyzeMusicTrackAudio).</value></data>
-  <data name="Bulk_DuplicateExternalId" xml:space="preserve"><value>Merges medias and persons that share a provider id. The entry with the most episodes, tracks, files, or roles is kept, and user state is moved. The same recording on different albums is not merged.</value></data>
-  <data name="Bulk_SuspectedDuplicateMedia" xml:space="preserve"><value>Merges artists, persons, and titles already on the playable album. Those titles are deleted from the shell. Movies, series, and albums that have files stay listed for review.</value></data>
 
-  <data name="Manual_InaccessiblePath" xml:space="preserve"><value>Manual action: grant K7 read access to the library folder (OS permissions, mount, reconnect the volume).</value></data>
-  <data name="Manual_DuplicateExternalId" xml:space="preserve"><value>Use Fix all to merge medias that share a provider id. The same recording on different albums stays separate.</value></data>
-  <data name="Manual_SuspectedDuplicateMedia" xml:space="preserve"><value>Use Fix all to merge artists, persons, and titles already on the playable album. Movies, series, and albums that have files stay listed for review.</value></data>
-  <data name="Manual_MusicIdentificationReview" xml:space="preserve"><value>Manual action: open the review on the album row, then pick the matching suggested album or leave it unmatched (it stays described by the tags and folders of its files, no file is written). No bulk fix.</value></data>
+  <data name="Intro" xml:space="preserve"><value>The color of the icon tells how much it matters.</value></data>
+  <data name="ToneError" xml:space="preserve"><value>to settle first</value></data>
+  <data name="ToneWarning" xml:space="preserve"><value>to check</value></data>
+  <data name="ToneInfo" xml:space="preserve"><value>no hurry</value></data>
+  <data name="ScrollRegionAria" xml:space="preserve"><value>Help content, use the arrow keys to scroll</value></data>
+  <data name="ViewIssue" xml:space="preserve"><value>See the list</value></data>
+  <data name="What_InaccessiblePath" xml:space="preserve"><value>Unplugged drive, network share down or missing permissions.</value></data>
+  <data name="Do_InaccessiblePath" xml:space="preserve"><value>Restore the access, then Retry.</value></data>
+  <data name="What_OrphanFile" xml:space="preserve"><value>K7 does not know which title this file belongs to.</value></data>
+  <data name="Do_OrphanFile" xml:space="preserve"><value>Identify, to pick the title.</value></data>
+  <data name="What_MissingFileMetadata" xml:space="preserve"><value>Length, codecs and languages have not been read.</value></data>
+  <data name="Do_MissingFileMetadata" xml:space="preserve"><value>Repair. A damaged file stays in the list.</value></data>
+  <data name="What_MissingExternalId" xml:space="preserve"><value>The title is linked to no provider.</value></data>
+  <data name="Do_MissingExternalId" xml:space="preserve"><value>Identify, or Retry all.</value></data>
+  <data name="What_DuplicateExternalId" xml:space="preserve"><value>Several entries have the same id.</value></data>
+  <data name="Do_DuplicateExternalId" xml:space="preserve"><value>Keep this one gathers everything on that entry.</value></data>
+  <data name="What_MusicIdentificationReview" xml:space="preserve"><value>An album looks like these files, without certainty.</value></data>
+  <data name="Do_MusicIdentificationReview" xml:space="preserve"><value>Pick the album, or keep your information.</value></data>
+  <data name="What_SuspectedDuplicateMedia" xml:space="preserve"><value>Same name, or a movie that is also an episode.</value></data>
+  <data name="Do_SuspectedDuplicateMedia" xml:space="preserve"><value>Compare the entries, then merge or ignore.</value></data>
+  <data name="What_MissingMetadata" xml:space="preserve"><value>Genres or dates are missing.</value></data>
+  <data name="Do_MissingMetadata" xml:space="preserve"><value>Repair asks the providers again.</value></data>
+  <data name="What_MissingPictures" xml:space="preserve"><value>A poster, a backdrop or a cover is missing.</value></data>
+  <data name="Do_MissingPictures" xml:space="preserve"><value>Repair, or add the picture from the page of the title.</value></data>
+  <data name="What_StaleMetadata" xml:space="preserve"><value>The entry is past its refresh interval.</value></data>
+  <data name="Do_StaleMetadata" xml:space="preserve"><value>Repair refreshes it.</value></data>
+  <data name="What_MissingMembers" xml:space="preserve"><value>The musicians of the artist are unknown.</value></data>
+  <data name="Do_MissingMembers" xml:space="preserve"><value>Repair. Some artists have none.</value></data>
+  <data name="What_MissingHlsSegments" xml:space="preserve"><value>The cutting of the video is not ready.</value></data>
+  <data name="Do_MissingHlsSegments" xml:space="preserve"><value>Repair prepares it.</value></data>
+  <data name="What_MissingChapters" xml:space="preserve"><value>The chapters of the file have not been read.</value></data>
+  <data name="Do_MissingChapters" xml:space="preserve"><value>Repair reads them.</value></data>
+  <data name="What_MissingThemeSong" xml:space="preserve"><value>The series has no theme music.</value></data>
+  <data name="Do_MissingThemeSong" xml:space="preserve"><value>Repair takes it from the opening.</value></data>
+  <data name="What_MissingIntroOutro" xml:space="preserve"><value>The opening or the ending is not located.</value></data>
+  <data name="Do_MissingIntroOutro" xml:space="preserve"><value>Repair compares the episodes of the season.</value></data>
+  <data name="What_MissingAudioAnalysis" xml:space="preserve"><value>No waveform, no adjusted fades or volume.</value></data>
+  <data name="Do_MissingAudioAnalysis" xml:space="preserve"><value>Repair analyzes the track.</value></data>
+  <data name="Cause" xml:space="preserve"><value>Cause</value></data>
+  <data name="Action" xml:space="preserve"><value>To do</value></data>
+  <data name="IgnoreTip" xml:space="preserve"><value>Do not want to deal with an item? Ignore moves it to Ignored, where you can restore it.</value></data>
 </root>

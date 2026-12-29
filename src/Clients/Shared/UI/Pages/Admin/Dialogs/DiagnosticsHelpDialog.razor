@@ -1,54 +1,54 @@
 @using K7.Shared.Diagnostics
 @using K7.Server.Domain.Enums
 @inject IStringLocalizer<DiagnosticsHelpDialog> L
+@inject IStringLocalizer<AdminDiagnosticsPanel> PanelL
 @inject IStringLocalizer<SharedResource> S
 
 <div class="k7-dialog-content">
-    <div class="diagnostics-help"
-         tabindex="0"
-         role="region"
-         aria-label="@L["ScrollRegionAria"]">
+    <div class="diagnostics-help" tabindex="0" role="region" aria-label="@L["ScrollRegionAria"]">
         <p class="diagnostics-help__intro">@L["Intro"]</p>
-        <p class="diagnostics-help__hint">@L["ExpandHint"]</p>
+        <ul class="diagnostics-help__tones">
+            <li class="diagnostics-help__tone diagnostics-help__tone--error">@L["ToneError"]</li>
+            <li class="diagnostics-help__tone diagnostics-help__tone--warning">@L["ToneWarning"]</li>
+            <li class="diagnostics-help__tone diagnostics-help__tone--info">@L["ToneInfo"]</li>
+        </ul>
 
-        @foreach (var workClass in WorkClassOrder)
-        {
-            var issues = IssuesForWorkClass(workClass);
-            if (issues.Count == 0)
-                continue;
-
-            <section class="diagnostics-help__group">
-                <h6 class="diagnostics-help__group-title">@GetWorkClassLabel(workClass)</h6>
-                <div class="diagnostics-help__panels k7-expansion-group">
-                    @foreach (var issue in issues)
-                    {
-                        <K7ExpansionPanel Dense="true">
-                            <TitleContent>
-                                <span>@GetIssueLabel(issue)</span>
-                                <span class="diagnostics-help__badges">
-                                    <span class="diagnostics-help__badge">@GetSeverityShortLabel(issue)</span>
-                                    <span class="diagnostics-help__badge diagnostics-help__badge--muted">@GetAppliesToLabel(issue)</span>
-                                </span>
-                            </TitleContent>
-                            <ChildContent>
-                                <p class="diagnostics-help__definition">@GetDefinition(issue)</p>
-                                <p class="diagnostics-help__bulk">
-                                    <span class="diagnostics-help__bulk-label">@L["MetaRemediation"]</span>
-                                    @GetRemediationExplanation(issue)
-                                </p>
-                                <div class="diagnostics-help__issue-actions">
-                                    <K7Button Size="sm" Variant="text" Color="primary" Href="@BuildIssueHref(issue)">
-                                        @L["ViewIssue"]
-                                    </K7Button>
-                                </div>
-                            </ChildContent>
-                        </K7ExpansionPanel>
-                    }
-                </div>
-            </section>
-        }
+        @IssueGroup(PanelL["NeedsYou"], needsYou: true)
+        @IssueGroup(PanelL["K7Alone"], needsYou: false)
+        <p class="diagnostics-help__intro">@L["IgnoreTip"]</p>
     </div>
 </div>
 <div class="k7-dialog-actions">
     <K7Button OnClick="Close">@S["Close"]</K7Button>
 </div>
+
+@code {
+    private RenderFragment IssueGroup(string title, bool needsYou) =>
+        @<section class="diagnostics-help__group">
+            <h6 class="diagnostics-help__group-title">@title</h6>
+            <div class="k7-expansion-group">
+                @foreach (var issue in ListIssues(needsYou))
+                {
+                    <K7ExpansionPanel Dense="true">
+                        <TitleContent>
+                            <span class="diagnostics-help__icon diagnostics-help__tone--@DiagnosticIssueText.Tone(issue)" aria-hidden="true">
+                                <K7Icon Icon="@DiagnosticIssueText.Icon(issue)" />
+                            </span>
+                            <span>@DiagnosticIssueText.Label(PanelL, issue)</span>
+                        </TitleContent>
+                        <ChildContent>
+                            <div class="diagnostics-help__body">
+                                <dl class="diagnostics-help__facts">
+                                    <dt>@L["Cause"]</dt>
+                                    <dd>@L[$"What_{issue}"]</dd>
+                                    <dt>@L["Action"]</dt>
+                                    <dd>@L[$"Do_{issue}"]</dd>
+                                </dl>
+                                <K7Button Size="sm" Variant="outlined" Href="@($"/admin/diagnostics/details?issue={issue}")">@L["ViewIssue"]</K7Button>
+                            </div>
+                        </ChildContent>
+                    </K7ExpansionPanel>
+                }
+            </div>
+        </section>;
+}

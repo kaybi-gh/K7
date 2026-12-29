@@ -3,6 +3,7 @@ using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Common.Mappings;
 using K7.Server.Application.Common.Models;
 using K7.Server.Application.Common.Security;
+using K7.Server.Application.Features.Diagnostics.Services;
 using K7.Server.Application.Helpers;
 using K7.Server.Domain.Constants;
 using K7.Server.Domain.Entities;
@@ -28,6 +29,10 @@ public record GetDiagnosticItemsQuery : IRequest<PaginatedList<DiagnosticItemDto
     /// When set, keeps only rows whose severity matches.
     /// </summary>
     public DiagnosticSeverity? Severity { get; init; }
+    /// <summary>When set, keeps only rows whose name contains it.</summary>
+    public string? Search { get; init; }
+    /// <summary>Lists what an administrator chose to ignore, and only that.</summary>
+    public bool Ignored { get; init; }
     public required int PageNumber { get; init; } = 1;
     public required int PageSize { get; init; } = PagingDefaults.DefaultPageSize;
 }
@@ -47,78 +52,365 @@ public class GetDiagnosticItemsQueryHandler : IRequestHandler<GetDiagnosticItems
 
     public async Task<PaginatedList<DiagnosticItemDto>> Handle(GetDiagnosticItemsQuery request, CancellationToken cancellationToken)
     {
-        if (request.EntityType == DiagnosticEntityType.IndexedFile)
-            return await GetIndexedFileIssuesPaginatedAsync(request, cancellationToken);
-
-        if (request.EntityType == DiagnosticEntityType.Library)
-            return await GetScanIssuesPaginatedAsync(request, cancellationToken);
-
-        if (request.EntityType == DiagnosticEntityType.Media)
-            return await GetMediaIssuesPaginatedAsync(request, cancellationToken);
-
-        var sourceRequest = request with { PageNumber = 1, PageSize = request.PageNumber * request.PageSize };
-        var indexedFiles = await GetIndexedFileIssuesPaginatedAsync(sourceRequest, cancellationToken);
-        var scanIssues = await GetScanIssuesPaginatedAsync(sourceRequest, cancellationToken);
-        var mediaIssues = await GetMediaIssuesPaginatedAsync(sourceRequest, cancellationToken);
-        var totalCount = indexedFiles.TotalCount + scanIssues.TotalCount + mediaIssues.TotalCount;
-        var paged = indexedFiles.Items
-            .Concat(scanIssues.Items)
-            .Concat(mediaIssues.Items)
-            .OrderByDescending(item => item.Severity)
-            .ThenBy(item => item.EntityName)
-            .ThenBy(item => item.Issues[0])
+        var keys = await ListRowsAsync(request, cancellationToken);
+        var page = keys
+            .OrderByDescending(key => key.Severity)
+            .ThenBy(key => key.Name)
+            .ThenBy(key => key.Issues[0])
+            .ThenBy(key => key.EntityId)
             .Skip((request.PageNumber - 1) * request.PageSize)
             .Take(request.PageSize)
             .ToList();
 
-        return new PaginatedList<DiagnosticItemDto>(paged, totalCount, request.PageNumber, request.PageSize);
+        var items = await ReadRowsAsync(request, page, cancellationToken);
+        items = await AddPicturesAsync(items, cancellationToken);
+        return new PaginatedList<DiagnosticItemDto>(items, keys.Count, request.PageNumber, request.PageSize);
     }
 
-    private async Task<PaginatedList<DiagnosticItemDto>> GetIndexedFileIssuesPaginatedAsync(
+    /// <summary>Every row the filters leave, with what places it in the list.</summary>
+    internal async Task<List<RowKey>> ListRowsAsync(GetDiagnosticItemsQuery request, CancellationToken cancellationToken)
+    {
+        var (shown, ignored) = await ListSplitRowsAsync(request, cancellationToken);
+        return request.Ignored ? ignored : shown;
+    }
+
+    /// <summary>The rows to deal with, and the ones an administrator chose to ignore. A media can be in both, for different issues.</summary>
+    internal async Task<(List<RowKey> Shown, List<RowKey> Ignored)> ListSplitRowsAsync(
         GetDiagnosticItemsQuery request,
         CancellationToken cancellationToken)
     {
-        var query = BuildIndexedFileIssueRowsQuery(request);
-        var totalCount = await query.CountAsync(cancellationToken);
-        var rows = await query
-            .OrderByDescending(row => row.Severity)
-            .ThenBy(row => row.EntityName)
-            .ThenBy(row => row.Issue)
-            .Skip((request.PageNumber - 1) * request.PageSize)
-            .Take(request.PageSize)
+        var ignored = await IgnoredDiagnosticReader.ReadAsync(_context, cancellationToken);
+        // The rows are listed exactly before they are cut into pages. A page that loses rows afterwards
+        // holds fewer than the total promises, and a virtualized list waits for them forever.
+        var wanted = GetWantedIssues(request);
+        if (request.Ignored)
+            wanted.IntersectWith(ignored.Select(i => i.Issue));
+
+        var keys = new List<RowKey>();
+        if (wanted.Count > 0)
+        {
+            if (request.EntityType is not (DiagnosticEntityType.Library or DiagnosticEntityType.Media))
+                keys.AddRange(await ListIndexedFileRowsAsync(request, wanted, cancellationToken));
+
+            if (request.EntityType is not (DiagnosticEntityType.IndexedFile or DiagnosticEntityType.Media))
+                keys.AddRange(await ListScanIssueRowsAsync(request, wanted, cancellationToken));
+
+            if (request.EntityType is not (DiagnosticEntityType.IndexedFile or DiagnosticEntityType.Library))
+            {
+                keys.AddRange(await ListMediaRowsAsync(request, wanted, cancellationToken));
+                keys.AddRange(await ListPersonRowsAsync(request, wanted, cancellationToken));
+            }
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.Search))
+        {
+            var search = request.Search.Trim();
+            keys.RemoveAll(key => !key.Name.Contains(search, StringComparison.CurrentCultureIgnoreCase));
+        }
+
+        return ignored.Count == 0 ? (keys, []) : (Keep(isIgnored: false), Keep(isIgnored: true));
+
+        List<RowKey> Keep(bool isIgnored) => keys
+            .Select(key => key with { Issues = key.Issues.FindAll(issue => ignored.Contains((key.EntityId, issue)) == isIgnored) })
+            .Where(key => key.Issues.Count > 0)
+            .ToList();
+    }
+
+    /// <summary>The issues the filters leave, whichever kind of row carries them.</summary>
+    private static HashSet<DiagnosticIssue> GetWantedIssues(GetDiagnosticItemsQuery request)
+    {
+        var wanted = DiagnosticIssueTaxonomy.SurfacedIssues.ToHashSet();
+        if (request.Issue is { } single)
+            wanted.IntersectWith([DiagnosticIssueTaxonomy.Canonicalize(single)]);
+
+        if (request.Issues is { Count: > 0 })
+            wanted.IntersectWith(request.Issues.Select(DiagnosticIssueTaxonomy.Canonicalize));
+
+        // One entity can mix severities: only the issues of the requested one stay on its row.
+        if (request.Severity is { } severity)
+            wanted.RemoveWhere(issue => GetIssueSeverity(issue) != severity);
+
+        return wanted;
+    }
+
+    private async Task<List<RowKey>> ListIndexedFileRowsAsync(
+        GetDiagnosticItemsQuery request,
+        HashSet<DiagnosticIssue> wanted,
+        CancellationToken cancellationToken)
+    {
+        // One row per issue: the actions of a file depend on the issue.
+        var rows = await BuildIndexedFileIssueRowsQuery(request, wanted)
+            .Select(row => new { row.EntityId, row.EntityName, row.Issue })
             .ToListAsync(cancellationToken);
-
-        var identificationById = await LoadIdentificationsByIndexedFileIdAsync(
-            rows.Select(row => row.EntityId),
-            cancellationToken);
-
-        return new PaginatedList<DiagnosticItemDto>(
-            rows.Select(row => MapIndexedFileIssue(row, identificationById.GetValueOrDefault(row.EntityId))).ToList(),
-            totalCount,
-            request.PageNumber,
-            request.PageSize);
+        return rows.ConvertAll(row => new RowKey(RowSource.IndexedFile, row.EntityId, row.EntityName, [row.Issue]));
     }
 
-    private async Task<PaginatedList<DiagnosticItemDto>> GetScanIssuesPaginatedAsync(
+    private async Task<List<RowKey>> ListScanIssueRowsAsync(
         GetDiagnosticItemsQuery request,
+        HashSet<DiagnosticIssue> wanted,
         CancellationToken cancellationToken)
     {
+        if (!wanted.Contains(DiagnosticIssue.InaccessiblePath))
+            return [];
+
         var query = _context.ScanIssues
             .AsNoTracking()
             .Where(s => !_context.Libraries.Any(l => l.Id == s.LibraryId && l.PeerServerId != null));
-
         if (request.LibraryId.HasValue)
             query = query.Where(s => s.LibraryId == request.LibraryId.Value);
 
-        if (request.Issue.HasValue && request.Issue.Value != DiagnosticIssue.InaccessiblePath
-            || request.Issues is { Count: > 0 } && !request.Issues.Contains(DiagnosticIssue.InaccessiblePath))
+        var rows = await query.Select(s => new { s.Id, s.Path }).ToListAsync(cancellationToken);
+        return rows.ConvertAll(row =>
+            new RowKey(RowSource.ScanIssue, row.Id, row.Path, [DiagnosticIssue.InaccessiblePath]));
+    }
+
+    /// <summary>Medias and artists: one row each, with all their issues.</summary>
+    private async Task<IEnumerable<RowKey>> ListMediaRowsAsync(
+        GetDiagnosticItemsQuery request,
+        HashSet<DiagnosticIssue> wanted,
+        CancellationToken cancellationToken)
+    {
+        var libraryId = request.LibraryId;
+        var rows = new Dictionary<Guid, RowKey>();
+
+        var availability = _context.MediaLibraryAvailabilities
+            .Where(a => !_context.Libraries.Any(l => l.Id == a.LibraryId && l.PeerServerId != null))
+            .WhereAlbumRowHasFiles(_context);
+        if (libraryId.HasValue)
+            availability = availability.Where(a => a.LibraryId == libraryId.Value);
+
+        var all = _context.Medias.AsNoTracking();
+        var medias = all.Where(m => availability.Any(a => a.MediaId == m.Id));
+        var artists = all.OfType<MusicArtist>();
+
+        // The order of these blocks is the order of the issues on a row.
+        if (wanted.Contains(DiagnosticIssue.MissingPictures))
         {
-            return new PaginatedList<DiagnosticItemDto>([], 0, request.PageNumber, request.PageSize);
+            await AddAsync(DiagnosticIssue.MissingPictures, medias.Where(m =>
+                (m.Type == MediaType.Movie || m.Type == MediaType.Serie)
+                    && (!_context.MetadataPictures.Any(p => p.MediaId == m.Id && p.Type == MetadataPictureType.Poster)
+                        || !_context.MetadataPictures.Any(p => p.MediaId == m.Id && p.Type == MetadataPictureType.Backdrop))
+                || m.Type == MediaType.SerieSeason
+                    && !_context.MetadataPictures.Any(p => p.MediaId == m.Id && p.Type == MetadataPictureType.Poster)
+                || m.Type == MediaType.SerieEpisode
+                    && !_context.MetadataPictures.Any(p => p.MediaId == m.Id && p.Type == MetadataPictureType.Still)
+                || m.Type == MediaType.MusicAlbum
+                    && !_context.MetadataPictures.Any(p => p.MediaId == m.Id && p.Type == MetadataPictureType.Cover)));
         }
 
-        var totalCount = await query.CountAsync(cancellationToken);
-        var items = await query
-            .OrderBy(s => s.Path)
+        if (wanted.Contains(DiagnosticIssue.MissingMembers))
+        {
+            await AddAsync(
+                DiagnosticIssue.MissingMembers,
+                artists.Where(a => !a.PersonRoles.Any()).WhereArtistHasIndexedCatalog(_context, libraryId));
+        }
+
+        if (wanted.Contains(DiagnosticIssue.MissingExternalId))
+        {
+            // "Keep local" is the administrator saying no provider id exists for this album.
+            await AddAsync(DiagnosticIssue.MissingExternalId, medias
+                .Where(m => m.Type == MediaType.Movie || m.Type == MediaType.Serie || m.Type == MediaType.MusicAlbum)
+                .Where(m => !m.ExternalIds.Any())
+                .Where(m => !_context.Medias.OfType<MusicAlbum>().Any(a =>
+                    a.Id == m.Id && a.IdentificationSource == MusicIdentificationSource.Local)));
+        }
+
+        if (wanted.Contains(DiagnosticIssue.MissingMetadata))
+        {
+            // Episodes, seasons, and music tracks do not carry genres. Those live on the
+            // serie / album, and the metadata editor does not show a genre field for them.
+            await AddAsync(DiagnosticIssue.MissingMetadata, medias
+                .Where(m => m.Type != MediaType.SerieEpisode
+                    && m.Type != MediaType.SerieSeason
+                    && m.Type != MediaType.MusicArtist
+                    && m.Type != MediaType.MusicTrack)
+                .Where(m => m.MetadataTags.Count(mt => mt.MetadataTag.Kind == MetadataTagKind.Genre) == 0)
+                .Where(m => m.ExternalIds.Any(e => e.ProviderName.ToLower() != "spotify")));
+            await AddAsync(
+                DiagnosticIssue.MissingMetadata,
+                artists.Where(a => a.ReleaseDate == null).WhereArtistHasIndexedCatalog(_context, libraryId));
+        }
+
+        if (wanted.Contains(DiagnosticIssue.StaleMetadata))
+        {
+            var staleIds = await GetStaleRefreshableMediaIdsAsync(availability, cancellationToken);
+            await AddIdsAsync(DiagnosticIssue.StaleMetadata, staleIds);
+        }
+
+        if (wanted.Contains(DiagnosticIssue.MissingAudioAnalysis))
+            await AddAsync(DiagnosticIssue.MissingAudioAnalysis, QueryMusicTracksMissingAudioAnalysis(libraryId));
+
+        // Theme songs and intro/outro need more than a query: the candidates of the database alone count
+        // series that already have a theme, and episodes the detection is done with.
+        if (wanted.Contains(DiagnosticIssue.MissingThemeSong))
+        {
+            await AddIdsAsync(
+                DiagnosticIssue.MissingThemeSong,
+                await ThemeSongDiagnosticHelper.GetMissingThemeSerieIdsAsync(
+                    _context, _paths, libraryId, limitToSerieIds: null, verifyOnDisk: false, cancellationToken));
+        }
+
+        if (wanted.Contains(DiagnosticIssue.MissingIntroOutro))
+        {
+            await AddIdsAsync(
+                DiagnosticIssue.MissingIntroOutro,
+                await IntroOutroDiagnosticHelper.GetMissingIntroOutroEpisodeIdsAsync(
+                    _context, libraryId, limitToEpisodeIds: null, verifyOnDisk: false, cancellationToken));
+        }
+
+        // Duplicate detection is a signal-only safety net: media creation is a find-or-create
+        // over a fuzzy identity, so duplicates cannot be prevented by construction. See
+        // DuplicateMediaDiagnosticHelper for the rationale and the two heuristics.
+        if (wanted.Contains(DiagnosticIssue.DuplicateExternalId))
+        {
+            var duplicateIds = await DuplicateMediaDiagnosticHelper.GetDuplicateExternalIdMediaIdsAsync(
+                _context, limitToMediaIds: null, cancellationToken);
+            if (duplicateIds.Count > 0)
+            {
+                var duplicates = all.Where(m => duplicateIds.Contains(m.Id) && m.Type != MediaType.MusicArtist);
+                if (libraryId.HasValue)
+                {
+                    duplicates = duplicates.Where(m => _context.MediaLibraryAvailabilities.Any(a =>
+                        a.MediaId == m.Id && a.LibraryId == libraryId.Value));
+                }
+
+                await AddAsync(DiagnosticIssue.DuplicateExternalId, duplicates);
+            }
+
+            await AddIdsAsync(
+                DiagnosticIssue.DuplicateExternalId,
+                await DuplicateMediaDiagnosticHelper.GetDuplicateExternalIdArtistIdsAsync(
+                    _context, libraryId, cancellationToken));
+        }
+
+        if (wanted.Contains(DiagnosticIssue.SuspectedDuplicateMedia))
+        {
+            await AddIdsAsync(
+                DiagnosticIssue.SuspectedDuplicateMedia,
+                await DuplicateMediaDiagnosticHelper.GetSuspectedDuplicateMediaIdsAsync(
+                    _context, libraryId, limitToMediaIds: null, cancellationToken));
+        }
+
+        if (wanted.Contains(DiagnosticIssue.MusicIdentificationReview))
+        {
+            await AddAsync(DiagnosticIssue.MusicIdentificationReview, medias
+                .Where(m => _context.Medias.OfType<MusicAlbum>().Any(a =>
+                    a.Id == m.Id && a.IdentificationReviewReason != null)));
+        }
+
+        return rows.Values;
+
+        async Task AddAsync(DiagnosticIssue issue, IQueryable<BaseMedia> query)
+        {
+            var found = await query.Select(m => new { m.Id, m.Title, m.Type }).ToListAsync(cancellationToken);
+            foreach (var media in found)
+            {
+                if (!rows.TryGetValue(media.Id, out var row))
+                {
+                    var source = media.Type == MediaType.MusicArtist ? RowSource.Artist : RowSource.Media;
+                    rows[media.Id] = row = new RowKey(source, media.Id, media.Title ?? "(untitled)", []);
+                }
+
+                if (!row.Issues.Contains(issue))
+                    row.Issues.Add(issue);
+            }
+        }
+
+        async Task AddIdsAsync(DiagnosticIssue issue, IReadOnlyCollection<Guid> ids)
+        {
+            if (ids.Count > 0)
+                await AddAsync(issue, all.Where(m => ids.Contains(m.Id)));
+        }
+    }
+
+    private async Task<List<RowKey>> ListPersonRowsAsync(
+        GetDiagnosticItemsQuery request,
+        HashSet<DiagnosticIssue> wanted,
+        CancellationToken cancellationToken)
+    {
+        var duplicateIds = wanted.Contains(DiagnosticIssue.DuplicateExternalId)
+            ? await DuplicateMediaDiagnosticHelper.GetDuplicateExternalIdPersonIdsAsync(
+                _context, request.LibraryId, cancellationToken)
+            : [];
+        var suspectedIds = wanted.Contains(DiagnosticIssue.SuspectedDuplicateMedia)
+            ? await DuplicateMediaDiagnosticHelper.GetSuspectedDuplicatePersonIdsAsync(
+                _context, request.LibraryId, cancellationToken)
+            : [];
+
+        var ids = suspectedIds.Union(duplicateIds).ToList();
+        if (ids.Count == 0)
+            return [];
+
+        var persons = await _context.Persons
+            .AsNoTracking()
+            .Where(p => ids.Contains(p.Id))
+            .Select(p => new { p.Id, p.Name })
+            .ToListAsync(cancellationToken);
+
+        return persons.ConvertAll(person =>
+        {
+            var issues = new List<DiagnosticIssue>();
+            if (duplicateIds.Contains(person.Id))
+                issues.Add(DiagnosticIssue.DuplicateExternalId);
+            if (suspectedIds.Contains(person.Id))
+                issues.Add(DiagnosticIssue.SuspectedDuplicateMedia);
+            return new RowKey(RowSource.Person, person.Id, person.Name, issues);
+        });
+    }
+
+    /// <summary>What the rows of one page show, in the order of the page.</summary>
+    private async Task<List<DiagnosticItemDto>> ReadRowsAsync(
+        GetDiagnosticItemsQuery request,
+        List<RowKey> page,
+        CancellationToken cancellationToken)
+    {
+        var read = new Dictionary<(RowSource Source, Guid EntityId, DiagnosticIssue Issue), DiagnosticItemDto>();
+        foreach (var group in page.GroupBy(key => key.Source))
+        {
+            var items = group.Key switch
+            {
+                RowSource.IndexedFile => await ReadIndexedFileRowsAsync(request, [.. group], cancellationToken),
+                RowSource.ScanIssue => await ReadScanIssueRowsAsync([.. group], cancellationToken),
+                RowSource.Person => await ReadPersonRowsAsync(request, [.. group], cancellationToken),
+                RowSource.Artist => await ReadArtistRowsAsync(request, IssuesById(group), cancellationToken),
+                _ => await ReadMediaRowsAsync(request, IssuesById(group), cancellationToken)
+            };
+            foreach (var item in items)
+                read[(group.Key, item.EntityId, item.Issues[0])] = item;
+        }
+
+        // A row deleted since it was listed is the only one that can be missing here.
+        return page
+            .Select(key => read.GetValueOrDefault((key.Source, key.EntityId, key.Issues[0])))
+            .OfType<DiagnosticItemDto>()
+            .ToList();
+
+        static Dictionary<Guid, IReadOnlyList<DiagnosticIssue>> IssuesById(IEnumerable<RowKey> keys) =>
+            keys.ToDictionary(key => key.EntityId, IReadOnlyList<DiagnosticIssue> (key) => key.Issues);
+    }
+
+    private async Task<List<DiagnosticItemDto>> ReadIndexedFileRowsAsync(
+        GetDiagnosticItemsQuery request,
+        List<RowKey> keys,
+        CancellationToken cancellationToken)
+    {
+        var ids = keys.Select(key => key.EntityId).Distinct().ToList();
+        var issues = keys.Select(key => key.Issues[0]).Distinct().ToList();
+        var rows = await BuildIndexedFileIssueRowsQuery(request, issues)
+            .Where(row => ids.Contains(row.EntityId))
+            .ToListAsync(cancellationToken);
+        var identificationById = await LoadIdentificationsByIndexedFileIdAsync(ids, cancellationToken);
+        return rows.ConvertAll(row => MapIndexedFileIssue(row, identificationById.GetValueOrDefault(row.EntityId)));
+    }
+
+    private async Task<List<DiagnosticItemDto>> ReadScanIssueRowsAsync(
+        List<RowKey> keys,
+        CancellationToken cancellationToken)
+    {
+        var ids = keys.ConvertAll(key => key.EntityId);
+        return await _context.ScanIssues
+            .AsNoTracking()
+            .Where(s => ids.Contains(s.Id))
             .Select(s => new DiagnosticItemDto
             {
                 EntityId = s.Id,
@@ -130,14 +422,62 @@ public class GetDiagnosticItemsQueryHandler : IRequestHandler<GetDiagnosticItems
                 Severity = DiagnosticSeverity.Error,
                 DetailText = s.ErrorMessage
             })
-            .Skip((request.PageNumber - 1) * request.PageSize)
-            .Take(request.PageSize)
             .ToListAsync(cancellationToken);
-
-        return new PaginatedList<DiagnosticItemDto>(items, totalCount, request.PageNumber, request.PageSize);
     }
 
-    private IQueryable<IndexedFileIssueRow> BuildIndexedFileIssueRowsQuery(GetDiagnosticItemsQuery request)
+    private async Task<List<DiagnosticItemDto>> ReadPersonRowsAsync(
+        GetDiagnosticItemsQuery request,
+        List<RowKey> keys,
+        CancellationToken cancellationToken)
+    {
+        var libraryId = request.LibraryId ?? Guid.Empty;
+        var libraryTitle = request.LibraryId is Guid selectedLibraryId
+            ? await _context.Libraries
+                .Where(l => l.Id == selectedLibraryId)
+                .Select(l => l.Title)
+                .FirstOrDefaultAsync(cancellationToken) ?? ""
+            : "";
+
+        return keys.ConvertAll(key => new DiagnosticItemDto
+        {
+            EntityId = key.EntityId,
+            EntityName = key.Name,
+            EntityType = DiagnosticEntityType.Person,
+            LibraryId = libraryId,
+            LibraryTitle = libraryTitle,
+            Issues = key.Issues,
+            Severity = key.Severity,
+            MediaUrl = $"/persons/{key.EntityId}"
+        });
+    }
+
+    private async Task<List<DiagnosticItemDto>> AddPicturesAsync(
+        List<DiagnosticItemDto> items,
+        CancellationToken cancellationToken)
+    {
+        var fileIds = items.Where(i => i.EntityType == DiagnosticEntityType.IndexedFile).Select(i => i.EntityId).ToList();
+        var mediaByFile = await _context.IndexedFiles
+            .AsNoTracking()
+            .Where(f => fileIds.Contains(f.Id) && f.MediaId != null)
+            .Select(f => new { f.Id, MediaId = f.MediaId!.Value })
+            .ToDictionaryAsync(f => f.Id, f => f.MediaId, cancellationToken);
+        var mediaIds = items
+            .Where(i => i.EntityType == DiagnosticEntityType.Media)
+            .Select(i => i.EntityId)
+            .Concat(mediaByFile.Values)
+            .ToHashSet();
+        var personIds = items.Where(i => i.EntityType == DiagnosticEntityType.Person).Select(i => i.EntityId).ToHashSet();
+        var pictures = await DiagnosticPictureReader.ReadAsync(_context, mediaIds, personIds, cancellationToken);
+
+        return items.ConvertAll(item => item with
+        {
+            Picture = pictures.GetValueOrDefault(mediaByFile.GetValueOrDefault(item.EntityId, item.EntityId))
+        });
+    }
+
+    private IQueryable<IndexedFileIssueRow> BuildIndexedFileIssueRowsQuery(
+        GetDiagnosticItemsQuery request,
+        IReadOnlyCollection<DiagnosticIssue> wanted)
     {
         var files = _context.IndexedFiles
             .AsNoTracking()
@@ -207,22 +547,7 @@ public class GetDiagnosticItemsQueryHandler : IRequestHandler<GetDiagnosticItems
             Severity = DiagnosticSeverity.Info
         }));
 
-        if (request.Issue.HasValue)
-        {
-            var issue = DiagnosticIssueTaxonomy.Canonicalize(request.Issue.Value);
-            query = query.Where(row => row.Issue == issue);
-        }
-
-        if (request.Issues is { Count: > 0 })
-        {
-            var allowed = request.Issues.Select(DiagnosticIssueTaxonomy.Canonicalize).Distinct().ToList();
-            query = query.Where(row => allowed.Contains(row.Issue));
-        }
-
-        if (request.Severity.HasValue)
-            query = query.Where(row => row.Severity == request.Severity.Value);
-
-        return query;
+        return query.Where(row => wanted.Contains(row.Issue));
     }
 
     private static DiagnosticItemDto MapIndexedFileIssue(
@@ -259,182 +584,15 @@ public class GetDiagnosticItemsQueryHandler : IRequestHandler<GetDiagnosticItems
             row => row.Identification?.ToMediaIdentificationDto());
     }
 
-    private async Task<PaginatedList<DiagnosticItemDto>> GetMediaIssuesPaginatedAsync(
-        GetDiagnosticItemsQuery request,
-        CancellationToken cancellationToken)
-    {
-        var sourceRequest = request with { PageNumber = 1, PageSize = request.PageNumber * request.PageSize };
-        var mediaPage = await GetMediaIssuePageAsync(sourceRequest, cancellationToken);
-        var artistPage = await GetMusicArtistIssuePageAsync(sourceRequest, cancellationToken);
-        var personPage = await GetPersonDuplicatePageAsync(sourceRequest, cancellationToken);
-        var totalCount = mediaPage.TotalCount + artistPage.TotalCount + personPage.TotalCount;
-        var items = mediaPage.Items
-            .Concat(artistPage.Items)
-            .Concat(personPage.Items)
-            .OrderByDescending(item => item.Severity)
-            .ThenBy(item => item.EntityName)
-            .ThenBy(item => item.Issues[0])
-            .Skip((request.PageNumber - 1) * request.PageSize)
-            .Take(request.PageSize)
-            .ToList();
-
-        return new PaginatedList<DiagnosticItemDto>(items, totalCount, request.PageNumber, request.PageSize);
-    }
-
-    private static List<DiagnosticItemDto> ApplyIssueFilters(
-        List<DiagnosticItemDto> items,
-        GetDiagnosticItemsQuery request)
-    {
-        IReadOnlyCollection<DiagnosticIssue>? allowed = null;
-        if (request.Issue.HasValue && request.Issues is { Count: > 0 })
-        {
-            var canonicalSingle = DiagnosticIssueTaxonomy.Canonicalize(request.Issue.Value);
-            allowed = request.Issues.Select(DiagnosticIssueTaxonomy.Canonicalize).Contains(canonicalSingle)
-                ? [canonicalSingle]
-                : [];
-        }
-        else if (request.Issue.HasValue)
-            allowed = [DiagnosticIssueTaxonomy.Canonicalize(request.Issue.Value)];
-        else if (request.Issues is { Count: > 0 })
-            allowed = request.Issues.Select(DiagnosticIssueTaxonomy.Canonicalize).Distinct().ToList();
-
-        if (allowed is { Count: 0 })
-            return [];
-
-        IEnumerable<DiagnosticItemDto> filtered = items;
-        if (allowed is not null)
-        {
-            filtered = filtered
-                .Select(item =>
-                {
-                    var issues = item.Issues
-                        .Select(DiagnosticIssueTaxonomy.Canonicalize)
-                        .Where(allowed.Contains)
-                        .Distinct()
-                        .ToList();
-                    if (issues.Count == 0)
-                        return null;
-
-                    // Recompute severity from the issues kept after filtering.
-                    var severity = issues.Max(GetIssueSeverity);
-
-                    return item with
-                    {
-                        Issues = issues,
-                        Severity = severity,
-                        MusicIdentificationReview = issues.Contains(DiagnosticIssue.MusicIdentificationReview)
-                            ? item.MusicIdentificationReview
-                            : null
-                    };
-                })
-                .Where(item => item is not null)
-                .Cast<DiagnosticItemDto>();
-        }
-
-        if (request.Severity.HasValue)
-        {
-            var severityFilter = request.Severity.Value;
-            filtered = filtered
-                .Select(item =>
-                {
-                    // One entity row can mix severities; keep only issues in the requested band
-                    // so a Warning filter never lists Error/Info chips on the same media.
-                    var issues = item.Issues
-                        .Select(DiagnosticIssueTaxonomy.Canonicalize)
-                        .Where(issue => GetIssueSeverity(issue) == severityFilter)
-                        .Distinct()
-                        .ToList();
-                    if (issues.Count == 0)
-                        return null;
-
-                    var severity = issues.Max(GetIssueSeverity);
-                    if (severity != severityFilter)
-                        return null;
-
-                    return item with
-                    {
-                        Issues = issues,
-                        Severity = severity,
-                        MusicIdentificationReview = issues.Contains(DiagnosticIssue.MusicIdentificationReview)
-                            ? item.MusicIdentificationReview
-                            : null
-                    };
-                })
-                .Where(item => item is not null)
-                .Cast<DiagnosticItemDto>();
-        }
-
-        return filtered.ToList();
-    }
-
     private static DiagnosticSeverity GetIssueSeverity(DiagnosticIssue issue) =>
         DiagnosticIssueTaxonomy.GetSeverity(issue);
 
-    private async Task<List<DiagnosticItemDto>> GetIndexedFileIssuesAsync(GetDiagnosticItemsQuery request, CancellationToken cancellationToken)
-    {
-        var query = _context.IndexedFiles
-            .Include(f => f.FileMetadata)
-            .AsNoTracking()
-            .Where(f => !_context.Libraries.Any(l => l.Id == f.LibraryId && l.PeerServerId != null))
-            .AsQueryable();
-
-        if (request.LibraryId.HasValue)
-        {
-            query = query.Where(f => f.LibraryId == request.LibraryId.Value);
-        }
-
-        var files = await query
-            .Select(f => new
-            {
-                f.Id,
-                f.Name,
-                f.Path,
-                f.LibraryId,
-                LibraryTitle = _context.Libraries.Where(l => l.Id == f.LibraryId).Select(l => l.Title).FirstOrDefault() ?? "",
-                IsMergedOrphan = f.MediaId == null,
-                HasNoFileMetadata = f.FileMetadata == null,
-                HasNoHlsSegments = f.FileMetadata != null
-                    && f.FileMetadata.Type == FileType.Video
-                    && _context.Libraries.Any(l => l.Id == f.LibraryId && l.TransmuxingEnabled)
-                    && !_context.HlsSegments.Any(s => s.IndexedFileId == f.Id),
-                HasNoChapters = f.FileMetadata != null
-                    && f.FileMetadata.Type == FileType.Video
-                    && _context.Libraries.Any(l => l.Id == f.LibraryId && l.ChapterExtractionEnabled)
-                    && _context.FileMetadatas.OfType<VideoFileMetadata>()
-                        .Any(m => m.Id == f.FileMetadata.Id && m.Chapters == null)
-            })
-            .Where(f => f.IsMergedOrphan || f.HasNoFileMetadata || f.HasNoHlsSegments || f.HasNoChapters)
-            .ToListAsync(cancellationToken);
-
-        return files.Select(f =>
-        {
-            var issues = new List<DiagnosticIssue>();
-            if (f.IsMergedOrphan) issues.Add(DiagnosticIssue.OrphanFile);
-            if (f.HasNoFileMetadata) issues.Add(DiagnosticIssue.MissingFileMetadata);
-            if (f.HasNoHlsSegments) issues.Add(DiagnosticIssue.MissingHlsSegments);
-            if (f.HasNoChapters) issues.Add(DiagnosticIssue.MissingChapters);
-
-            var severity = issues.Max(GetIssueSeverity);
-
-            return new DiagnosticItemDto
-            {
-                EntityId = f.Id,
-                EntityName = f.Name,
-                EntityType = DiagnosticEntityType.IndexedFile,
-                LibraryId = f.LibraryId,
-                LibraryTitle = f.LibraryTitle,
-                Issues = issues,
-                Severity = severity,
-                DetailText = f.Path
-            };
-        }).ToList();
-    }
-
-    private async Task<List<DiagnosticItemDto>> GetMediaIssuesAsync(
+    private async Task<List<DiagnosticItemDto>> ReadMediaRowsAsync(
         GetDiagnosticItemsQuery request,
-        CancellationToken cancellationToken,
-        IReadOnlyCollection<Guid>? selectedMediaIds = null)
+        IReadOnlyDictionary<Guid, IReadOnlyList<DiagnosticIssue>> issuesById,
+        CancellationToken cancellationToken)
     {
+        var mediaIds = issuesById.Keys.ToHashSet();
         var libraryMediaQuery = _context.MediaLibraryAvailabilities
             .Where(a => !_context.Libraries.Any(l => l.Id == a.LibraryId && l.PeerServerId != null))
             .WhereAlbumRowHasFiles(_context)
@@ -445,8 +603,7 @@ public class GetDiagnosticItemsQueryHandler : IRequestHandler<GetDiagnosticItems
             libraryMediaQuery = libraryMediaQuery.Where(a => a.LibraryId == request.LibraryId.Value);
         }
 
-        if (selectedMediaIds is not null)
-            libraryMediaQuery = libraryMediaQuery.Where(a => selectedMediaIds.Contains(a.MediaId));
+        libraryMediaQuery = libraryMediaQuery.Where(a => mediaIds.Contains(a.MediaId));
 
         var libraryMediaPairs = await libraryMediaQuery
             .Select(a => new { MediaId = a.MediaId, a.LibraryId })
@@ -458,24 +615,21 @@ public class GetDiagnosticItemsQueryHandler : IRequestHandler<GetDiagnosticItems
             .ToDictionary(x => x.MediaId, x => x.LibraryId);
 
         // Music tracks are usually linked through IndexedFiles, not MediaLibraryAvailability.
-        if (selectedMediaIds is not null)
+        var missingIds = mediaIds.Where(id => !mediaToLibrary.ContainsKey(id)).ToList();
+        if (missingIds.Count > 0)
         {
-            var missingIds = selectedMediaIds.Where(id => !mediaToLibrary.ContainsKey(id)).ToList();
-            if (missingIds.Count > 0)
-            {
-                var fromFiles = await _context.IndexedFiles
-                    .AsNoTracking()
-                    .Where(f => f.MediaId != null && missingIds.Contains(f.MediaId.Value))
-                    .Where(f => !_context.Libraries.Any(l => l.Id == f.LibraryId && l.PeerServerId != null))
-                    .Select(f => new { MediaId = f.MediaId!.Value, f.LibraryId })
-                    .ToListAsync(cancellationToken);
+            var fromFiles = await _context.IndexedFiles
+                .AsNoTracking()
+                .Where(f => f.MediaId != null && missingIds.Contains(f.MediaId.Value))
+                .Where(f => !_context.Libraries.Any(l => l.Id == f.LibraryId && l.PeerServerId != null))
+                .Select(f => new { MediaId = f.MediaId!.Value, f.LibraryId })
+                .ToListAsync(cancellationToken);
 
-                foreach (var pair in fromFiles.DistinctBy(x => x.MediaId))
-                    mediaToLibrary[pair.MediaId] = pair.LibraryId;
-            }
+            foreach (var pair in fromFiles.DistinctBy(x => x.MediaId))
+                mediaToLibrary[pair.MediaId] = pair.LibraryId;
+
+            await AddImportedShellLibrariesAsync(request.LibraryId, missingIds, mediaToLibrary, cancellationToken);
         }
-
-        var mediaIds = mediaToLibrary.Keys.ToHashSet();
 
         var libraryInfo = await _context.Libraries
             .Where(l => mediaToLibrary.Values.Distinct().Contains(l.Id))
@@ -489,15 +643,7 @@ public class GetDiagnosticItemsQueryHandler : IRequestHandler<GetDiagnosticItems
                 m.Id,
                 m.Title,
                 m.Type,
-                m.LastMetadataRefreshedAt,
-                HasExternalIds = m.ExternalIds.Any(),
-                // "Keep local" is the administrator saying no provider id exists for this album.
-                IsKeptLocal = m is MusicAlbum
-                    && ((MusicAlbum)m).IdentificationSource == MusicIdentificationSource.Local,
-                HasUsableExternalId = m.ExternalIds.Any(e => e.ProviderName.ToLower() != "spotify"),
-                GenreCount = m.MetadataTags.Count(mt => mt.MetadataTag.Kind == MetadataTagKind.Genre),
-                IsMusicTrack = m is MusicTrack,
-                HasAudioAnalysis = m is MusicTrack && ((MusicTrack)m).AudioAnalysis != null
+                m.LastMetadataRefreshedAt
             })
             .ToListAsync(cancellationToken);
 
@@ -513,7 +659,7 @@ public class GetDiagnosticItemsQueryHandler : IRequestHandler<GetDiagnosticItems
 
         var trackNavById = await _context.Medias.OfType<MusicTrack>()
             .Where(t => mediaIds.Contains(t.Id))
-            .Select(t => new { t.Id, t.AlbumId })
+            .Select(t => new { t.Id, t.AlbumId, AlbumTitle = t.Album!.Title })
             .ToDictionaryAsync(t => t.Id, cancellationToken);
 
         var pictureTypes = await _context.MetadataPictures
@@ -525,15 +671,11 @@ public class GetDiagnosticItemsQueryHandler : IRequestHandler<GetDiagnosticItems
             .GroupBy(p => p.Id)
             .ToDictionary(g => g.Key, g => g.Select(p => p.Type).Distinct().ToList());
 
-        var serieIds = medias.Where(m => m.Type == MediaType.Serie).Select(m => m.Id).ToList();
-        var missingThemeSerieIds = serieIds.Count == 0
-            ? new HashSet<Guid>()
-            : await ThemeSongDiagnosticHelper.GetMissingThemeSerieIdsAsync(
-                _context, _paths, request.LibraryId, serieIds, cancellationToken: cancellationToken);
-
-        var episodeIds = medias.Where(m => m.Type == MediaType.SerieEpisode).Select(m => m.Id).ToList();
-        // Match summary counts (verifyOnDisk: false). Season eligibility still expands to full
-        // seasons when episodeIds is a page slice so Virtualize pages are not emptied.
+        var episodeIds = issuesById
+            .Where(pair => pair.Value.Contains(DiagnosticIssue.MissingIntroOutro))
+            .Select(pair => pair.Key)
+            .ToList();
+        // Match summary counts (verifyOnDisk: false).
         var missingIntroOutroTypesByEpisode = episodeIds.Count == 0
             ? new Dictionary<Guid, IReadOnlyList<string>>()
             : await IntroOutroDiagnosticHelper.GetMissingIntroOutroTypesByEpisodeAsync(
@@ -543,14 +685,6 @@ public class GetDiagnosticItemsQueryHandler : IRequestHandler<GetDiagnosticItems
                 verifyOnDisk: false,
                 cancellationToken);
 
-        // Duplicate detection is a signal-only safety net: media creation is a find-or-create
-        // over a fuzzy identity, so duplicates cannot be prevented by construction. See
-        // DuplicateMediaDiagnosticHelper for the rationale and the two heuristics.
-        var duplicateExternalIdMediaIds = await DuplicateMediaDiagnosticHelper.GetDuplicateExternalIdMediaIdsAsync(
-            _context, mediaIds, cancellationToken);
-        var suspectedDuplicateMediaIds = await DuplicateMediaDiagnosticHelper.GetSuspectedDuplicateMediaIdsAsync(
-            _context, request.LibraryId, mediaIds, cancellationToken);
-
         // Albums whose identification waits for an administrator (candidate to pick, or local tags to keep).
         var albumsToReview = await _context.Medias.OfType<MusicAlbum>()
             .AsNoTracking()
@@ -558,6 +692,10 @@ public class GetDiagnosticItemsQueryHandler : IRequestHandler<GetDiagnosticItems
             .ToListAsync(cancellationToken);
         var identificationReviewByAlbum = albumsToReview
             .ToDictionary(a => a.Id, a => a.ToMusicIdentificationReviewDto());
+
+        var specialTwins = await ReadSpecialTwinsAsync(
+            issuesById.Where(pair => pair.Value.Contains(DiagnosticIssue.SuspectedDuplicateMedia)).Select(pair => pair.Key).ToHashSet(),
+            cancellationToken);
 
         return medias.Select(m =>
         {
@@ -569,62 +707,29 @@ public class GetDiagnosticItemsQueryHandler : IRequestHandler<GetDiagnosticItems
             var expectedPictures = GetExpectedPictureTypes(m.Type);
             var missingPictures = expectedPictures.Except(mediaPictureTypes).ToList();
 
-            var issues = new List<DiagnosticIssue>();
-            if (missingPictures.Count > 0) issues.Add(DiagnosticIssue.MissingPictures);
-
-            var isEnrichableMedia = m.Type is MediaType.Movie or MediaType.Serie or MediaType.MusicAlbum;
-            if (!m.HasExternalIds && isEnrichableMedia && !m.IsKeptLocal) issues.Add(DiagnosticIssue.MissingExternalId);
-            // Episodes, seasons, and music tracks do not carry genres. Those live on the
-            // serie / album, and the metadata editor does not show a genre field for them.
-            if (m.Type is not (MediaType.SerieEpisode or MediaType.SerieSeason
-                    or MediaType.MusicArtist or MediaType.MusicTrack)
-                && m.HasUsableExternalId
-                && m.GenreCount == 0)
-            {
-                issues.Add(DiagnosticIssue.MissingMetadata);
-            }
-
-            var isRefreshable = m.Type is MediaType.Movie or MediaType.Serie or MediaType.MusicAlbum or MediaType.MusicArtist;
-            var isStale = isRefreshable
-                && MetadataStalenessHelper.IsStale(m.LastMetadataRefreshedAt, threshold, DateTimeOffset.UtcNow);
-            if (isStale) issues.Add(DiagnosticIssue.StaleMetadata);
-
-            if (m.IsMusicTrack && !m.HasAudioAnalysis) issues.Add(DiagnosticIssue.MissingAudioAnalysis);
-
-            if (m.Type == MediaType.Serie && missingThemeSerieIds.Contains(m.Id))
-                issues.Add(DiagnosticIssue.MissingThemeSong);
-
+            var issues = issuesById[m.Id];
             missingIntroOutroTypesByEpisode.TryGetValue(m.Id, out var missingIntroOutroTypes);
-            if (m.Type == MediaType.SerieEpisode && missingIntroOutroTypes is { Count: > 0 })
-                issues.Add(DiagnosticIssue.MissingIntroOutro);
-
-            if (duplicateExternalIdMediaIds.Contains(m.Id))
-                issues.Add(DiagnosticIssue.DuplicateExternalId);
-
-            if (suspectedDuplicateMediaIds.Contains(m.Id))
-                issues.Add(DiagnosticIssue.SuspectedDuplicateMedia);
-
-            var identificationReview = identificationReviewByAlbum.GetValueOrDefault(m.Id);
-            if (identificationReview is not null)
-                issues.Add(DiagnosticIssue.MusicIdentificationReview);
-
-            if (issues.Count == 0) return null;
+            var identificationReview = issues.Contains(DiagnosticIssue.MusicIdentificationReview)
+                ? identificationReviewByAlbum.GetValueOrDefault(m.Id)
+                : null;
 
             episodeNavById.TryGetValue(m.Id, out var episodeNav);
             seasonNavById.TryGetValue(m.Id, out var seasonNav);
             trackNavById.TryGetValue(m.Id, out var trackNav);
-
-            var severity = issues.Max(GetIssueSeverity);
+            specialTwins.TryGetValue(m.Id, out var specialTwin);
 
             return new DiagnosticItemDto
             {
                 EntityId = m.Id,
-                EntityName = m.Title ?? "(untitled)",
+                // Copies of a track carry the same title: the album tells them apart.
+                EntityName = trackNav is not null && issues.Contains(DiagnosticIssue.SuspectedDuplicateMedia)
+                    ? TrackOnAlbum(m.Title, trackNav.AlbumTitle)
+                    : m.Title ?? "(untitled)",
                 EntityType = DiagnosticEntityType.Media,
                 LibraryId = libraryId,
                 LibraryTitle = libInfo?.Title ?? "",
                 Issues = issues,
-                Severity = severity,
+                Severity = issues.Max(GetIssueSeverity),
                 MediaType = m.Type,
                 MediaUrl = MediaPageUrls.Build(
                     m.Type,
@@ -641,280 +746,148 @@ public class GetDiagnosticItemsQueryHandler : IRequestHandler<GetDiagnosticItems
                     : null,
                 LastMetadataRefreshedAt = m.LastMetadataRefreshedAt,
                 MetadataRefreshIntervalDays = threshold,
-                MusicIdentificationReview = identificationReview
+                MusicIdentificationReview = identificationReview,
+                SpecialTwin = specialTwin
             };
         })
-        .Where(dto => dto is not null)
-        .Cast<DiagnosticItemDto>()
         .ToList();
     }
 
-    private async Task<PaginatedList<DiagnosticItemDto>> GetMediaIssuePageAsync(
-        GetDiagnosticItemsQuery request,
+    /// <summary>The movies filed as a special too, and the specials filed as a movie too, with the other copy.</summary>
+    private async Task<Dictionary<Guid, SpecialTwinDto>> ReadSpecialTwinsAsync(
+        HashSet<Guid> mediaIds,
         CancellationToken cancellationToken)
     {
-        // MissingThemeSong depends on filesystem checks; candidate SQL alone over-counts
-        // (series with intros that already have a theme) and breaks filter TotalCount / bulk fix UI.
-        if (IsOnlyIssueFilter(request, DiagnosticIssue.MissingThemeSong))
-            return await GetMissingThemeSongIssuePageAsync(request, cancellationToken);
+        if (mediaIds.Count == 0)
+            return [];
 
-        if (IsOnlyIssueFilter(request, DiagnosticIssue.MissingIntroOutro))
-            return await GetMissingIntroOutroIssuePageAsync(request, cancellationToken);
-
-        if (IsOnlyIssueFilter(request, DiagnosticIssue.SuspectedDuplicateMedia))
-            return await GetSuspectedDuplicateIssuePageAsync(request, cancellationToken);
-
-        if (IsOnlyIssueFilter(request, DiagnosticIssue.DuplicateExternalId))
-            return await GetDuplicateExternalIdIssuePageAsync(request, cancellationToken);
-
-        if (request.Issue is { } singleIssue && !IsMediaCatalogIssue(singleIssue))
-            return EmptyPage(request);
-
-        if (request.Issues is { Count: > 0 } && !request.Issues.Any(IsMediaCatalogIssue))
-            return EmptyPage(request);
-
-        var availability = _context.MediaLibraryAvailabilities
-            .Where(a => !_context.Libraries.Any(l => l.Id == a.LibraryId && l.PeerServerId != null))
-            .WhereAlbumRowHasFiles(_context);
-
-        if (request.LibraryId.HasValue)
-            availability = availability.Where(a => a.LibraryId == request.LibraryId.Value);
-
-        var activeIssues = GetRequestedMediaCatalogIssues(request);
-        var duplicateExternalIdMediaIds = activeIssues is null
-                || activeIssues.Contains(DiagnosticIssue.DuplicateExternalId)
-            ? await DuplicateMediaDiagnosticHelper.GetDuplicateExternalIdMediaIdsAsync(
-                _context, limitToMediaIds: null, cancellationToken)
-            : [];
-        var suspectedDuplicateMediaIds = activeIssues is null
-                || activeIssues.Contains(DiagnosticIssue.SuspectedDuplicateMedia)
-            ? await DuplicateMediaDiagnosticHelper.GetSuspectedDuplicateMediaIdsAsync(
-                _context, request.LibraryId, limitToMediaIds: null, cancellationToken)
-            : [];
-        var staleMediaIds = await GetStaleRefreshableMediaIdsAsync(availability, cancellationToken);
-
-        // When an issue filter is set, narrow candidates to that issue before Skip/Take.
-        // Paging the broad "any issue" set then filtering leaves empty pages and an inflated TotalCount
-        // (e.g. MissingExternalId buried after many MissingPictures rows).
-        var candidateIdQuery = activeIssues is null
-            ? BuildBroadMediaCandidateIdQuery(
-                availability, request.LibraryId, duplicateExternalIdMediaIds, suspectedDuplicateMediaIds, staleMediaIds)
-            : BuildFilteredMediaCandidateIdQuery(
-                availability, request.LibraryId, activeIssues, duplicateExternalIdMediaIds, suspectedDuplicateMediaIds, staleMediaIds);
-
-        var candidateIds = _context.Medias
+        var twins = new Dictionary<Guid, SpecialTwinDto>();
+        var pairs = (await DuplicateMediaDiagnosticHelper.GetMovieSpecialPairsAsync(_context, cancellationToken))
+            .Where(p => mediaIds.Contains(p.MovieId) || mediaIds.Contains(p.EpisodeId))
+            .ToList();
+        var episodeIds = pairs.Select(p => p.EpisodeId).ToHashSet();
+        var movieIds = pairs.Select(p => p.MovieId).ToHashSet();
+        var episodes = await _context.Medias.OfType<SerieEpisode>()
             .AsNoTracking()
-            .Where(m => candidateIdQuery.Contains(m.Id))
-            .Select(m => new { m.Id, Name = m.Title ?? "(untitled)" });
+            .Where(e => episodeIds.Contains(e.Id))
+            .Select(e => new { e.Id, SerieTitle = e.Serie.Title, e.SerieId, e.Season.SeasonNumber, e.EpisodeNumber })
+            .ToDictionaryAsync(e => e.Id, cancellationToken);
+        var movies = await _context.Medias
+            .AsNoTracking()
+            .Where(m => movieIds.Contains(m.Id))
+            .Select(m => new { m.Id, m.Title })
+            .ToDictionaryAsync(m => m.Id, m => m.Title, cancellationToken);
+        foreach (var (movieId, episodeId) in pairs)
+        {
+            var episode = episodes[episodeId];
+            twins.TryAdd(movieId, new SpecialTwinDto
+            {
+                IsSpecial = true,
+                Name = $"{episode.SerieTitle} - S{episode.SeasonNumber:00}E{episode.EpisodeNumber:00}",
+                Url = MediaPageUrls.Build(MediaType.SerieEpisode, episodeId, episode.SerieId, episode.SeasonNumber, episode.EpisodeNumber)
+            });
+            twins.TryAdd(episodeId, new SpecialTwinDto
+            {
+                IsSpecial = false,
+                Name = movies.GetValueOrDefault(movieId) ?? "(untitled)",
+                Url = MediaPageUrls.Build(MediaType.Movie, movieId)
+            });
+        }
 
-        // Single-issue filters and unfiltered views both page by media id (one row per media).
-        // Multiple issues stay on the same row; the UI lists them all.
-        var totalCount = await candidateIds.CountAsync(cancellationToken);
-        var ids = await candidateIds
-            .OrderBy(m => m.Name)
-            .ThenBy(m => m.Id)
-            .Skip((request.PageNumber - 1) * request.PageSize)
-            .Take(request.PageSize)
-            .Select(m => m.Id)
+        return twins;
+    }
+
+    /// <summary>
+    /// The library of imported albums without a file, and of their tracks: the one of the playable
+    /// album they copy.
+    /// </summary>
+    private async Task AddImportedShellLibrariesAsync(
+        Guid? libraryId,
+        List<Guid> candidateIds,
+        Dictionary<Guid, Guid> mediaToLibrary,
+        CancellationToken cancellationToken)
+    {
+        var missing = candidateIds.Where(id => !mediaToLibrary.ContainsKey(id)).ToList();
+        if (missing.Count == 0)
+            return;
+
+        var albumByMedia = await _context.Medias
+            .OfType<MusicTrack>()
+            .AsNoTracking()
+            .Where(t => missing.Contains(t.Id))
+            .Select(t => new { t.Id, t.AlbumId })
+            .ToDictionaryAsync(t => t.Id, t => t.AlbumId, cancellationToken);
+        var albumIds = missing.Select(id => albumByMedia.GetValueOrDefault(id, id)).Distinct().ToList();
+
+        var pairs = await ImportedMusicShellReattachHelper.FindPairsAsync(
+            _context, libraryId, albumIds, cancellationToken);
+        var libraryByAlbum = new Dictionary<Guid, Guid>();
+        foreach (var pair in pairs.Where(p => p.LibraryIds.Count > 0))
+        {
+            libraryByAlbum.TryAdd(pair.ShellAlbumId, pair.LibraryIds[0]);
+            libraryByAlbum.TryAdd(pair.PlayableAlbumId, pair.LibraryIds[0]);
+        }
+
+        foreach (var id in missing)
+        {
+            if (libraryByAlbum.TryGetValue(albumByMedia.GetValueOrDefault(id, id), out var library))
+                mediaToLibrary[id] = library;
+        }
+    }
+
+    private async Task<List<DiagnosticItemDto>> ReadArtistRowsAsync(
+        GetDiagnosticItemsQuery request,
+        IReadOnlyDictionary<Guid, IReadOnlyList<DiagnosticIssue>> issuesById,
+        CancellationToken cancellationToken)
+    {
+        var artistIds = issuesById.Keys.ToHashSet();
+        var artists = await _context.Medias.OfType<MusicArtist>()
+            .AsNoTracking()
+            .Where(a => artistIds.Contains(a.Id))
+            .Select(a => new { a.Id, a.Title, a.LastMetadataRefreshedAt })
             .ToListAsync(cancellationToken);
 
-        if (ids.Count == 0)
-            return new PaginatedList<DiagnosticItemDto>([], totalCount, request.PageNumber, request.PageSize);
+        // Library comes from a file on the album or on one of its tracks.
+        var artistLibraryPairs = await CatalogMediaAvailabilityHelper
+            .SelectArtistLibrariesFromIndexedFiles(_context)
+            .Where(p => artistIds.Contains(p.ArtistId))
+            .Distinct()
+            .ToListAsync(cancellationToken);
 
-        var pageItems = await GetMediaIssuesAsync(request, cancellationToken, ids);
-        pageItems = ApplyIssueFilters(pageItems, request);
-        pageItems = pageItems
-            .OrderByDescending(item => item.Severity)
-            .ThenBy(item => item.EntityName)
-            .ThenBy(item => item.Issues[0])
-            .ToList();
-        return new PaginatedList<DiagnosticItemDto>(pageItems, totalCount, request.PageNumber, request.PageSize);
-    }
+        var artistToLibrary = artistLibraryPairs
+            .DistinctBy(x => x.ArtistId)
+            .ToDictionary(x => x.ArtistId, x => x.LibraryId);
 
-    private static HashSet<DiagnosticIssue>? GetRequestedMediaCatalogIssues(GetDiagnosticItemsQuery request)
-    {
-        HashSet<DiagnosticIssue>? issues = null;
+        var libraryIds = artistToLibrary.Values.Where(id => id != Guid.Empty).Distinct().ToList();
+        if (request.LibraryId is Guid selectedLibraryId && !libraryIds.Contains(selectedLibraryId))
+            libraryIds.Add(selectedLibraryId);
 
-        if (request.Issue is { } single && IsMediaCatalogIssue(single))
-            issues = [DiagnosticIssueTaxonomy.Canonicalize(single)];
+        var libraryInfo = await _context.Libraries
+            .Where(l => libraryIds.Contains(l.Id))
+            .ToDictionaryAsync(l => l.Id, l => l.Title, cancellationToken);
 
-        if (request.Issues is { Count: > 0 })
+        return artists.Select(a =>
         {
-            var fromList = request.Issues
-                .Where(IsMediaCatalogIssue)
-                .Select(DiagnosticIssueTaxonomy.Canonicalize)
-                .ToHashSet();
-            if (fromList.Count == 0)
-                return [];
+            var issues = issuesById[a.Id];
+            var libraryId = artistToLibrary.GetValueOrDefault(a.Id);
+            if (libraryId == Guid.Empty && request.LibraryId is Guid fallbackLibraryId)
+                libraryId = fallbackLibraryId;
 
-            issues = issues is null ? fromList : issues.Intersect(fromList).ToHashSet();
-        }
-
-        return issues;
-    }
-
-    private IQueryable<Guid> BuildBroadMediaCandidateIdQuery(
-        IQueryable<MediaLibraryAvailability> availability,
-        Guid? libraryId,
-        IReadOnlyCollection<Guid> duplicateExternalIdMediaIds,
-        IReadOnlyCollection<Guid> suspectedDuplicateMediaIds,
-        IReadOnlyCollection<Guid> staleMediaIds)
-    {
-        // Tracks are linked via IndexedFiles, not MediaLibraryAvailability (albums are).
-        // Union them explicitly so MissingAudioAnalysis matches the summary counts.
-        var viaAvailability = _context.Medias
-            .AsNoTracking()
-            .Where(m => availability.Any(a => a.MediaId == m.Id))
-            .Where(m => (m.Type == MediaType.Movie || m.Type == MediaType.Serie || m.Type == MediaType.MusicAlbum || m.Type == MediaType.MusicTrack)
-                            && !m.ExternalIds.Any()
-                            && !_context.Medias.OfType<MusicAlbum>().Any(a =>
-                                a.Id == m.Id && a.IdentificationSource == MusicIdentificationSource.Local)
-                        || m.MetadataTags.Count(mt => mt.MetadataTag.Kind == MetadataTagKind.Genre) == 0
-                            && m.Type != MediaType.SerieEpisode
-                            && m.Type != MediaType.SerieSeason
-                            && m.Type != MediaType.MusicArtist
-                        || _context.Medias.OfType<MusicTrack>().Any(t => t.Id == m.Id && t.AudioAnalysis == null)
-                        || (m.Type == MediaType.Movie || m.Type == MediaType.Serie)
-                            && (!_context.MetadataPictures.Any(p => p.MediaId == m.Id && p.Type == MetadataPictureType.Poster)
-                                || !_context.MetadataPictures.Any(p => p.MediaId == m.Id && p.Type == MetadataPictureType.Backdrop))
-                        || m.Type == MediaType.SerieSeason
-                            && !_context.MetadataPictures.Any(p => p.MediaId == m.Id && p.Type == MetadataPictureType.Poster)
-                        || m.Type == MediaType.SerieEpisode
-                            && !_context.MetadataPictures.Any(p => p.MediaId == m.Id && p.Type == MetadataPictureType.Still)
-                        || m.Type == MediaType.MusicAlbum
-                            && !_context.MetadataPictures.Any(p => p.MediaId == m.Id && p.Type == MetadataPictureType.Cover)
-                        || m.Type == MediaType.Serie
-                            && _context.Medias.OfType<SerieEpisode>().Any(e =>
-                                e.SerieId == m.Id
-                                && _context.IndexedFiles.Any(f =>
-                                    f.MediaId == e.Id
-                                    && _context.Libraries.Any(l =>
-                                        l.Id == f.LibraryId
-                                        && l.IntroDetectionEnabled
-                                        && l.ThemeSongGenerationEnabled)))
-                        || m.Type == MediaType.SerieEpisode
-                            && (!_context.MediaSegments.Any(s =>
-                                    s.MediaId == m.Id && s.Type == MediaSegmentType.Intro)
-                                || !_context.MediaSegments.Any(s =>
-                                    s.MediaId == m.Id && s.Type == MediaSegmentType.Outro))
-                            && _context.IndexedFiles.Any(f =>
-                                f.MediaId == m.Id
-                                && _context.Libraries.Any(l =>
-                                    l.Id == f.LibraryId && l.IntroDetectionEnabled))
-                        || duplicateExternalIdMediaIds.Contains(m.Id) && m.Type != MediaType.MusicArtist
-                        || suspectedDuplicateMediaIds.Contains(m.Id) && m.Type != MediaType.MusicArtist
-                        || _context.Medias.OfType<MusicAlbum>().Any(a =>
-                            a.Id == m.Id && a.IdentificationReviewReason != null)
-                        || staleMediaIds.Contains(m.Id))
-            .Select(m => m.Id);
-
-        return viaAvailability.Union(QueryMusicTrackIdsMissingAudioAnalysis(libraryId));
-    }
-
-    private IQueryable<Guid> BuildFilteredMediaCandidateIdQuery(
-        IQueryable<MediaLibraryAvailability> availability,
-        Guid? libraryId,
-        IReadOnlyCollection<DiagnosticIssue> activeIssues,
-        IReadOnlyCollection<Guid> duplicateExternalIdMediaIds,
-        IReadOnlyCollection<Guid> suspectedDuplicateMediaIds,
-        IReadOnlyCollection<Guid> staleMediaIds)
-    {
-        var medias = _context.Medias
-            .AsNoTracking()
-            .Where(m => availability.Any(a => a.MediaId == m.Id));
-
-        IQueryable<Guid>? union = null;
-        void Add(IQueryable<Guid> next) => union = union is null ? next : union.Union(next);
-
-        if (activeIssues.Contains(DiagnosticIssue.MissingExternalId))
-        {
-            Add(medias
-                .Where(m => m.Type == MediaType.Movie || m.Type == MediaType.Serie || m.Type == MediaType.MusicAlbum)
-                .Where(m => !m.ExternalIds.Any())
-                .Where(m => !_context.Medias.OfType<MusicAlbum>().Any(a =>
-                    a.Id == m.Id && a.IdentificationSource == MusicIdentificationSource.Local))
-                .Select(m => m.Id));
-        }
-
-        if (activeIssues.Contains(DiagnosticIssue.MissingMetadata))
-        {
-            Add(medias
-                .Where(m => m.Type != MediaType.SerieEpisode
-                    && m.Type != MediaType.SerieSeason
-                    && m.Type != MediaType.MusicArtist
-                    && m.Type != MediaType.MusicTrack)
-                .Where(m => m.MetadataTags.Count(mt => mt.MetadataTag.Kind == MetadataTagKind.Genre) == 0)
-                .Where(m => m.ExternalIds.Any()
-                    || m.Type != MediaType.Movie && m.Type != MediaType.Serie && m.Type != MediaType.MusicAlbum)
-                .Select(m => m.Id));
-        }
-
-        if (activeIssues.Contains(DiagnosticIssue.MissingPictures))
-        {
-            Add(medias.Where(m =>
-                    (m.Type == MediaType.Movie || m.Type == MediaType.Serie)
-                        && (!_context.MetadataPictures.Any(p => p.MediaId == m.Id && p.Type == MetadataPictureType.Poster)
-                            || !_context.MetadataPictures.Any(p => p.MediaId == m.Id && p.Type == MetadataPictureType.Backdrop))
-                    || m.Type == MediaType.SerieSeason
-                        && !_context.MetadataPictures.Any(p => p.MediaId == m.Id && p.Type == MetadataPictureType.Poster)
-                    || m.Type == MediaType.SerieEpisode
-                        && !_context.MetadataPictures.Any(p => p.MediaId == m.Id && p.Type == MetadataPictureType.Still)
-                    || m.Type == MediaType.MusicAlbum
-                        && !_context.MetadataPictures.Any(p => p.MediaId == m.Id && p.Type == MetadataPictureType.Cover))
-                .Select(m => m.Id));
-        }
-
-        if (activeIssues.Contains(DiagnosticIssue.MissingAudioAnalysis))
-            Add(QueryMusicTrackIdsMissingAudioAnalysis(libraryId));
-
-        if (activeIssues.Contains(DiagnosticIssue.StaleMetadata))
-            Add(medias.Where(m => staleMediaIds.Contains(m.Id)).Select(m => m.Id));
-
-        if (activeIssues.Contains(DiagnosticIssue.MissingThemeSong))
-        {
-            Add(medias
-                .Where(m => m.Type == MediaType.Serie
-                    && _context.Medias.OfType<SerieEpisode>().Any(e =>
-                        e.SerieId == m.Id
-                        && _context.IndexedFiles.Any(f =>
-                            f.MediaId == e.Id
-                            && _context.Libraries.Any(l =>
-                                l.Id == f.LibraryId
-                                && l.IntroDetectionEnabled
-                                && l.ThemeSongGenerationEnabled))))
-                .Select(m => m.Id));
-        }
-
-        if (activeIssues.Contains(DiagnosticIssue.MissingIntroOutro))
-        {
-            Add(medias
-                .Where(m => m.Type == MediaType.SerieEpisode
-                    && (!_context.MediaSegments.Any(s =>
-                            s.MediaId == m.Id && s.Type == MediaSegmentType.Intro)
-                        || !_context.MediaSegments.Any(s =>
-                            s.MediaId == m.Id && s.Type == MediaSegmentType.Outro))
-                    && _context.IndexedFiles.Any(f =>
-                        f.MediaId == m.Id
-                        && _context.Libraries.Any(l =>
-                            l.Id == f.LibraryId && l.IntroDetectionEnabled)))
-                .Select(m => m.Id));
-        }
-
-        if (activeIssues.Contains(DiagnosticIssue.DuplicateExternalId))
-            Add(medias.Where(m => duplicateExternalIdMediaIds.Contains(m.Id) && m.Type != MediaType.MusicArtist).Select(m => m.Id));
-
-        if (activeIssues.Contains(DiagnosticIssue.SuspectedDuplicateMedia))
-            Add(medias.Where(m => suspectedDuplicateMediaIds.Contains(m.Id) && m.Type != MediaType.MusicArtist).Select(m => m.Id));
-
-        if (activeIssues.Contains(DiagnosticIssue.MusicIdentificationReview))
-        {
-            Add(medias
-                .Where(m => _context.Medias.OfType<MusicAlbum>().Any(a =>
-                    a.Id == m.Id && a.IdentificationReviewReason != null))
-                .Select(m => m.Id));
-        }
-
-        return union ?? medias.Where(_ => false).Select(m => m.Id);
+            return new DiagnosticItemDto
+            {
+                EntityId = a.Id,
+                EntityName = a.Title ?? "(untitled)",
+                EntityType = DiagnosticEntityType.Media,
+                LibraryId = libraryId,
+                LibraryTitle = libraryInfo.GetValueOrDefault(libraryId, ""),
+                Issues = issues,
+                Severity = issues.Max(GetIssueSeverity),
+                MediaType = MediaType.MusicArtist,
+                MediaUrl = MediaPageUrls.Build(MediaType.MusicArtist, a.Id),
+                LastMetadataRefreshedAt = a.LastMetadataRefreshedAt
+            };
+        })
+        .ToList();
     }
 
     private async Task<IReadOnlyCollection<Guid>> GetStaleRefreshableMediaIdsAsync(
@@ -957,7 +930,7 @@ public class GetDiagnosticItemsQueryHandler : IRequestHandler<GetDiagnosticItems
             .ToList();
     }
 
-    private IQueryable<Guid> QueryMusicTrackIdsMissingAudioAnalysis(Guid? libraryId)
+    private IQueryable<BaseMedia> QueryMusicTracksMissingAudioAnalysis(Guid? libraryId)
     {
         var tracks = _context.Medias
             .OfType<MusicTrack>()
@@ -967,8 +940,7 @@ public class GetDiagnosticItemsQueryHandler : IRequestHandler<GetDiagnosticItems
         if (libraryId.HasValue)
         {
             return tracks
-                .Where(t => _context.IndexedFiles.Any(f => f.MediaId == t.Id && f.LibraryId == libraryId.Value))
-                .Select(t => t.Id);
+                .Where(t => _context.IndexedFiles.Any(f => f.MediaId == t.Id && f.LibraryId == libraryId.Value));
         }
 
         return tracks
@@ -977,264 +949,7 @@ public class GetDiagnosticItemsQueryHandler : IRequestHandler<GetDiagnosticItems
                 && _context.Libraries.Any(l =>
                     l.Id == f.LibraryId
                     && l.MediaType == LibraryMediaType.Music
-                    && l.PeerServerId == null)))
-            .Select(t => t.Id);
-    }
-
-    private async Task<PaginatedList<DiagnosticItemDto>> GetMissingThemeSongIssuePageAsync(
-        GetDiagnosticItemsQuery request,
-        CancellationToken cancellationToken)
-    {
-        var missingIds = await ThemeSongDiagnosticHelper.GetMissingThemeSerieIdsAsync(
-            _context, _paths, request.LibraryId, limitToSerieIds: null, cancellationToken: cancellationToken);
-
-        if (missingIds.Count == 0)
-            return EmptyPage(request);
-
-        var ordered = await _context.Medias
-            .OfType<Serie>()
-            .AsNoTracking()
-            .Where(s => missingIds.Contains(s.Id))
-            .OrderBy(s => s.Title ?? "(untitled)")
-            .ThenBy(s => s.Id)
-            .Select(s => s.Id)
-            .ToListAsync(cancellationToken);
-
-        var totalCount = ordered.Count;
-        var pageIds = ordered
-            .Skip((request.PageNumber - 1) * request.PageSize)
-            .Take(request.PageSize)
-            .ToList();
-
-        if (pageIds.Count == 0)
-            return new PaginatedList<DiagnosticItemDto>([], totalCount, request.PageNumber, request.PageSize);
-
-        var items = await GetMediaIssuesAsync(request, cancellationToken, pageIds);
-        items = ApplyIssueFilters(items, request);
-        return new PaginatedList<DiagnosticItemDto>(items, totalCount, request.PageNumber, request.PageSize);
-    }
-
-    private async Task<PaginatedList<DiagnosticItemDto>> GetDuplicateExternalIdIssuePageAsync(
-        GetDiagnosticItemsQuery request,
-        CancellationToken cancellationToken)
-    {
-        var duplicateIds = await DuplicateMediaDiagnosticHelper.GetDuplicateExternalIdMediaIdsAsync(
-            _context, limitToMediaIds: null, cancellationToken);
-
-        if (duplicateIds.Count == 0)
-            return EmptyPage(request);
-
-        if (request.LibraryId.HasValue)
-        {
-            var inLibrary = await _context.MediaLibraryAvailabilities
-                .AsNoTracking()
-                .Where(a => a.LibraryId == request.LibraryId.Value && duplicateIds.Contains(a.MediaId))
-                .Select(a => a.MediaId)
-                .ToListAsync(cancellationToken);
-            duplicateIds = inLibrary.ToHashSet();
-            if (duplicateIds.Count == 0)
-                return EmptyPage(request);
-        }
-
-        var ordered = await _context.Medias
-            .AsNoTracking()
-            .Where(m => duplicateIds.Contains(m.Id) && m.Type != MediaType.MusicArtist)
-            .OrderBy(m => m.Title ?? "(untitled)")
-            .ThenBy(m => m.Id)
-            .Select(m => m.Id)
-            .ToListAsync(cancellationToken);
-
-        var totalCount = ordered.Count;
-        var pageIds = ordered
-            .Skip((request.PageNumber - 1) * request.PageSize)
-            .Take(request.PageSize)
-            .ToList();
-
-        if (pageIds.Count == 0)
-            return new PaginatedList<DiagnosticItemDto>([], totalCount, request.PageNumber, request.PageSize);
-
-        var items = await GetMediaIssuesAsync(request, cancellationToken, pageIds);
-        items = ApplyIssueFilters(items, request);
-        return new PaginatedList<DiagnosticItemDto>(items, totalCount, request.PageNumber, request.PageSize);
-    }
-
-    private async Task<PaginatedList<DiagnosticItemDto>> GetSuspectedDuplicateIssuePageAsync(
-        GetDiagnosticItemsQuery request,
-        CancellationToken cancellationToken)
-    {
-        var suspectedIds = await DuplicateMediaDiagnosticHelper.GetSuspectedDuplicateMediaIdsAsync(
-            _context, request.LibraryId, limitToMediaIds: null, cancellationToken);
-
-        if (suspectedIds.Count == 0)
-            return EmptyPage(request);
-
-        var ordered = await _context.Medias
-            .AsNoTracking()
-            .Where(m => suspectedIds.Contains(m.Id) && m.Type != MediaType.MusicArtist)
-            .OrderBy(m => m.Title ?? "(untitled)")
-            .ThenBy(m => m.Id)
-            .Select(m => m.Id)
-            .ToListAsync(cancellationToken);
-
-        var totalCount = ordered.Count;
-        var pageIds = ordered
-            .Skip((request.PageNumber - 1) * request.PageSize)
-            .Take(request.PageSize)
-            .ToList();
-
-        if (pageIds.Count == 0)
-            return new PaginatedList<DiagnosticItemDto>([], totalCount, request.PageNumber, request.PageSize);
-
-        var items = await GetMediaIssuesAsync(request, cancellationToken, pageIds);
-        items = ApplyIssueFilters(items, request);
-        items = await AppendImportedShellsAsync(request, items, pageIds, cancellationToken);
-        items = await AppendShellTracksAsync(request, items, pageIds, cancellationToken);
-        return new PaginatedList<DiagnosticItemDto>(items, totalCount, request.PageNumber, request.PageSize);
-    }
-
-    private async Task<List<DiagnosticItemDto>> AppendImportedShellsAsync(
-        GetDiagnosticItemsQuery request,
-        List<DiagnosticItemDto> items,
-        IReadOnlyList<Guid> pageIds,
-        CancellationToken cancellationToken)
-    {
-        var listed = items.Select(i => i.EntityId).ToHashSet();
-        var missing = pageIds.Where(id => !listed.Contains(id)).ToList();
-        if (missing.Count == 0)
-            return items;
-
-        var pairs = await ImportedMusicShellReattachHelper.FindPairsAsync(
-            _context, request.LibraryId, missing, cancellationToken);
-        if (pairs.Count == 0)
-            return items;
-
-        var shellIds = pairs.Select(p => p.ShellAlbumId).Where(missing.Contains).Distinct().ToList();
-        if (shellIds.Count == 0)
-            return items;
-
-        var shells = await _context.Medias
-            .OfType<MusicAlbum>()
-            .AsNoTracking()
-            .Where(a => shellIds.Contains(a.Id))
-            .Select(a => new { a.Id, a.Title })
-            .ToListAsync(cancellationToken);
-        var libraryIds = pairs.SelectMany(p => p.LibraryIds).Distinct().ToList();
-        var libraryTitles = await _context.Libraries
-            .AsNoTracking()
-            .Where(l => libraryIds.Contains(l.Id))
-            .ToDictionaryAsync(l => l.Id, l => l.Title, cancellationToken);
-        var libraryByShell = pairs
-            .Where(p => p.LibraryIds.Count > 0)
-            .GroupBy(p => p.ShellAlbumId)
-            .ToDictionary(g => g.Key, g => g.First().LibraryIds[0]);
-
-        foreach (var shell in shells)
-        {
-            if (!libraryByShell.TryGetValue(shell.Id, out var libraryId))
-                continue;
-
-            items.Add(new DiagnosticItemDto
-            {
-                EntityId = shell.Id,
-                EntityName = shell.Title ?? "(untitled)",
-                EntityType = DiagnosticEntityType.Media,
-                LibraryId = libraryId,
-                LibraryTitle = libraryTitles.GetValueOrDefault(libraryId) ?? "",
-                Issues = [DiagnosticIssue.SuspectedDuplicateMedia],
-                Severity = GetIssueSeverity(DiagnosticIssue.SuspectedDuplicateMedia),
-                MediaType = MediaType.MusicAlbum,
-                MediaUrl = MediaPageUrls.Build(MediaType.MusicAlbum, shell.Id)
-            });
-        }
-
-        return items;
-    }
-
-    private async Task<List<DiagnosticItemDto>> AppendShellTracksAsync(
-        GetDiagnosticItemsQuery request,
-        List<DiagnosticItemDto> items,
-        IReadOnlyList<Guid> pageIds,
-        CancellationToken cancellationToken)
-    {
-        var listed = items.Select(i => i.EntityId).ToHashSet();
-        var missing = pageIds.Where(id => !listed.Contains(id)).ToList();
-        if (missing.Count == 0)
-            return await NameShellTracksAsync(items, cancellationToken);
-
-        var tracks = await _context.Medias
-            .OfType<MusicTrack>()
-            .AsNoTracking()
-            .Where(t => missing.Contains(t.Id))
-            .Select(t => new { t.Id, t.Title, t.AlbumId, AlbumTitle = t.Album!.Title })
-            .ToListAsync(cancellationToken);
-        if (tracks.Count == 0)
-            return await NameShellTracksAsync(items, cancellationToken);
-
-        var albumIds = tracks.Select(t => t.AlbumId).Distinct().ToList();
-        var pairs = await ImportedMusicShellReattachHelper.FindPairsAsync(
-            _context, request.LibraryId, albumIds, cancellationToken);
-        var libraryByAlbum = new Dictionary<Guid, Guid>();
-        foreach (var pair in pairs)
-        {
-            if (pair.LibraryIds.Count == 0)
-                continue;
-
-            libraryByAlbum[pair.ShellAlbumId] = pair.LibraryIds[0];
-            libraryByAlbum[pair.PlayableAlbumId] = pair.LibraryIds[0];
-        }
-
-        var libraryIds = libraryByAlbum.Values.Distinct().ToList();
-        var libraryTitles = await _context.Libraries
-            .AsNoTracking()
-            .Where(l => libraryIds.Contains(l.Id))
-            .ToDictionaryAsync(l => l.Id, l => l.Title, cancellationToken);
-
-        foreach (var track in tracks)
-        {
-            if (!libraryByAlbum.TryGetValue(track.AlbumId, out var libraryId))
-                continue;
-
-            items.Add(new DiagnosticItemDto
-            {
-                EntityId = track.Id,
-                EntityName = TrackOnAlbum(track.Title, track.AlbumTitle),
-                EntityType = DiagnosticEntityType.Media,
-                LibraryId = libraryId,
-                LibraryTitle = libraryTitles.GetValueOrDefault(libraryId) ?? "",
-                Issues = [DiagnosticIssue.SuspectedDuplicateMedia],
-                Severity = GetIssueSeverity(DiagnosticIssue.SuspectedDuplicateMedia),
-                MediaType = MediaType.MusicTrack,
-                MediaUrl = MediaPageUrls.Build(MediaType.MusicTrack, track.Id, albumId: track.AlbumId)
-            });
-        }
-
-        return await NameShellTracksAsync(items, cancellationToken);
-    }
-
-    private async Task<List<DiagnosticItemDto>> NameShellTracksAsync(
-        List<DiagnosticItemDto> items,
-        CancellationToken cancellationToken)
-    {
-        var trackIds = items
-            .Where(i => i.MediaType == MediaType.MusicTrack)
-            .Select(i => i.EntityId)
-            .Distinct()
-            .ToList();
-        if (trackIds.Count == 0)
-            return items;
-
-        var names = await _context.Medias
-            .OfType<MusicTrack>()
-            .AsNoTracking()
-            .Where(t => trackIds.Contains(t.Id))
-            .Select(t => new { t.Id, t.Title, AlbumTitle = t.Album!.Title })
-            .ToDictionaryAsync(t => t.Id, cancellationToken);
-
-        return items
-            .Select(item => names.TryGetValue(item.EntityId, out var track)
-                ? item with { EntityName = TrackOnAlbum(track.Title, track.AlbumTitle) }
-                : item)
-            .ToList();
+                    && l.PeerServerId == null)));
     }
 
     private static string TrackOnAlbum(string? title, string? albumTitle)
@@ -1242,64 +957,6 @@ public class GetDiagnosticItemsQueryHandler : IRequestHandler<GetDiagnosticItems
         var trackTitle = string.IsNullOrWhiteSpace(title) ? "(untitled)" : title;
         return string.IsNullOrWhiteSpace(albumTitle) ? trackTitle : $"{trackTitle} - {albumTitle}";
     }
-
-    private async Task<PaginatedList<DiagnosticItemDto>> GetMissingIntroOutroIssuePageAsync(
-        GetDiagnosticItemsQuery request,
-        CancellationToken cancellationToken)
-    {
-        var missing = await IntroOutroDiagnosticHelper.GetMissingIntroOutroEpisodesAsync(
-            _context,
-            request.LibraryId,
-            limitToEpisodeIds: null,
-            verifyOnDisk: false,
-            cancellationToken: cancellationToken);
-
-        if (missing.Count == 0)
-            return EmptyPage(request);
-
-        var missingIds = missing.Select(c => c.EpisodeId).ToHashSet();
-        var ordered = await _context.Medias
-            .OfType<SerieEpisode>()
-            .AsNoTracking()
-            .Where(e => missingIds.Contains(e.Id))
-            .OrderBy(e => e.Title ?? "(untitled)")
-            .ThenBy(e => e.Id)
-            .Select(e => e.Id)
-            .ToListAsync(cancellationToken);
-
-        var totalCount = ordered.Count;
-        var pageIds = ordered
-            .Skip((request.PageNumber - 1) * request.PageSize)
-            .Take(request.PageSize)
-            .ToList();
-
-        if (pageIds.Count == 0)
-            return new PaginatedList<DiagnosticItemDto>([], totalCount, request.PageNumber, request.PageSize);
-
-        var items = await GetMediaIssuesAsync(request, cancellationToken, pageIds);
-        items = ApplyIssueFilters(items, request);
-        return new PaginatedList<DiagnosticItemDto>(items, totalCount, request.PageNumber, request.PageSize);
-    }
-
-    private static PaginatedList<DiagnosticItemDto> EmptyPage(GetDiagnosticItemsQuery request) =>
-        new([], 0, request.PageNumber, request.PageSize);
-
-    private static bool IsOnlyIssueFilter(GetDiagnosticItemsQuery request, DiagnosticIssue issue) =>
-        request.Issue == issue
-        || request.Issues is { Count: > 0 } && request.Issues.All(i => i == issue);
-
-    private static bool IsMediaCatalogIssue(DiagnosticIssue issue) =>
-        DiagnosticIssueTaxonomy.Canonicalize(issue) is
-            DiagnosticIssue.MissingPictures
-            or DiagnosticIssue.MissingExternalId
-            or DiagnosticIssue.MissingMetadata
-            or DiagnosticIssue.StaleMetadata
-            or DiagnosticIssue.MissingAudioAnalysis
-            or DiagnosticIssue.MissingThemeSong
-            or DiagnosticIssue.MissingIntroOutro
-            or DiagnosticIssue.DuplicateExternalId
-            or DiagnosticIssue.SuspectedDuplicateMedia
-            or DiagnosticIssue.MusicIdentificationReview;
 
     private static IReadOnlyList<MetadataPictureType> GetExpectedPictureTypes(MediaType type) => type switch
     {
@@ -1322,305 +979,18 @@ public class GetDiagnosticItemsQueryHandler : IRequestHandler<GetDiagnosticItems
         public required DiagnosticSeverity Severity { get; init; }
     }
 
-    private async Task<List<DiagnosticItemDto>> GetMusicArtistIssuesAsync(
-        GetDiagnosticItemsQuery request,
-        CancellationToken cancellationToken,
-        IReadOnlyCollection<Guid>? selectedArtistIds = null)
+    internal enum RowSource
     {
-        var query = _context.Medias.OfType<MusicArtist>()
-            .AsNoTracking()
-            .AsQueryable();
-
-        if (selectedArtistIds is not null)
-            query = query.Where(a => selectedArtistIds.Contains(a.Id));
-
-        var artists = await query
-            .Select(a => new
-            {
-                a.Id,
-                a.Title,
-                a.LastMetadataRefreshedAt,
-                a.ReleaseDate,
-                HasMembers = a.PersonRoles.Any()
-            })
-            .ToListAsync(cancellationToken);
-
-        // Library comes from a file on the album or on one of its tracks.
-        var artistIds = artists.Select(a => a.Id).ToHashSet();
-        var artistLibraryPairs = await CatalogMediaAvailabilityHelper
-            .SelectArtistLibrariesFromIndexedFiles(_context)
-            .Where(p => artistIds.Contains(p.ArtistId))
-            .Distinct()
-            .ToListAsync(cancellationToken);
-
-        var artistToLibrary = artistLibraryPairs
-            .DistinctBy(x => x.ArtistId)
-            .ToDictionary(x => x.ArtistId, x => x.LibraryId);
-
-        if (request.LibraryId.HasValue && selectedArtistIds is null)
-        {
-            artists = artists.Where(a => artistToLibrary.GetValueOrDefault(a.Id) == request.LibraryId.Value).ToList();
-        }
-
-        var artistIdSet = artists.Select(a => a.Id).ToList();
-        var suspectedArtistIds = await DuplicateMediaDiagnosticHelper.GetSuspectedDuplicateMediaIdsAsync(
-            _context, request.LibraryId, artistIdSet, cancellationToken);
-        var duplicateArtistIds = await DuplicateMediaDiagnosticHelper.GetDuplicateExternalIdArtistIdsAsync(
-            _context, request.LibraryId, cancellationToken);
-
-        var libraryIds = artistToLibrary.Values.Where(id => id != Guid.Empty).Distinct().ToList();
-        if (request.LibraryId is Guid selectedLibraryId && !libraryIds.Contains(selectedLibraryId))
-            libraryIds.Add(selectedLibraryId);
-
-        var libraryInfo = await _context.Libraries
-            .Where(l => libraryIds.Contains(l.Id))
-            .ToDictionaryAsync(l => l.Id, l => l.Title, cancellationToken);
-
-        var playableArtistIds = (await _context.Medias.OfType<MusicArtist>()
-            .AsNoTracking()
-            .Where(a => artistIdSet.Contains(a.Id))
-            .WhereArtistHasIndexedCatalog(_context)
-            .Select(a => a.Id)
-            .ToListAsync(cancellationToken))
-            .ToHashSet();
-
-        return artists.Select(a =>
-        {
-            var issues = new List<DiagnosticIssue>();
-            var hasCatalogFiles = playableArtistIds.Contains(a.Id);
-            if (!a.HasMembers && hasCatalogFiles) issues.Add(DiagnosticIssue.MissingMembers);
-            if (a.ReleaseDate is null && hasCatalogFiles) issues.Add(DiagnosticIssue.MissingMetadata);
-            if (duplicateArtistIds.Contains(a.Id)) issues.Add(DiagnosticIssue.DuplicateExternalId);
-            if (suspectedArtistIds.Contains(a.Id)) issues.Add(DiagnosticIssue.SuspectedDuplicateMedia);
-
-            if (issues.Count == 0) return null;
-
-            var libraryId = artistToLibrary.GetValueOrDefault(a.Id);
-            if (libraryId == Guid.Empty && request.LibraryId is Guid fallbackLibraryId)
-                libraryId = fallbackLibraryId;
-            var severity = issues.Max(GetIssueSeverity);
-
-            return new DiagnosticItemDto
-            {
-                EntityId = a.Id,
-                EntityName = a.Title ?? "(untitled)",
-                EntityType = DiagnosticEntityType.Media,
-                LibraryId = libraryId,
-                LibraryTitle = libraryInfo.GetValueOrDefault(libraryId, ""),
-                Issues = issues,
-                Severity = severity,
-                MediaType = MediaType.MusicArtist,
-                MediaUrl = MediaPageUrls.Build(MediaType.MusicArtist, a.Id),
-                LastMetadataRefreshedAt = a.LastMetadataRefreshedAt
-            };
-        })
-        .Where(dto => dto is not null)
-        .Cast<DiagnosticItemDto>()
-        .ToList();
+        IndexedFile,
+        ScanIssue,
+        Media,
+        Artist,
+        Person
     }
 
-    private async Task<PaginatedList<DiagnosticItemDto>> GetMusicArtistIssuePageAsync(
-        GetDiagnosticItemsQuery request,
-        CancellationToken cancellationToken)
+    /// <summary>What places a row in the list. The rest is read for the page shown only.</summary>
+    internal sealed record RowKey(RowSource Source, Guid EntityId, string Name, List<DiagnosticIssue> Issues)
     {
-        if (request.Issue is { } singleIssue && !IsArtistDiagnosticIssue(singleIssue))
-            return EmptyPage(request);
-
-        if (request.Issues is { Count: > 0 } && !request.Issues.Any(IsArtistDiagnosticIssue))
-            return EmptyPage(request);
-
-        var wantMembers = WantsArtistIssue(request, DiagnosticIssue.MissingMembers);
-        var wantMetadata = WantsArtistIssue(request, DiagnosticIssue.MissingMetadata);
-        var wantSuspected = WantsArtistIssue(request, DiagnosticIssue.SuspectedDuplicateMedia);
-        var wantExternalId = WantsArtistIssue(request, DiagnosticIssue.DuplicateExternalId);
-        var suspectedArtistIds = wantSuspected
-            ? (await DuplicateMediaDiagnosticHelper.GetSuspectedDuplicateMediaIdsAsync(
-                _context, request.LibraryId, limitToMediaIds: null, cancellationToken)).ToList()
-            : [];
-        var duplicateArtistIds = wantExternalId
-            ? (await DuplicateMediaDiagnosticHelper.GetDuplicateExternalIdArtistIdsAsync(
-                _context, request.LibraryId, cancellationToken)).ToList()
-            : [];
-
-        var allArtists = _context.Medias.OfType<MusicArtist>().AsNoTracking();
-        IQueryable<MusicArtist>? matched = null;
-        void AddMatched(IQueryable<MusicArtist> next) => matched = matched is null ? next : matched.Union(next);
-
-        if (wantMembers)
-            AddMatched(allArtists.Where(a => !a.PersonRoles.Any()).WhereArtistHasIndexedCatalog(_context));
-        if (wantMetadata)
-            AddMatched(allArtists.Where(a => a.ReleaseDate == null).WhereArtistHasIndexedCatalog(_context));
-        if (suspectedArtistIds.Count > 0)
-            AddMatched(allArtists.Where(a => suspectedArtistIds.Contains(a.Id)));
-        if (duplicateArtistIds.Count > 0)
-            AddMatched(allArtists.Where(a => duplicateArtistIds.Contains(a.Id)));
-
-        if (matched is null)
-            return EmptyPage(request);
-
-        var artists = matched;
-        if (request.LibraryId.HasValue)
-        {
-            var libraryId = request.LibraryId.Value;
-            IQueryable<MusicArtist>? inLibrary = null;
-            void AddInLibrary(IQueryable<MusicArtist> next) =>
-                inLibrary = inLibrary is null ? next : inLibrary.Union(next);
-
-            if (suspectedArtistIds.Count > 0)
-                AddInLibrary(allArtists.Where(a => suspectedArtistIds.Contains(a.Id)));
-            if (duplicateArtistIds.Count > 0)
-                AddInLibrary(allArtists.Where(a => duplicateArtistIds.Contains(a.Id)));
-
-            AddInLibrary(allArtists.WhereArtistHasIndexedCatalog(_context, libraryId));
-
-            artists = artists.Join(inLibrary!, a => a.Id, b => b.Id, (a, _) => a);
-        }
-
-        var orderedArtists = artists
-            .OrderBy(a => a.Title ?? "(untitled)")
-            .ThenBy(a => a.Id);
-
-        // Always page by artist id; multiple issues stay on the same row.
-        var totalCount = await orderedArtists.CountAsync(cancellationToken);
-        var ids = await orderedArtists
-            .Skip((request.PageNumber - 1) * request.PageSize)
-            .Take(request.PageSize)
-            .Select(a => a.Id)
-            .ToListAsync(cancellationToken);
-
-        var pageItems = await GetMusicArtistIssuesAsync(request, cancellationToken, ids);
-        pageItems = ApplyIssueFilters(pageItems, request);
-        pageItems = pageItems
-            .OrderByDescending(item => item.Severity)
-            .ThenBy(item => item.EntityName)
-            .ThenBy(item => item.Issues[0])
-            .ToList();
-        return new PaginatedList<DiagnosticItemDto>(pageItems, totalCount, request.PageNumber, request.PageSize);
-    }
-
-    private static bool IsArtistDiagnosticIssue(DiagnosticIssue issue) =>
-        issue is DiagnosticIssue.MissingMembers
-            or DiagnosticIssue.MissingMetadata
-            or DiagnosticIssue.SuspectedDuplicateMedia
-            or DiagnosticIssue.DuplicateExternalId;
-
-    private static bool WantsArtistIssue(GetDiagnosticItemsQuery request, DiagnosticIssue issue)
-    {
-        if (request.Issue is null && request.Issues is not { Count: > 0 })
-            return true;
-
-        var singleOk = request.Issue is null
-            || DiagnosticIssueTaxonomy.Canonicalize(request.Issue.Value) == issue;
-        var listOk = request.Issues is not { Count: > 0 }
-            || request.Issues.Select(DiagnosticIssueTaxonomy.Canonicalize).Contains(issue);
-        return singleOk && listOk;
-    }
-
-    private async Task<PaginatedList<DiagnosticItemDto>> GetPersonDuplicatePageAsync(
-        GetDiagnosticItemsQuery request,
-        CancellationToken cancellationToken)
-    {
-        var wantSuspected = WantsArtistIssue(request, DiagnosticIssue.SuspectedDuplicateMedia);
-        var wantExternalId = WantsArtistIssue(request, DiagnosticIssue.DuplicateExternalId);
-        if (!wantSuspected && !wantExternalId)
-            return EmptyPage(request);
-
-        var suspectedIds = wantSuspected
-            ? await DuplicateMediaDiagnosticHelper.GetSuspectedDuplicatePersonIdsAsync(
-                _context, request.LibraryId, cancellationToken)
-            : [];
-        var duplicateIds = wantExternalId
-            ? await DuplicateMediaDiagnosticHelper.GetDuplicateExternalIdPersonIdsAsync(
-                _context, request.LibraryId, cancellationToken)
-            : [];
-
-        var ids = suspectedIds.Union(duplicateIds).ToList();
-        if (ids.Count == 0)
-            return EmptyPage(request);
-
-        var ordered = await _context.Persons
-            .AsNoTracking()
-            .Where(p => ids.Contains(p.Id))
-            .OrderBy(p => p.Name)
-            .ThenBy(p => p.Id)
-            .Select(p => new { p.Id, p.Name })
-            .ToListAsync(cancellationToken);
-
-        var totalCount = ordered.Count;
-        var page = ordered
-            .Skip((request.PageNumber - 1) * request.PageSize)
-            .Take(request.PageSize)
-            .ToList();
-
-        if (page.Count == 0)
-            return new PaginatedList<DiagnosticItemDto>([], totalCount, request.PageNumber, request.PageSize);
-
-        var libraryId = request.LibraryId ?? Guid.Empty;
-        var libraryTitle = request.LibraryId is Guid selectedLibraryId
-            ? await _context.Libraries
-                .Where(l => l.Id == selectedLibraryId)
-                .Select(l => l.Title)
-                .FirstOrDefaultAsync(cancellationToken) ?? ""
-            : "";
-
-        var items = page.Select(person =>
-        {
-            var issues = new List<DiagnosticIssue>();
-            if (duplicateIds.Contains(person.Id))
-                issues.Add(DiagnosticIssue.DuplicateExternalId);
-            if (suspectedIds.Contains(person.Id))
-                issues.Add(DiagnosticIssue.SuspectedDuplicateMedia);
-
-            return new DiagnosticItemDto
-            {
-                EntityId = person.Id,
-                EntityName = person.Name,
-                EntityType = DiagnosticEntityType.Person,
-                LibraryId = libraryId,
-                LibraryTitle = libraryTitle,
-                Issues = issues,
-                Severity = issues.Max(GetIssueSeverity),
-                MediaUrl = $"/persons/{person.Id}"
-            };
-        }).ToList();
-
-        items = ApplyIssueFilters(items, request);
-        return new PaginatedList<DiagnosticItemDto>(items, totalCount, request.PageNumber, request.PageSize);
-    }
-
-    private async Task<List<DiagnosticItemDto>> GetScanIssuesAsync(GetDiagnosticItemsQuery request, CancellationToken cancellationToken)
-    {
-        var query = _context.ScanIssues
-            .AsNoTracking()
-            .Where(s => !_context.Libraries.Any(l => l.Id == s.LibraryId && l.PeerServerId != null))
-            .AsQueryable();
-
-        if (request.LibraryId.HasValue)
-        {
-            query = query.Where(s => s.LibraryId == request.LibraryId.Value);
-        }
-
-        var issues = await query
-            .Select(s => new
-            {
-                s.Id,
-                s.Path,
-                s.ErrorMessage,
-                s.LibraryId,
-                LibraryTitle = _context.Libraries.Where(l => l.Id == s.LibraryId).Select(l => l.Title).FirstOrDefault() ?? ""
-            })
-            .ToListAsync(cancellationToken);
-
-        return issues.Select(s => new DiagnosticItemDto
-        {
-            EntityId = s.Id,
-            EntityName = s.Path,
-            EntityType = DiagnosticEntityType.Library,
-            LibraryId = s.LibraryId,
-            LibraryTitle = s.LibraryTitle,
-            Issues = [DiagnosticIssue.InaccessiblePath],
-            Severity = DiagnosticSeverity.Error,
-            DetailText = s.ErrorMessage
-        }).ToList();
+        public DiagnosticSeverity Severity => Issues.Max(GetIssueSeverity);
     }
 }

@@ -22,7 +22,8 @@ public static class DuplicateExternalIdMergeHelper
         Guid? libraryId,
         ILogger logger,
         CancellationToken cancellationToken = default,
-        IReadOnlyCollection<Guid>? limitToIds = null)
+        IReadOnlyCollection<Guid>? limitToIds = null,
+        Guid? keepId = null)
     {
         var groups = await DuplicateMediaDiagnosticHelper.GetDuplicateExternalIdGroupsAsync(context, cancellationToken);
         var personGroups = (await DuplicateMediaDiagnosticHelper.GetDuplicatePersonExternalIdGroupsAsync(
@@ -52,7 +53,7 @@ public static class DuplicateExternalIdMergeHelper
         {
             try
             {
-                absorbed += await MergeSetAsync(context, mediaIds, logger, cancellationToken);
+                absorbed += await MergeSetAsync(context, mediaIds, keepId, logger, cancellationToken);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
@@ -72,7 +73,7 @@ public static class DuplicateExternalIdMergeHelper
         {
             try
             {
-                absorbed += await MergePersonSetAsync(context, personIds, logger, cancellationToken);
+                absorbed += await MergePersonSetAsync(context, personIds, keepId, logger, cancellationToken);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
@@ -117,7 +118,7 @@ public static class DuplicateExternalIdMergeHelper
         {
             try
             {
-                absorbed += await MergeArtistsAsync(context, group.Ids, logger, cancellationToken);
+                absorbed += await MergeArtistsAsync(context, group.Ids, keepId: null, logger, cancellationToken);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
@@ -133,7 +134,7 @@ public static class DuplicateExternalIdMergeHelper
         {
             try
             {
-                absorbed += await MergePersonSetAsync(context, group.Ids, logger, cancellationToken);
+                absorbed += await MergePersonSetAsync(context, group.Ids, keepId: null, logger, cancellationToken);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
@@ -181,6 +182,7 @@ public static class DuplicateExternalIdMergeHelper
     private static async Task<int> MergeSetAsync(
         IApplicationDbContext context,
         IReadOnlyList<Guid> mediaIds,
+        Guid? keepId,
         ILogger logger,
         CancellationToken cancellationToken)
     {
@@ -205,11 +207,11 @@ public static class DuplicateExternalIdMergeHelper
         var ids = medias.Select(m => m.Id).ToList();
         return types[0] switch
         {
-            MediaType.Serie => await MergeSeriesAsync(context, ids, logger, cancellationToken),
-            MediaType.Movie => await MergeMoviesAsync(context, ids, logger, cancellationToken),
-            MediaType.MusicTrack => await MergeTracksAsync(context, ids, logger, cancellationToken),
-            MediaType.MusicAlbum => await MergeAlbumsAsync(context, ids, logger, cancellationToken),
-            MediaType.MusicArtist => await MergeArtistsAsync(context, ids, logger, cancellationToken),
+            MediaType.Serie => await MergeSeriesAsync(context, ids, keepId, logger, cancellationToken),
+            MediaType.Movie => await MergeMoviesAsync(context, ids, keepId, logger, cancellationToken),
+            MediaType.MusicTrack => await MergeTracksAsync(context, ids, keepId, logger, cancellationToken),
+            MediaType.MusicAlbum => await MergeAlbumsAsync(context, ids, keepId, logger, cancellationToken),
+            MediaType.MusicArtist => await MergeArtistsAsync(context, ids, keepId, logger, cancellationToken),
             _ => LogSkipped(logger, types[0], ids)
         };
     }
@@ -226,6 +228,7 @@ public static class DuplicateExternalIdMergeHelper
     private static async Task<int> MergeSeriesAsync(
         IApplicationDbContext context,
         IReadOnlyList<Guid> ids,
+        Guid? keepId,
         ILogger logger,
         CancellationToken cancellationToken)
     {
@@ -247,7 +250,8 @@ public static class DuplicateExternalIdMergeHelper
             return 0;
 
         var ordered = series
-            .OrderByDescending(s => countBySerieId.GetValueOrDefault(s.Id))
+            .OrderByDescending(x => x.Id == keepId)
+            .ThenByDescending(s => countBySerieId.GetValueOrDefault(s.Id))
             .ThenBy(s => s.Created)
             .ThenBy(s => s.Id)
             .ToList();
@@ -394,6 +398,7 @@ public static class DuplicateExternalIdMergeHelper
     private static async Task<int> MergeAlbumsAsync(
         IApplicationDbContext context,
         IReadOnlyList<Guid> ids,
+        Guid? keepId,
         ILogger logger,
         CancellationToken cancellationToken)
     {
@@ -415,7 +420,8 @@ public static class DuplicateExternalIdMergeHelper
             return 0;
 
         var ordered = albums
-            .OrderByDescending(a => countByAlbumId.GetValueOrDefault(a.Id))
+            .OrderByDescending(x => x.Id == keepId)
+            .ThenByDescending(a => countByAlbumId.GetValueOrDefault(a.Id))
             .ThenBy(a => a.Created)
             .ThenBy(a => a.Id)
             .ToList();
@@ -536,6 +542,7 @@ public static class DuplicateExternalIdMergeHelper
     private static async Task<int> MergeArtistsAsync(
         IApplicationDbContext context,
         IReadOnlyList<Guid> ids,
+        Guid? keepId,
         ILogger logger,
         CancellationToken cancellationToken)
     {
@@ -573,7 +580,8 @@ public static class DuplicateExternalIdMergeHelper
             return 0;
 
         var ordered = artists
-            .OrderByDescending(ScoreArtistMetadata)
+            .OrderByDescending(x => x.Id == keepId)
+            .ThenByDescending(ScoreArtistMetadata)
             .ThenByDescending(a => albumsByArtistId.GetValueOrDefault(a.Id))
             .ThenByDescending(a => tracksByArtistId.GetValueOrDefault(a.Id))
             .ThenByDescending(a => creditsByArtistId.GetValueOrDefault(a.Id))
@@ -645,6 +653,7 @@ public static class DuplicateExternalIdMergeHelper
     private static async Task<int> MergePersonSetAsync(
         IApplicationDbContext context,
         IReadOnlyList<Guid> ids,
+        Guid? keepId,
         ILogger logger,
         CancellationToken cancellationToken)
     {
@@ -665,7 +674,8 @@ public static class DuplicateExternalIdMergeHelper
             return 0;
 
         var ordered = persons
-            .OrderByDescending(ScorePersonMetadata)
+            .OrderByDescending(x => x.Id == keepId)
+            .ThenByDescending(ScorePersonMetadata)
             .ThenByDescending(p => rolesByPerson.GetValueOrDefault(p.Id))
             .ThenBy(p => p.Created)
             .ThenBy(p => p.Id)
@@ -914,6 +924,7 @@ public static class DuplicateExternalIdMergeHelper
     private static async Task<int> MergeMoviesAsync(
         IApplicationDbContext context,
         IReadOnlyList<Guid> ids,
+        Guid? keepId,
         ILogger logger,
         CancellationToken cancellationToken)
     {
@@ -928,6 +939,7 @@ public static class DuplicateExternalIdMergeHelper
         return await MergeFileBackedMediasAsync(
             context,
             movies,
+            keepId,
             (ctx, id, log, ct) => MovieOrphanCleanupHelper.TryDeleteIfOrphanAsync(ctx, id, log, ct),
             logger,
             cancellationToken);
@@ -936,6 +948,7 @@ public static class DuplicateExternalIdMergeHelper
     private static async Task<int> MergeTracksAsync(
         IApplicationDbContext context,
         IReadOnlyList<Guid> ids,
+        Guid? keepId,
         ILogger logger,
         CancellationToken cancellationToken)
     {
@@ -957,6 +970,7 @@ public static class DuplicateExternalIdMergeHelper
             absorbed += await MergeFileBackedMediasAsync(
                 context,
                 albumTracks,
+                keepId,
                 (ctx, id, log, ct) => MusicOrphanCleanupHelper.TryDeleteTrackIfOrphanAsync(ctx, id, log, ct),
                 logger,
                 cancellationToken);
@@ -968,6 +982,7 @@ public static class DuplicateExternalIdMergeHelper
     private static async Task<int> MergeFileBackedMediasAsync<TMedia>(
         IApplicationDbContext context,
         List<TMedia> medias,
+        Guid? keepId,
         Func<IApplicationDbContext, Guid, ILogger, CancellationToken, Task<bool>> deleteIfOrphan,
         ILogger logger,
         CancellationToken cancellationToken)
@@ -977,7 +992,8 @@ public static class DuplicateExternalIdMergeHelper
             return 0;
 
         var ordered = medias
-            .OrderByDescending(m => m.IndexedFiles.Count + m.RemoteIndexedFiles.Count)
+            .OrderByDescending(x => x.Id == keepId)
+            .ThenByDescending(m => m.IndexedFiles.Count + m.RemoteIndexedFiles.Count)
             .ThenBy(m => m.Created)
             .ThenBy(m => m.Id)
             .ToList();
@@ -1039,7 +1055,8 @@ public static class DuplicateExternalIdMergeHelper
         }
     }
 
-    private static List<List<Guid>> CollapseOverlappingGroups(
+    /// <summary>The sets the merge works on: groups that share an entry are one.</summary>
+    internal static List<List<Guid>> CollapseOverlappingGroups(
         IReadOnlyList<DuplicateMediaDiagnosticHelper.DuplicateExternalIdGroup> groups)
     {
         var parent = new Dictionary<Guid, Guid>();

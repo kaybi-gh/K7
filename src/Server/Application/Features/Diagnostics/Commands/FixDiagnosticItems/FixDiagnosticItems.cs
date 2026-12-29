@@ -25,6 +25,9 @@ public record FixDiagnosticItemsCommand : IRequest<int>
 {
     public required IReadOnlyList<Guid> EntityIds { get; init; }
     public required DiagnosticFixAction Action { get; init; }
+
+    /// <summary>Merge of duplicates only: the entry the others go into.</summary>
+    public Guid? KeepEntityId { get; init; }
 }
 
 public class FixDiagnosticItemsCommandHandler(
@@ -48,7 +51,8 @@ public class FixDiagnosticItemsCommandHandler(
                 Request = new MergeDuplicateExternalIdsCommand
                 {
                     Scope = scope,
-                    LimitToIds = request.EntityIds
+                    LimitToIds = request.EntityIds,
+                    KeepId = request.KeepEntityId
                 },
                 TargetEntityId = MergeDuplicateExternalIdsCommandHandler.ResolveMergeTargetEntityId(
                     libraryId: null, scope, request.EntityIds),

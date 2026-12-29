@@ -21,7 +21,8 @@ public class FixDiagnosticItems : IEndpoint
             var result = await sender.Send(new FixDiagnosticItemsCommand
             {
                 EntityIds = request.EntityIds,
-                Action = request.Action
+                Action = request.Action,
+                KeepEntityId = request.KeepEntityId
             }, cancellationToken);
 
             return Results.Ok(result);

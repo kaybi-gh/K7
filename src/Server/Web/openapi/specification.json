@@ -12902,6 +12902,21 @@
             }
           },
           {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ignored",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
             "name": "pageNumber",
             "in": "query",
             "schema": {
@@ -12942,6 +12957,36 @@
         }
       }
     },
+    "/api/diagnostics/state": {
+      "get": {
+        "tags": [
+          "Diagnostics"
+        ],
+        "operationId": "GetDiagnosticsState",
+        "parameters": [
+          {
+            "name": "libraryId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiagnosticsStateDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/diagnostics/summary": {
       "get": {
         "tags": [
@@ -12961,6 +13006,59 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/diagnostics/duplicates": {
+      "get": {
+        "tags": [
+          "Diagnostics"
+        ],
+        "operationId": "GetDuplicateGroups",
+        "parameters": [
+          {
+            "name": "libraryId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DuplicateGroupsDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/diagnostics/ignore": {
+      "post": {
+        "tags": [
+          "Diagnostics"
+        ],
+        "operationId": "IgnoreDiagnosticItems",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IgnoreDiagnosticItemsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
           }
         }
       }
@@ -19115,6 +19213,16 @@
               }
             ]
           },
+          "picture": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MetadataPictureDto"
+              }
+            ]
+          },
           "identification": {
             "oneOf": [
               {
@@ -19168,11 +19276,72 @@
                 "$ref": "#/components/schemas/MusicIdentificationReviewDto"
               }
             ]
+          },
+          "specialTwin": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SpecialTwinDto"
+              }
+            ]
           }
         }
       },
       "DiagnosticSeverity": {
         "type": "integer"
+      },
+      "DiagnosticsStateDto": {
+        "required": [
+          "healthyCount",
+          "toCompleteCount",
+          "toCheckCount",
+          "blockedCount"
+        ],
+        "type": "object",
+        "properties": {
+          "healthyCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "toCompleteCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "toCheckCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "blockedCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "ignoredCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
       },
       "DiscoveryPreferencesDto": {
         "type": "object",
@@ -19680,6 +19849,162 @@
       },
       "DownloadStatus": {
         "type": "integer"
+      },
+      "DuplicateEntryDto": {
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "year": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "mediaType": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MediaType"
+              }
+            ]
+          },
+          "libraryId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "url": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "picture": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MetadataPictureDto"
+              }
+            ]
+          },
+          "fileName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "videoResolution": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/VideoResolutionIdentifier"
+              }
+            ]
+          },
+          "filesSizeBytes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "fileCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "contentCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "playedByCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "reviewCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "DuplicateGroupDto": {
+        "required": [
+          "canMerge",
+          "entries"
+        ],
+        "type": "object",
+        "properties": {
+          "canMerge": {
+            "type": "boolean"
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DuplicateEntryDto"
+            }
+          }
+        }
+      },
+      "DuplicateGroupsDto": {
+        "required": [
+          "totalCount",
+          "groups"
+        ],
+        "type": "object",
+        "properties": {
+          "totalCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DuplicateGroupDto"
+            }
+          }
+        }
       },
       "DynamicPlaylistDto": {
         "required": [
@@ -20249,6 +20574,13 @@
           },
           "action": {
             "$ref": "#/components/schemas/DiagnosticFixAction"
+          },
+          "keepEntityId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -20436,6 +20768,44 @@
               "string"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "IgnoreDiagnosticItemsRequest": {
+        "required": [
+          "issue",
+          "ignored"
+        ],
+        "type": "object",
+        "properties": {
+          "issue": {
+            "$ref": "#/components/schemas/DiagnosticIssue"
+          },
+          "entityIds": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "libraryId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "search": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "ignored": {
+            "type": "boolean"
           }
         }
       },
@@ -29535,6 +29905,27 @@
               "type": "string",
               "format": "uuid"
             }
+          }
+        }
+      },
+      "SpecialTwinDto": {
+        "required": [
+          "isSpecial",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "isSpecial": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "url": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

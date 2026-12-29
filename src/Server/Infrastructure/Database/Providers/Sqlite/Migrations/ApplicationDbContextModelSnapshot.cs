@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222093447_AddAppVersionAndUserLastSeen";
+    public override string LastMigrationId => "20261229170955_AddIgnoredDiagnostics";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1386,6 +1386,58 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("IndexedFileId", "Number");
 
                 b.ToTable("HlsSegments");
+            });
+
+        modelBuilder.Entity("K7.Server.Domain.Entities.IgnoredDiagnostic", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Created")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("CreatedBy")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid?>("IndexedFileId")
+                    .HasColumnType("TEXT");
+
+                b.Property<int>("Issue")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("LastModified")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("LastModifiedBy")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid?>("LibraryId")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid?>("MediaId")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Path")
+                    .HasMaxLength(2000)
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid?>("PersonId")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.HasIndex("IndexedFileId");
+
+                b.HasIndex("LibraryId");
+
+                b.HasIndex("MediaId");
+
+                b.HasIndex("PersonId");
+
+                b.ToTable("IgnoredDiagnostics");
             });
 
         modelBuilder.Entity("K7.Server.Domain.Entities.IndexedFile", b =>
@@ -5271,6 +5323,37 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("FileMetadataId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
+            });
+
+        modelBuilder.Entity("K7.Server.Domain.Entities.IgnoredDiagnostic", b =>
+            {
+                b.HasOne("K7.Server.Domain.Entities.IndexedFile", "IndexedFile")
+                    .WithMany()
+                    .HasForeignKey("IndexedFileId")
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                b.HasOne("K7.Server.Domain.Entities.Library", "Library")
+                    .WithMany()
+                    .HasForeignKey("LibraryId")
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                b.HasOne("K7.Server.Domain.Entities.Medias.BaseMedia", "Media")
+                    .WithMany()
+                    .HasForeignKey("MediaId")
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                b.HasOne("K7.Server.Domain.Entities.Metadatas.Person", "Person")
+                    .WithMany()
+                    .HasForeignKey("PersonId")
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                b.Navigation("IndexedFile");
+
+                b.Navigation("Library");
+
+                b.Navigation("Media");
+
+                b.Navigation("Person");
             });
 
         modelBuilder.Entity("K7.Server.Domain.Entities.IndexedFile", b =>

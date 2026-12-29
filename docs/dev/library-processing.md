@@ -97,9 +97,8 @@ Lookups run on the Metadata lane under the `lrclib` provider, at most one reques
 
 For Movie and Serie libraries, **Chapter extraction** (enabled by default) stores embedded file chapters (MKV, etc.) on video file metadata at probe time. Users can show or hide seekbar chapter ticks under Settings -> Video playback (server default under Admin -> Video playback). When ticks are on, the seekbar also shows intro/outro markers from detected media segments if present; overlapping file chapters win over duplicate intro/outro ticks.
 
-Files already indexed without chapters show as **Chapters not extracted** under Admin -> Diagnostics
-(details, polish work class) when the library setting is on. Fix with **Extract chapters**, Fix all
-from details, a polish shortcut on the diagnostics dashboard, or play the file once (lazy sync extract
+Files already indexed without chapters show as **Chapters not extracted** under Admin -> Diagnostics when the library setting is on. Fix with **Extract chapters**, Repair all
+from either page, or play the file once (lazy sync extract
 on stream session).
 
 ## Folder and naming conventions

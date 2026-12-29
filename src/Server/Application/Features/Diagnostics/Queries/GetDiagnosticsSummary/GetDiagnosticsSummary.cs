@@ -1,6 +1,7 @@
 using K7.Server.Application.Common.Configuration;
 using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Common.Security;
+using K7.Server.Application.Features.Diagnostics.Queries.GetDiagnosticItems;
 using K7.Server.Application.Helpers;
 using K7.Server.Domain.Constants;
 using K7.Server.Domain.Entities.Medias;
@@ -125,7 +126,28 @@ public class GetDiagnosticsSummaryQueryHandler : IRequestHandler<GetDiagnosticsS
             });
         }
 
-        return result;
+        return await WithoutIgnoredAsync(result, cancellationToken);
+    }
+
+    /// <summary>Takes off the lines an administrator chose to ignore, as the lists do.</summary>
+    private async Task<List<LibraryHealthSummaryDto>> WithoutIgnoredAsync(
+        List<LibraryHealthSummaryDto> summaries,
+        CancellationToken cancellationToken)
+    {
+        if (!await _context.IgnoredDiagnostics.AnyAsync(cancellationToken))
+            return summaries;
+
+        var items = new GetDiagnosticItemsQueryHandler(_context, Options.Create(_paths));
+        for (var i = 0; i < summaries.Count; i++)
+        {
+            var rows = await items.ListRowsAsync(
+                new GetDiagnosticItemsQuery { LibraryId = summaries[i].LibraryId, Ignored = true, PageNumber = 1, PageSize = 1 },
+                cancellationToken);
+            foreach (var group in rows.SelectMany(row => row.Issues).GroupBy(issue => issue))
+                summaries[i] = LibraryHealthSummaryCounts.Subtract(summaries[i], group.Key, group.Count());
+        }
+
+        return summaries;
     }
 
     private async Task<Dictionary<Guid, IndexedFileLibraryStats>> GetIndexedFileStatsAsync(CancellationToken cancellationToken)

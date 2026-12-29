@@ -1,0 +1,148 @@
+@page "/admin/diagnostics/decide"
+@layout AdminLayout
+@using K7.Server.Domain.Enums
+@using K7.Shared.Dtos.Diagnostics
+@implements IDisposable
+@inject IStringLocalizer<AdminDiagnosticsPanel> L
+@inject IStringLocalizer<Dialogs.MusicIdentificationReviewDialog> ReviewL
+@inject IStringLocalizer<SharedResource> S
+
+<PageTitle>@DiagnosticIssueText.Label(L, _issue)</PageTitle>
+
+<div class="diagnostics-decide">
+    <header class="diagnostics-decide__header">
+        <K7IconButton Icon="@Phosphor.ArrowLeft" data-zone-back="" Href="@DetailsHref" AriaLabel="@L["BackToDiagnostics"]" />
+        <h5 class="diagnostics-decide__page-title">@DiagnosticIssueText.Label(L, _issue)</h5>
+        @if (HasCurrent)
+        {
+            <span class="diagnostics-decide__position">@string.Format(L["DecideProgress"], (_index + 1).ToString("N0"), _totalCount.ToString("N0"))</span>
+        }
+    </header>
+    <div class="diagnostics-decide__progress" aria-hidden="true">
+        <span style="width: @FormattableString.Invariant($"{Progress:0.##}%")"></span>
+    </div>
+
+    @if (_isLoading)
+    {
+        <K7ProgressBar Indeterminate="true" />
+    }
+    else if (_loadFailed)
+    {
+        <K7EmptyState Icon="@Phosphor.CloudWarning" Title="@S["LoadFailedTitle"]" Subtitle="@S["LoadFailedSubtitle"]">
+            <ActionContent>
+                <K7Button Variant="outlined" StartIcon="@Phosphor.ArrowClockwise" OnClick="LoadAsync">@S["TryAgain"]</K7Button>
+            </ActionContent>
+        </K7EmptyState>
+    }
+    else if (CurrentGroup is { } group)
+    {
+        var isPerson = group.Entries[0].MediaType is null;
+        <h2 class="diagnostics-decide__question">@(DuplicateEntryText.IsFilmAndEpisode(group) ? L["TwinTitle"] : !group.CanMerge ? L["WrongId"] : isPerson ? L["SamePerson"] : L["SameTitle"])</h2>
+        <p class="diagnostics-decide__hint">@(DuplicateEntryText.IsFilmAndEpisode(group) ? L["FilmAndEpisodeHint"] : !group.CanMerge ? L["WrongIdHint"] : isPerson ? L["SamePersonHint"] : L["SameTitleHint"])</p>
+        <ul class="diagnostics-decide__entries">
+            @for (var i = 0; i < group.Entries.Count; i++)
+            {
+                var entry = group.Entries[i];
+                <li class="diagnostics-decide__entry">
+                    <div class="diagnostics-decide__picture @PictureClass(entry.MediaType)">
+                        @if (GetPictureUrl(entry.Picture) is { } url)
+                        {
+                            <img src="@url" alt="" />
+                        }
+                        else
+                        {
+                            <K7Icon Icon="@(isPerson ? Phosphor.User : Phosphor.Image)" />
+                        }
+                    </div>
+                    <div class="diagnostics-decide__entry-body">
+                        @if (entry.Url is { } href)
+                        {
+                            <a class="diagnostics-decide__name focusable" href="@href">@DuplicateEntryText.Name(entry)</a>
+                        }
+                        else
+                        {
+                            <span class="diagnostics-decide__name">@DuplicateEntryText.Name(entry)</span>
+                        }
+                        @foreach (var fact in DuplicateEntryText.Facts(L, S, group, entry))
+                        {
+                            <span class="diagnostics-decide__fact">@fact</span>
+                        }
+                        <div class="diagnostics-decide__entry-actions">
+                            @if (group.CanMerge)
+                            {
+                                <K7Button Variant="@(i == 0 ? "filled" : "outlined")" Color="@(i == 0 ? "primary" : "")"
+                                          AriaLabel="@string.Format(L["KeepThisNamed"], DuplicateEntryText.Name(entry))"
+                                          Disabled="_isSubmitting" OnClick="@(() => KeepAsync(group, entry))">
+                                    @L["KeepThis"]
+                                </K7Button>
+                            }
+                            @if (DuplicateEntryText.CanReIdentify(entry))
+                            {
+                                <K7Button Variant="@(group.CanMerge ? "text" : "outlined")" Disabled="_isSubmitting" OnClick="@(() => ReIdentifyAsync(entry))">@L["ReIdentifyThis"]</K7Button>
+                            }
+                        </div>
+                    </div>
+                </li>
+            }
+        </ul>
+    }
+    else if (CurrentAlbum is { } album)
+    {
+        <h2 class="diagnostics-decide__question">@L["WhichAlbum"]</h2>
+        <div class="diagnostics-decide__album">
+            <div class="diagnostics-decide__picture diagnostics-decide__picture--square">
+                @if (GetPictureUrl(album.Picture) is { } url)
+                {
+                    <img src="@url" alt="" />
+                }
+                else
+                {
+                    <K7Icon Icon="@Phosphor.VinylRecord" />
+                }
+            </div>
+            <div class="diagnostics-decide__entry-body">
+                <span class="diagnostics-decide__name">@album.EntityName</span>
+                <span class="diagnostics-decide__fact">@Dialogs.MusicIdentificationReviewDialog.GetReasonLabel(L, album.MusicIdentificationReview!.Reason)</span>
+                <span class="diagnostics-decide__fact">@album.LibraryTitle</span>
+            </div>
+        </div>
+        @if (album.MusicIdentificationReview.Candidates.Count == 0)
+        {
+            <p class="diagnostics-decide__hint">@L["NoCandidate"]</p>
+        }
+        <ul class="diagnostics-decide__candidates">
+            @foreach (var candidate in album.MusicIdentificationReview.Candidates)
+            {
+                <li class="diagnostics-decide__candidate">
+                    <span class="diagnostics-decide__entry-body">
+                        <span class="diagnostics-decide__name">@Dialogs.MusicIdentificationReviewDialog.GetCandidateTitle(ReviewL, candidate)</span>
+                        <span class="diagnostics-decide__fact">@Dialogs.MusicIdentificationReviewDialog.GetCandidateMeta(ReviewL, candidate)</span>
+                    </span>
+                    <K7Button Size="sm" Variant="outlined" Disabled="_isSubmitting" OnClick="@(() => UseCandidateAsync(album, candidate))">@L["UseThis"]</K7Button>
+                </li>
+            }
+        </ul>
+        <div class="diagnostics-decide__album-actions">
+            <K7Button Variant="outlined" Disabled="_isSubmitting" OnClick="@(() => KeepLocalAsync(album))">@L["KeepLocal"]</K7Button>
+            <K7Button Variant="text" Disabled="_isSubmitting" OnClick="@(() => ReIdentifyAsync(album))">@L["SearchMyself"]</K7Button>
+        </div>
+    }
+    else
+    {
+        <K7EmptyState Icon="@Phosphor.CheckCircle" Title="@L["DecideDone"]" Subtitle="@L["DecideDoneHint"]">
+            <ActionContent>
+                <K7Button Variant="outlined" Href="/admin/diagnostics">@L["BackToDiagnostics"]</K7Button>
+            </ActionContent>
+        </K7EmptyState>
+    }
+
+    @if (HasCurrent)
+    {
+        <div class="diagnostics-decide__later">
+            <K7Button Variant="text" Disabled="_isSubmitting" OnClick="Next">@L["Later"]</K7Button>
+            <K7Button Variant="text" Disabled="_isSubmitting" OnClick="IgnoreAsync">
+                @L[CurrentGroup is { } shown && DuplicateEntryText.IsFilmAndEpisode(shown) ? "KeepBoth" : "Ignore"]
+            </K7Button>
+        </div>
+    }
+</div>

@@ -3,6 +3,7 @@ using K7.Server.Application.Features.Medias.Services;
 using K7.Server.Domain.Entities;
 using K7.Server.Domain.Entities.Medias;
 using K7.Server.Domain.Enums;
+using K7.Server.Domain.Helpers;
 
 namespace K7.Server.Application.Helpers;
 
@@ -391,7 +392,60 @@ public static class DuplicateMediaDiagnosticHelper
         pairs.AddRange(PairsFromGroups(
             await LoadNamedArtistGroupsAsync(context, cancellationToken),
             libraryId));
+        pairs.AddRange(await LoadMovieSpecialLibrariesAsync(context, libraryId, cancellationToken));
         return pairs.Distinct().ToList();
+    }
+
+    /// <summary>
+    /// The movies the catalog also has as a special of a series, both with a local file: TheTVDB links
+    /// many anime movies to their TMDb movie. Nothing is wrong and nothing merges them.
+    /// </summary>
+    public static async Task<List<(Guid MovieId, Guid EpisodeId)>> GetMovieSpecialPairsAsync(
+        IApplicationDbContext context,
+        CancellationToken cancellationToken = default)
+    {
+        var specials = await context.ExternalIds
+            .AsNoTracking()
+            .Where(e => e.ProviderName == MediaExternalIdRules.TmdbMovieProviderName && e.MediaId != null)
+            .Where(e => context.IndexedFiles.Any(f => f.MediaId == e.MediaId))
+            .Select(e => new { e.Value, MediaId = e.MediaId!.Value })
+            .ToListAsync(cancellationToken);
+        if (specials.Count == 0)
+            return [];
+
+        var values = specials.Select(s => s.Value).Distinct().ToList();
+        var movies = await context.ExternalIds
+            .AsNoTracking()
+            .Where(e => e.ProviderName == "tmdb" && values.Contains(e.Value) && e.Media!.Type == MediaType.Movie)
+            .Where(e => context.IndexedFiles.Any(f => f.MediaId == e.MediaId))
+            .Select(e => new { e.Value, MediaId = e.MediaId!.Value })
+            .ToListAsync(cancellationToken);
+        return movies
+            .Join(specials, m => m.Value, s => s.Value, (m, s) => (m.MediaId, s.MediaId))
+            .Distinct()
+            .ToList();
+    }
+
+    private static async Task<List<SuspectedDuplicatePair>> LoadMovieSpecialLibrariesAsync(
+        IApplicationDbContext context,
+        Guid? libraryId,
+        CancellationToken cancellationToken)
+    {
+        var ids = (await GetMovieSpecialPairsAsync(context, cancellationToken))
+            .SelectMany(p => new[] { p.MovieId, p.EpisodeId })
+            .ToHashSet();
+        if (ids.Count == 0)
+            return [];
+
+        var rows = await context.IndexedFiles
+            .AsNoTracking()
+            .Where(f => f.MediaId != null && ids.Contains(f.MediaId.Value))
+            .Where(f => libraryId == null || f.LibraryId == libraryId)
+            .Where(f => !context.Libraries.Any(l => l.Id == f.LibraryId && l.PeerServerId != null))
+            .Select(f => new { f.LibraryId, MediaId = f.MediaId!.Value })
+            .Distinct()
+            .ToListAsync(cancellationToken);
+        return rows.ConvertAll(r => new SuspectedDuplicatePair(r.LibraryId, r.MediaId));
     }
 
     private static async Task<List<SuspectedDuplicatePair>> LoadTitleYearPairsAsync(

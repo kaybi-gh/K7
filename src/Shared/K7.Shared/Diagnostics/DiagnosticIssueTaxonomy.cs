@@ -136,6 +136,18 @@ public static class DiagnosticIssueTaxonomy
     public static DiagnosticSeverity GetOrphanRowSeverity(bool hasIdentification) =>
         DiagnosticSeverity.Error;
 
+    /// <summary>
+    /// The issue waits for a person: a drive to plug back, a title to name, a choice to make.
+    /// K7 repairs the others by itself once asked.
+    /// </summary>
+    public static bool NeedsAdministrator(DiagnosticIssue issue) => Canonicalize(issue)
+        is DiagnosticIssue.InaccessiblePath
+        or DiagnosticIssue.OrphanFile
+        or DiagnosticIssue.MissingExternalId
+        or DiagnosticIssue.MusicIdentificationReview
+        or DiagnosticIssue.DuplicateExternalId
+        or DiagnosticIssue.SuspectedDuplicateMedia;
+
     public static DiagnosticEntityType GetEntityType(DiagnosticIssue issue) => issue switch
     {
         DiagnosticIssue.OrphanFile
