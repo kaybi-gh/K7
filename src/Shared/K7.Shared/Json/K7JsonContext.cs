@@ -296,6 +296,10 @@ namespace K7.Shared.Json;
 [JsonSerializable(typeof(bool))]
 [JsonSerializable(typeof(int))]
 // Request bodies, and results the service returns as read-only lists.
+[JsonSerializable(typeof(global::K7.Shared.Dtos.Diagnostics.FixDiagnosticItemsRequest))]
+[JsonSerializable(typeof(global::K7.Shared.Dtos.Diagnostics.QueueDiagnosticFixesRequest))]
+[JsonSerializable(typeof(global::K7.Shared.Dtos.Requests.MergeUsersRequest))]
+[JsonSerializable(typeof(global::K7.Shared.Dtos.Requests.MusicIntelligenceSearchRequest))]
 [JsonSerializable(typeof(global::K7.Shared.Dtos.Requests.CreateDeviceRequest))]
 [JsonSerializable(typeof(global::K7.Shared.Dtos.Requests.UpdateDeviceRequest))]
 [JsonSerializable(typeof(global::K7.Shared.Dtos.Requests.GetDevicesQuery))]

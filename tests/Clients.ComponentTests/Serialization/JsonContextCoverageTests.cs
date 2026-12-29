@@ -1,6 +1,7 @@
 using System.Reflection;
 using K7.Clients.Shared.UI.Helpers;
 using K7.Clients.Shared.UI.Serialization;
+using K7.Shared.Dtos.Diagnostics;
 using K7.Shared.Interfaces;
 using K7.Shared.Json;
 using K7.Shared.Services;
@@ -50,6 +51,17 @@ public class JsonContextCoverageTests
     }
 
     [Test]
+    public void K7JsonContext_ShouldDescribeEveryBody_WhenTheServiceBuildsItItself()
+    {
+        var types = SentAndReadTypes().Distinct().ToList();
+
+        types.Should().Contain(typeof(FixDiagnosticItemsRequest), "the calls of the service are read");
+        string.Join(", ", types
+            .Where(type => !K7JsonContext.Default.Options.TryGetTypeInfo(type, out _))
+            .Select(type => type.FullName)).Should().BeEmpty();
+    }
+
+    [Test]
     public void SettingsFormJsonContext_ShouldDescribeEveryTrackedForm_WhenAPageTracksIt()
     {
         var tracked = typeof(SettingsFormTracker<>).Assembly.GetTypes()
@@ -75,6 +87,42 @@ public class JsonContextCoverageTests
             .Where(type => type.IsClass && type.Namespace == typeof(K7ServerService).Namespace)
             .SelectMany(type => type.GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly))
             .Concat(typeof(IK7ServerService).GetMethods());
+
+    // The type argument of each call to the K7Json methods. A body the service builds itself is in none of
+    // its signatures: only the compiled code names it.
+    private static IEnumerable<Type> SentAndReadTypes()
+    {
+        const byte call = 0x28;
+        const BindingFlags all = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public
+            | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
+
+        foreach (var method in typeof(K7ServerService).Assembly.GetTypes()
+            .Where(type => type.Namespace == typeof(K7ServerService).Namespace && !type.ContainsGenericParameters)
+            .SelectMany(type => type.GetMethods(all)))
+        {
+            var code = method.GetMethodBody()?.GetILAsByteArray() ?? [];
+            for (var i = 0; i + 4 < code.Length; i++)
+            {
+                // 0x2B: a method with its type arguments.
+                if (code[i] != call || code[i + 4] != 0x2B)
+                    continue;
+
+                MethodBase? called;
+                try
+                {
+                    called = method.Module.ResolveMethod(BitConverter.ToInt32(code, i + 1));
+                }
+                catch (ArgumentException)
+                {
+                    continue;
+                }
+
+                if (called?.DeclaringType == typeof(K7JsonHttpExtensions)
+                    && called.GetGenericArguments() is [{ IsGenericParameter: false } type])
+                    yield return type;
+            }
+        }
+    }
 
     private static Type? ResultType(Type returnType)
     {
