@@ -66,6 +66,12 @@ export async function init(rootElement, dotNetRef) {
         return container ? parseInt(getComputedStyle(container).paddingInlineStart, 10) || 0 : 0;
     }
 
+    // Cards still to be filled take the width of the first one, so that no snap moves later.
+    var ahead = container && container.querySelector('.carousel-item--ahead');
+    var firstCard = ahead && container.querySelector('[data-carousel-item]');
+    if (firstCard && firstCard !== ahead)
+        container.style.setProperty('--carousel-slide-width', firstCard.getBoundingClientRect().width + 'px');
+
     var embla = globalThis.EmblaCarousel(viewportNode, {
         containScroll: 'trimSnaps',
         skipSnaps: true,

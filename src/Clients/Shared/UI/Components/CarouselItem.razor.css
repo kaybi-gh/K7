@@ -5,6 +5,14 @@
     transition: opacity 0.3s ease, transform 0.3s ease;
 }
 
+/* A card the remote has not come close to yet. carousel.js gives it the width of the first card, and
+   the cards already there give the row its height. */
+.carousel-item--ahead {
+    width: var(--carousel-slide-width);
+    height: 1px;
+    pointer-events: none;
+}
+
 .carousel-item--placeholder {
     width: var(--carousel-slide-width);
     aspect-ratio: 2 / 3;

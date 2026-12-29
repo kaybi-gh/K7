@@ -235,9 +235,9 @@
         @if (HasCastRow)
         {
 <Carousel Row="MediaPageRows.Cast" Title="@L["CastingAndCrew"]">
-                @foreach (var cast in PersonRoleDisplayHelper.GroupForCarousel(_episode.PersonRoles))
+                @foreach (var (index, cast) in PersonRoleDisplayHelper.GroupForCarousel(_episode.PersonRoles).Index())
                 {
-                    <CarouselItem @key="cast.Key">
+                    <CarouselItem @key="cast.Key" Index="index">
                         <PersonRole LitePersonRoleDto="@cast.PrimaryRole" SubtitleOverride="@cast.MergedSubtitle" />
                     </CarouselItem>
                 }

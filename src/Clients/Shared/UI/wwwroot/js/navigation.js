@@ -752,6 +752,8 @@ var SpatialNav = (function () {
                     : targetButtons[targetButtons.length - 1];
             }
         }
+        // A card that is still to be filled: wait for it instead of leaving the row.
+        if (!target && targetItem.classList.contains('carousel-item--ahead')) return true;
         if (!target) return false;
 
         if (isRepeat) {

@@ -224,9 +224,9 @@
         @if (HasCastRow)
         {
 <Carousel Row="MediaPageRows.Cast" Title="@L["CastingAndCrew"]">
-                @foreach (var cast in PersonRoleDisplayHelper.GroupForCarousel(_movie.PersonRoles))
+                @foreach (var (index, cast) in PersonRoleDisplayHelper.GroupForCarousel(_movie.PersonRoles).Index())
                 {
-                    <CarouselItem @key="cast.Key">
+                    <CarouselItem @key="cast.Key" Index="index">
                         <PersonRole LitePersonRoleDto="@cast.PrimaryRole" SubtitleOverride="@cast.MergedSubtitle" />
                     </CarouselItem>
                 }
@@ -241,9 +241,9 @@
         @if (_similarMedia.Count > 0)
         {
 <Carousel Row="MediaPageRows.Similar" Title="@L["SimilarMedia"]">
-                @foreach (var media in _similarMedia)
+                @foreach (var (index, media) in _similarMedia.Index())
                 {
-                    <CarouselItem @key="media.Id">
+                    <CarouselItem @key="media.Id" Index="index">
                         <MediaCard Model="media"
                                    Href="@GetSimilarMediaHref(media)"
                                    OverlayEnabled="true"
@@ -262,9 +262,9 @@
         @if (_samePersonMedia.Count > 0)
         {
 <Carousel Row="MediaPageRows.SamePerson" Title="@SamePersonTitle">
-                @foreach (var media in _samePersonMedia)
+                @foreach (var (index, media) in _samePersonMedia.Index())
                 {
-                    <CarouselItem @key="media.Id">
+                    <CarouselItem @key="media.Id" Index="index">
                         <MediaCard Model="media"
                                    Href="@GetSimilarMediaHref(media)"
                                    OverlayEnabled="true"

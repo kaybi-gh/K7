@@ -73,8 +73,17 @@ public partial class Carousel : IAsyncDisposable
 
     private int? GridRowLimit => IsGrid ? GridRows ?? Sections?.LimitOf(Row) : null;
 
+    private bool IsGrowing => !Virtualize && !Skeleton && !IsGrid && (Sections?.FillsCarouselsAsReached ?? false);
+
     protected override void OnParametersSet()
     {
+        if (IsGrowing)
+        {
+            _slideWindow.StartGrowing();
+            return;
+        }
+
+        _slideWindow.StopGrowing();
         _slideWindow.Enabled = Virtualize && !Skeleton && !IsGrid;
         if (!_slideWindow.Enabled)
             return;
@@ -90,6 +99,12 @@ public partial class Carousel : IAsyncDisposable
     {
         if (_disposed || !_slideWindow.Enabled)
             return Task.CompletedTask;
+
+        if (_slideWindow.Grows)
+        {
+            _slideWindow.GrowTo(Math.Max(firstVisible, lastVisible));
+            return Task.CompletedTask;
+        }
 
         _jsWindowReceived = true;
         var itemCount = ItemCount > 0 ? ItemCount : Math.Max(lastVisible + VirtualOverscan + 1, 1);
@@ -204,7 +219,7 @@ public partial class Carousel : IAsyncDisposable
 
         try
         {
-            if (Virtualize)
+            if (Virtualize || _slideWindow.Grows)
                 _dotnetRef ??= DotNetObjectReference.Create(this);
 
             await _module.InvokeVoidAsync("init", _root, _dotnetRef);

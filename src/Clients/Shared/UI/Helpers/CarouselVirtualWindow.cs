@@ -5,6 +5,12 @@ public static class CarouselVirtualWindow
     public const int DefaultOverscan = 4;
     public const int DefaultInitialVisibleCount = 8;
 
+    /// <summary>Cards a growing row starts with: a TV screen of the narrowest ones, and two more.</summary>
+    public const int GrowingInitialCount = 12;
+
+    private const int GrowingMargin = 2;
+    private const int GrowingStep = 8;
+
     public static (int First, int Last) FromVisibleRange(
         int firstVisible,
         int lastVisible,
@@ -37,6 +43,10 @@ public static class CarouselVirtualWindow
         var lastVisible = Math.Min(itemCount - 1, anchor + Math.Max(visibleCount - 1, 0));
         return FromVisibleRange(anchor, lastVisible, overscan, itemCount);
     }
+
+    /// <summary>Last card of a growing window: moves on by a step once the screen comes close to it, never back.</summary>
+    public static int GrowLast(int last, int lastVisible) =>
+        lastVisible + GrowingMargin > last ? lastVisible + GrowingStep : last;
 
     public static bool Contains(int first, int last, int index) =>
         index >= first && index <= last;

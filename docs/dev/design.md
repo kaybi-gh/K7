@@ -23,6 +23,8 @@ Page shells (home, explore feeds, movie, serie, season, episode, person, music a
 
 **Carousels with a mouse** (`carousel.js`): a horizontal wheel, or Shift and the wheel, moves the row. A click counts even while the row moves; only a drag of more than 8 px cancels it.
 
+**Long rows of a media page on TV** are filled as the remote reaches them (`MediaSections.FillsCarouselsAsReached`, `CarouselSlideWindow`): a row starts with 12 cards, and the next 8 are built when the screen comes within two cards of the end. The others are empty slides (`carousel-item--ahead`) as wide as the first card, so snaps never move, and a card that was built stays. A slide takes part only when its page gives it an `Index`: do so for any row that can be long (cast, similar titles).
+
 **Up and down between carousels** leave the carousel of arrival still. `placeSlidingCarouselsAtTarget` (`navigation.js`) puts sliding tracks where they are going before the next element is looked for, so focus does not land on a card further in the other row, and `scrollCarouselForArrival` scrolls only when the focused card is cut. Left does not scroll either while the card before is already on screen.
 
 TV (`html.platform-tv`) never uses `backdrop-filter`: a global rule in `app.css` removes it, so blurred surfaces fall back to their tinted background. Media cards only promote the title marquee to a compositor layer while it scrolls. Code that runs on every carousel scroll frame (Embla `scroll`) reads no layout and writes the DOM only when a value changed: a read after Embla moves the track forces a style and layout pass per frame.

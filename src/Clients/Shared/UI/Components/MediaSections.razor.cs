@@ -24,6 +24,12 @@ public partial class MediaSections
     /// <summary>With <see cref="Lists"/> forced to grids: the lines shown before "show more". Null shows everything.</summary>
     [Parameter] public int? Rows { get; set; }
 
+    /// <summary>
+    /// On a TV a carousel of the sections builds its cards as the remote reaches them: a cast of 70
+    /// built at once held the page for most of a second when it opened.
+    /// </summary>
+    public bool FillsCarouselsAsReached => ThemeService.DeviceType == DeviceType.TV;
+
     /// <summary>True when the carousels of the sections show as grids.</summary>
     public bool Grid => Lists ?? SkinClasses.PageGrid(ThemeService.Settings, ThemeService.DeviceType, MediaPageRoutes.KindOf(Navigation));
 
