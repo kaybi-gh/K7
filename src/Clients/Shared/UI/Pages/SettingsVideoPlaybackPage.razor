@@ -19,9 +19,7 @@
             </Actions>
         </AdminPageHeader>
     </div>
-    <div class="d-flex flex-col pa-16">
-        <K7Spinner />
-    </div>
+    <K7ListSkeleton Mode="K7.Clients.Shared.Enums.BrowseViewMode.List" Flush="true" PictureWidth="0" Rows="6" />
 }
 else if (_settings is not null && _preferences is not null && _videoPolicy is not null)
 {

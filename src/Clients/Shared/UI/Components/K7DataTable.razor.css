@@ -46,6 +46,15 @@
     padding: 0 16px 16px;
 }
 
+/* Before the first answer the lines are drawn past the bottom: no scroll bar for them. */
+.k7-data-table-scroll--waiting {
+    overflow: hidden !important;
+}
+
+.k7-data-table-first-rows {
+    height: calc(24 * var(--k7-data-table-row-height, 48px));
+}
+
 .k7-data-table-el {
     width: 100%;
     border-collapse: separate;
@@ -227,7 +236,7 @@
    when the table has some, a title and two values. A fast scroll never shows an empty table. */
 .k7-data-table-el ::deep tbody > tr:not(:has(td))::before,
 .k7-data-table-el tbody > tr.k7-data-table-placeholder > td:first-child::before {
-    --ghost: color-mix(in srgb, var(--color-text) 7%, transparent);
+    --ghost: color-mix(in srgb, var(--color-text) 9%, transparent);
     --ghost-bar: linear-gradient(transparent calc(50% - 5px), var(--ghost) 0 calc(50% + 5px), transparent 0);
     content: "";
     position: absolute;

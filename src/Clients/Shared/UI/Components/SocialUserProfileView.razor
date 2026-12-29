@@ -18,9 +18,15 @@
 {
     <header class="social-user-profile__topbar">
         <K7BackButton Class="social-user-profile__back" />
+        <K7Avatar Size="lg" Class="social-user-profile__avatar social-user-profile__avatar--loading" />
+        <div class="social-user-profile__identity">
+            <div class="social-user-profile__name"><K7Skeleton Shape="text" Width="180px" Height="1lh" /></div>
+        </div>
     </header>
-    <div class="social-user-profile__loading">
-        <K7Spinner />
+    <div class="social-user-profile__loading k7-skeleton-blocks" aria-hidden="true">
+        <K7Skeleton />
+        <K7Skeleton />
+        <K7Skeleton />
     </div>
 }
 else if (_profile is null)

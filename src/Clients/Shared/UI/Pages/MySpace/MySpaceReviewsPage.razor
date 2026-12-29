@@ -29,6 +29,7 @@
         @if (_mediaTypeOptions.Count > 1)
         {
             <K7ButtonGroup TValue="MediaType?"
+                           Class="@(_mediaTypesKnown ? null : "my-space-reviews-types--pending")"
                            Options="_mediaTypeOptions"
                            Value="_mediaTypeFilter"
                            ValueChanged="OnMediaTypeFilterChanged"
@@ -40,7 +41,7 @@
                 <K7SelectItem Value="@opt" Text="@GetSortLabel(opt)">@GetSortLabel(opt)</K7SelectItem>
             }
         </K7Select>
-        <K7ResultCount Count="_filteredReviews.Count" />
+        <K7ResultCount Count="_filteredReviews.Count" Loading="_loading" />
     </ToolbarContent>
     <EmptyContent>
         @if (_allReviews.Count == 0)

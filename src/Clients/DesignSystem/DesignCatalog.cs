@@ -45,6 +45,7 @@ public static class DesignCatalog
             new DesignSection("k7-empty-state", "K7EmptyState", "K7EmptyState"),
             new DesignSection("k7-progress-bar", "K7ProgressBar", "K7ProgressBar"),
             new DesignSection("k7-skeleton", "K7Skeleton", "K7Skeleton"),
+            new DesignSection("k7-list-skeleton", "K7ListSkeleton", "K7ListSkeleton"),
             new DesignSection("k7-spinner", "K7Spinner", "K7Spinner"),
             new DesignSection("k7-fab-button", "K7FabButton", "K7FabButton"),
             new DesignSection("k7-icon-button", "K7IconButton", "K7IconButton"),

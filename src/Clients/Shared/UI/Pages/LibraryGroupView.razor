@@ -15,6 +15,8 @@
             ItemsProvider="ProvideMediasAsync"
             TotalItemCount="EffectiveTotalCount"
             Loading="_loading || _intelligentSearchLoading"
+            ShapePending="!_browseStateKnown"
+            ToolbarPending="!_browseStateKnown"
             @ref="_browseView"
             PersistenceKey="@($"library-{Id}")"
             DefaultItemWidth="@GridItemWidth"
@@ -123,7 +125,7 @@
                     }
                 </div>
             }
-            <K7ResultCount Count="_totalCount" />
+            <K7ResultCount Count="_totalCount" Loading="!_totalCountKnown" />
         </div>
     </ToolbarContent>
     <GridTemplate Context="item">

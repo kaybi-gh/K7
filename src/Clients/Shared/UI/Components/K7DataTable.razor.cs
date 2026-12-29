@@ -97,6 +97,7 @@ public partial class K7DataTable<TItem> : IAsyncDisposable
     private string? _storedHiddenColumnsKey;
     private bool _disposed;
     private bool _needsRender = true;
+    private bool _answered;
     private bool _pendingVirtualizeRefresh;
     private string? _prevSortKey;
     private K7SortDirection _prevSortDirection;
@@ -355,12 +356,31 @@ public partial class K7DataTable<TItem> : IAsyncDisposable
 
         try
         {
-            return await LoadRangeAsync(request.StartIndex, request.Count, request.CancellationToken);
+            var range = await LoadRangeAsync(request.StartIndex, request.Count, request.CancellationToken);
+            MarkAnswered();
+            return range;
         }
         catch (OperationCanceledException) when (request.CancellationToken.IsCancellationRequested)
         {
             return default;
         }
+        catch
+        {
+            MarkAnswered();
+            throw;
+        }
+    }
+
+    /// <summary>No answer yet: the lines to come are drawn in their place.</summary>
+    private bool IsWaiting => ServerData is not null && _indexedItems is null && !_answered;
+
+    private void MarkAnswered()
+    {
+        if (_answered)
+            return;
+
+        _answered = true;
+        _ = InvokeAsync(Rerender);
     }
 
     private async Task<ItemsProviderResult<IndexedRow>> LoadRangeAsync(

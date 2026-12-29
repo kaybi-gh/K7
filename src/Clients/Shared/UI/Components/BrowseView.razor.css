@@ -8,6 +8,15 @@
     position: relative;
 }
 
+.browse-view-waiting {
+    flex: 1;
+}
+
+/* Still there for the remote, not for the eye. */
+.browse-view-toolbar--pending {
+    opacity: 0;
+}
+
 .browse-view-surfaces {
     flex: 1;
     min-height: 0;
@@ -52,6 +61,7 @@
 
 .browse-view.browse-view--jump-index ::deep .k7-virtual-grid,
 .browse-view.browse-view--jump-index ::deep .k7-virtual-list,
+.browse-view.browse-view--jump-index > ::deep .k7-list-skeleton,
 .browse-view.browse-view--jump-index .browse-view-simple-grid,
 .browse-view.browse-view--jump-index .browse-view-list {
     padding-right: calc(16px + var(--browse-jump-index-inset));
@@ -617,6 +627,7 @@
 
     .browse-view.browse-view--jump-index ::deep .k7-virtual-grid,
     .browse-view.browse-view--jump-index ::deep .k7-virtual-list,
+    .browse-view.browse-view--jump-index > ::deep .k7-list-skeleton,
     .browse-view.browse-view--jump-index .browse-view-simple-grid,
     .browse-view.browse-view--jump-index .browse-view-list {
         padding-right: calc(var(--space-3) + var(--browse-jump-index-inset));

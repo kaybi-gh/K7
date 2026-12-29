@@ -32,9 +32,7 @@
 }
 
 .social-user-profile__loading {
-    display: flex;
-    justify-content: center;
-    padding: var(--space-16);
+    padding-inline: var(--carousel-margin-start);
 }
 
 .social-user-profile__identity {

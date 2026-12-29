@@ -159,9 +159,9 @@
 }
 
 /* ── Skeleton ────────────────────────────────────────────────────────────────── */
-@keyframes k7-wave { 0%, 100% { opacity: 0.55; } 50% { opacity: 0.9; } }
+@keyframes k7-wave { 0%, 100% { opacity: 0.65; } 50% { opacity: 1; } }
 .k7-skeleton {
-  background: color-mix(in srgb, var(--color-surface-2) 65%, var(--color-surface));
+  background: color-mix(in srgb, var(--color-text) 9%, transparent);
   border-radius: var(--radius-sm);
   animation: k7-wave 1.5s ease-in-out infinite;
   display: block;
@@ -171,8 +171,20 @@
   height: 0.65em;
   width: 80%;
   border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--color-surface-2) 45%, transparent);
 }
+@media (prefers-reduced-motion: reduce) {
+  .k7-skeleton { animation: none; }
+}
+/* Blocks of a page that waits: its figures, then its sections. */
+.k7-skeleton-blocks {
+  display: grid;
+  gap: var(--space-6);
+}
+@media (min-width: 768px) {
+  .k7-skeleton-blocks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.k7-skeleton-blocks > .k7-skeleton { height: 320px; border-radius: var(--radius-lg); }
+.k7-skeleton-blocks > .k7-skeleton:first-child { grid-column: 1 / -1; height: 200px; }
 
 /* ── Alert ───────────────────────────────────────────────────────────────────── */
 .k7-alert {
@@ -2194,6 +2206,8 @@ hr.k7-menu-divider { height: 1px; border: none; background: var(--k7-menu-hairli
   color: var(--color-text-muted);
   white-space: nowrap;
 }
+
+.k7-result-count--loading { visibility: hidden; }
 
 @media (max-width: 599.98px) {
   .page-data-toolbar {

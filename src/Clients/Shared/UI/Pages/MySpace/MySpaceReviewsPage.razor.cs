@@ -24,6 +24,7 @@ public partial class MySpaceReviewsPage
 
     private BrowseView<SocialUserReviewViewDto>? _browseView;
     private bool _loading = true;
+    private bool _mediaTypesKnown;
     private List<SocialUserReviewViewDto> _allReviews = [];
     private List<SocialUserReviewViewDto> _filteredReviews = [];
     private MediaType? _mediaTypeFilter;
@@ -32,6 +33,14 @@ public partial class MySpaceReviewsPage
 
     protected override async Task OnInitializedAsync()
     {
+        // Every kind, unseen, until the reviews say which ones there are: the toolbar keeps its lines.
+        _mediaTypeOptions =
+        [
+            new(null, L["All"]),
+            new(MediaType.Movie, L["FilterMovies"]),
+            new(MediaType.SerieEpisode, L["TVShows"]),
+            new(MediaType.MusicTrack, L["Music"])
+        ];
         await LoadPersistedFiltersAsync();
         await LoadReviewsAsync();
     }
@@ -41,6 +50,7 @@ public partial class MySpaceReviewsPage
         _loading = true;
         _allReviews = (await ReviewService.GetMyMediaReviewsAsync()).ToList();
         BuildMediaTypeOptions();
+        _mediaTypesKnown = true;
         ApplyFilters();
         _loading = false;
 

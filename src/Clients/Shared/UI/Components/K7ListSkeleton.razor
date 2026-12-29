@@ -1,0 +1,20 @@
+@namespace K7.Clients.Shared.UI.Components
+@using K7.Clients.Shared.Enums
+
+@* What a list looks like before its first items. Lines are painted by one element and tiles are
+   empty boxes: a TV box draws this at once, and nothing moves on it. *@
+<div class="k7-list-skeleton @(Flush ? "k7-list-skeleton--flush" : null) @Class" style="@CssVars" aria-hidden="true" data-testid="list-skeleton">
+    @if (Mode is BrowseViewMode.Grid or BrowseViewMode.Gallery)
+    {
+        <div class="k7-list-skeleton__tiles @TilesClass">
+            @for (var i = 0; i < TileCount; i++)
+            {
+                <span class="k7-list-skeleton__tile"></span>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="k7-list-skeleton__lines @(Mode is BrowseViewMode.Table ? "k7-list-skeleton__lines--table" : null)"></div>
+    }
+</div>

@@ -18,8 +18,12 @@
 
 @if (_loading)
 {
-    <div class="d-flex justify-center pa-16">
-        <K7Spinner />
+    <div class="watch-stats-content">
+        <div class="k7-skeleton-blocks" aria-hidden="true">
+            <K7Skeleton />
+            <K7Skeleton />
+            <K7Skeleton />
+        </div>
     </div>
 }
 else

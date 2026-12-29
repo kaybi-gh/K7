@@ -71,6 +71,8 @@ public partial class LibraryGroupView : IDisposable
     private BrowseView<LiteMediaDto>? _browseView;
     private K7DataTable<LiteMediaDto>? _dataTable;
     private bool _loading = true;
+    // Kind of media, view and filters of this group: before that, tabs and cards would change under the eye.
+    private bool _browseStateKnown;
     private bool _canSetWatchState;
     private bool _canExclude;
     private bool _isAdmin;
@@ -207,6 +209,7 @@ public partial class LibraryGroupView : IDisposable
 
         _initializedId = Id;
         _loading = true;
+        _browseStateKnown = false;
         _selectedMediaType = default;
         InvalidateBrowseCaches();
         try
@@ -278,6 +281,8 @@ public partial class LibraryGroupView : IDisposable
             RememberAppliedBrowseQuery();
 
             EnsureValidContentSourceSelection();
+            _browseStateKnown = true;
+            StateHasChanged();
 
             _catalogRefreshRunner?.Dispose();
             _mediaVisualRefreshRunner?.Dispose();
@@ -298,6 +303,7 @@ public partial class LibraryGroupView : IDisposable
         finally
         {
             _loading = false;
+            _browseStateKnown = true;
         }
     }
 

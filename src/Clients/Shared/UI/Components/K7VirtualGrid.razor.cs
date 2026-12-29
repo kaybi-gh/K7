@@ -49,7 +49,7 @@ public partial class K7VirtualGrid<TItem> : IAsyncDisposable
     private bool _observing;
     private bool _disposed;
     private bool _pendingProviderRefresh;
-    private bool _providerAnswered;
+    private bool _rowsShown;
 
     private List<List<TItem>> _rows = [];
     private bool _syncedGlideLetters;
@@ -333,18 +333,22 @@ public partial class K7VirtualGrid<TItem> : IAsyncDisposable
                 TotalRows = totalRows
             };
             SyncKeyNavExtent();
-            if (!_providerAnswered)
-            {
-                _providerAnswered = true;
-                _ = InvokeAsync(StateHasChanged);
-            }
-
+            MarkRowsShown();
             return new ItemsProviderResult<List<TItem>>(rows, totalRows);
         }
         catch (OperationCanceledException) when (request.CancellationToken.IsCancellationRequested)
         {
             throw;
         }
+    }
+
+    private void MarkRowsShown()
+    {
+        if (_rowsShown)
+            return;
+
+        _rowsShown = true;
+        _ = InvokeAsync(StateHasChanged);
     }
 
     private void RebuildRows()

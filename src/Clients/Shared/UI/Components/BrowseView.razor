@@ -3,7 +3,7 @@
 @inject IStringLocalizer<SharedResource> S
 
 <div class="browse-view @(ShowJumpIndex ? "browse-view--jump-index" : null) @Class">
-    <div class="browse-view-toolbar">
+    <div class="browse-view-toolbar @(ToolbarPending ? "browse-view-toolbar--pending" : null)">
         <div class="browse-view-toolbar-start">
             @ToolbarContent
         </div>
@@ -96,7 +96,12 @@
         </div>
     </div>
 
-    @if (Loading || !_initialized)
+    @if (!_initialized || (Loading && ShapePending))
+    {
+        @* The view on this device is not known yet: another one would show for a moment. *@
+        <div class="browse-view-waiting"></div>
+    }
+    else if (Loading)
     {
         @if (LoadingContent is not null)
         {
@@ -104,9 +109,17 @@
         }
         else
         {
-            <div class="d-flex flex-col pa-16">
-                <K7Spinner />
-            </div>
+            <K7ListSkeleton Mode="@_currentMode"
+                            ItemWidth="TileWidth"
+                            Spacing="_spacing"
+                            AspectRatio="SkeletonAspectRatio"
+                            Variant="TileVariant"
+                            FooterHeight="GridFooterHeight"
+                            MaxColumnCount="MaxColumnCount"
+                            SingleColumnOnMobile="SingleColumnOnMobile"
+                            RowHeight="SkeletonRowHeight"
+                            PictureWidth="ListPicture.Width"
+                            PictureHeight="ListPicture.Height" />
         }
     }
     else if (IsEmpty)

@@ -116,16 +116,21 @@ else if (_loading)
 {
     <ListPageView Kind="MediaPageKind.Season" Loading="true">
         <LoadingContent>
-            @for (var i = 0; i < 6; i++)
-            {
-                <div class="season-skeleton-row">
-                    <K7Skeleton Class="season-skeleton-still" />
-                    <div class="season-skeleton-text">
-                        <K7Skeleton Shape="text" Width="40%" Height="18px" />
-                        <K7Skeleton Shape="text" Width="25%" Height="14px" />
+            <div class="season-episodes">
+                @for (var i = 0; i < 6; i++)
+                {
+                    <div class="season-skeleton-row">
+                        <span class="season-skeleton-number"><K7Skeleton Shape="text" Width="14px" Height="14px" /></span>
+                        <K7Skeleton Class="season-skeleton-still" />
+                        <div class="season-skeleton-text">
+                            <K7Skeleton Shape="text" Width="min(40%, 280px)" Height="16px" />
+                            <K7Skeleton Shape="text" Width="min(25%, 130px)" Height="12px" />
+                            <K7Skeleton Class="season-skeleton-synopsis" Shape="text" Width="min(90%, 700px)" Height="12px" />
+                        </div>
+                        <span class="season-skeleton-duration"><K7Skeleton Shape="text" Width="44px" Height="12px" /></span>
                     </div>
-                </div>
-            }
+                }
+            </div>
         </LoadingContent>
     </ListPageView>
 }

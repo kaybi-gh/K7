@@ -44,6 +44,21 @@ public class K7VirtualGridTests
     }
 
     [Test]
+    public async Task Render_ShouldNotShowTheShapeOfTheTiles_WhenThereAreNoItems()
+    {
+        using var ctx = new BunitContext();
+        ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+
+        var cut = ctx.Render<K7VirtualGrid<string>>(p => p
+            .Add(c => c.Items, new List<string>())
+            .Add<string>(c => c.ItemTemplate, item => item));
+        await cut.InvokeAsync(() => cut.Instance.OnContainerWidthChanged(1200, 700));
+
+        cut.FindAll(".k7-virtual-grid-first-rows").Should().BeEmpty();
+        cut.FindAll(".k7-list-skeleton").Should().BeEmpty();
+    }
+
+    [Test]
     public void Render_ShouldUseBackdropRatio_WhenPlaceholderVariantIsBackdrop()
     {
         using var ctx = new BunitContext();

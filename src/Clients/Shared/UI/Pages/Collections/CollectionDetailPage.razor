@@ -21,7 +21,16 @@
 
 @if (_loading)
 {
-    <ListPageView Kind="MediaPageKind.Collection" Loading="true" OwnScroller="true" />
+    <ListPageView Kind="MediaPageKind.Collection" Loading="true" OwnScroller="true">
+        <LoadingContent>
+            <div class="collection-skeleton-toolbar"></div>
+            <K7ListSkeleton Mode="DefaultView"
+                            ItemWidth="GridItemWidth"
+                            AspectRatio="GridAspectRatio"
+                            Variant="GridCardVariant"
+                            MaxColumnCount="TvMaxColumnCount" />
+        </LoadingContent>
+    </ListPageView>
 }
 else if (_collection is null)
 {

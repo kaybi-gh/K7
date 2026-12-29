@@ -26,6 +26,11 @@
     display: none;
 }
 
+/* The columns take the width of their content: their titles come with the first lines. */
+.background-tasks-table-host ::deep .k7-data-table-scroll--waiting thead {
+    visibility: hidden;
+}
+
 .background-tasks-page .data-page-body ::deep .k7-data-table-el {
     table-layout: auto;
     min-width: 100%;

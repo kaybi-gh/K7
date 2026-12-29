@@ -28,6 +28,7 @@ else
     <BrowseView TItem="ExternalTitleDto"
                 Items="_items"
                 Loading="_isLoading"
+                ToolbarPending="!_filtersKnown"
                 HasMore="_hasMore"
                 OnLoadMore="LoadMoreAsync"
                 PersistenceKey="discover-browse"

@@ -64,7 +64,7 @@
         </div>
     }
 
-    <div class="k7-data-table-scroll" style="@ScrollContainerStyle" @ref="_scrollRef">
+    <div class="k7-data-table-scroll @(IsWaiting ? "k7-data-table-scroll--waiting" : null)" style="@ScrollContainerStyle" @ref="_scrollRef">
         <table class="k7-data-table-el" style="@TableStyle" role="grid">
             <thead>
                 <tr>
@@ -138,6 +138,11 @@
                             </tr>
                         </Placeholder>
                     </Virtualize>
+                    @if (IsWaiting)
+                    {
+                        @* After the spacers of Virtualize, which must stay on screen to ask for the first lines. *@
+                        <tr class="k7-data-table-first-rows" aria-hidden="true"></tr>
+                    }
                 }
             </tbody>
         </table>

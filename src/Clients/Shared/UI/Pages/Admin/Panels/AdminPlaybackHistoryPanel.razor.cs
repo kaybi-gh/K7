@@ -53,6 +53,7 @@ public partial class AdminPlaybackHistoryPanel : IAsyncDisposable
     private const int PageSize = 50;
     private int _tableKey;
     private int _totalCount;
+    private bool _firstLoadDone;
     private PlaybackHistoryItemDto? _selectedItem;
     private bool _selectionMode;
     private bool _busy;
@@ -421,6 +422,7 @@ public partial class AdminPlaybackHistoryPanel : IAsyncDisposable
             var offset = startIndex - (firstPage - 1) * PageSize;
             var items = allItems.Skip(offset).Take(count).ToList();
             _totalCount = totalCount;
+            _firstLoadDone = true;
             await InvokeAsync(StateHasChanged);
 
             return new K7DataTableResult<PlaybackHistoryItemDto>(items, totalCount);
@@ -431,6 +433,8 @@ public partial class AdminPlaybackHistoryPanel : IAsyncDisposable
         }
         catch
         {
+            _firstLoadDone = true;
+            await InvokeAsync(StateHasChanged);
             return new K7DataTableResult<PlaybackHistoryItemDto>([], 0);
         }
     }

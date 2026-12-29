@@ -50,6 +50,8 @@ public partial class DiscoverBrowsePage : IDisposable
     private int _decade = NoDecade;
     private bool _descending = true;
     private bool _isLoading = true;
+    // Whether music is suggested: its button would push the other filters.
+    private bool _filtersKnown;
     private bool _loadFailed;
     private bool _enabled;
     private bool _wishesEnabled;
@@ -185,6 +187,8 @@ public partial class DiscoverBrowsePage : IDisposable
             if (IsMusic && !_musicEnabled)
                 SwitchFilters(MediaType.Movie);
 
+            _filtersKnown = true;
+            StateHasChanged();
             await LoadGenresAsync();
             await ReloadAsync(updateAddress: false);
         }

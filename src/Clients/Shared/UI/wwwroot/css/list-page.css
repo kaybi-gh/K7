@@ -1154,6 +1154,16 @@ html.platform-tv .list-page-skeleton-button {
     padding-right: max(var(--list-gutter), var(--browse-jump-index-inset, 0px) + 16px);
 }
 
+.list-page.list-page--own-scroller :is(.list-page-body, .browse-view) > .k7-list-skeleton {
+    padding-inline: var(--list-gutter);
+}
+
+/* The line of the sort and of the views: a control and the room under it. */
+.collection-skeleton-toolbar {
+    flex: 0 0 auto;
+    height: calc(40px + var(--space-3));
+}
+
 .list-page.list-page--own-scroller .browse-view-toolbar {
     justify-content: flex-end;
     padding: 0 var(--list-gutter) var(--space-3);
@@ -1262,6 +1272,11 @@ html.platform-tv .list-page-skeleton-button {
 
 .explore-top-tracks {
     padding-inline: var(--carousel-margin-start, 16px);
+}
+
+/* The lines under the cards, while the list loads. */
+.top-tracks__skeleton {
+    grid-column: span 3;
 }
 
 .top-tracks__head {

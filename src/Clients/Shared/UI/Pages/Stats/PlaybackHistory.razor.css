@@ -9,8 +9,8 @@
     display: none;
 }
 
-.playback-history-page--loading ::deep thead,
-.playback-history-page--loading ::deep .k7-result-count {
+/* The columns take the width of their content: their titles come with the first lines. */
+.playback-history-page ::deep .k7-data-table-scroll--waiting thead {
     visibility: hidden;
 }
 

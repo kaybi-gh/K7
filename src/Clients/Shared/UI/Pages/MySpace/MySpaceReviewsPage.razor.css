@@ -5,6 +5,10 @@
     min-height: 0;
 }
 
+.my-space-reviews-page ::deep .my-space-reviews-types--pending {
+    opacity: 0;
+}
+
 .my-space-reviews-page ::deep .my-space-reviews-browse {
     padding: var(--space-4);
     flex: 1;

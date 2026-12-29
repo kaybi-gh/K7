@@ -1,5 +1,6 @@
 @page "/my-space/hit-parade"
 @layout MySpaceLayout
+@using K7.Clients.Shared.Enums
 @using K7.Shared.Dtos
 @inject IStringLocalizer<MySpaceHitParadePage> L
 @inject IStringLocalizer<SharedResource> S
@@ -41,8 +42,15 @@
 
     @if (_loading)
     {
-        <div class="d-flex justify-center pa-16">
-            <K7Spinner />
+        <div class="top-tracks hit-parade-tracks" aria-hidden="true">
+            <div class="top-tracks__list">
+                @for (var i = 0; i < 3; i++)
+                {
+                    <div class="media-list-row top-tracks__card"><span class="media-list-row__picture"><K7Skeleton Height="100%" Width="100%" /></span></div>
+                }
+                <K7ListSkeleton Class="top-tracks__skeleton" Mode="BrowseViewMode.List" Flush="true" Rows="12" />
+                <K7ListSkeleton Class="top-tracks__skeleton" Mode="BrowseViewMode.List" Flush="true" Rows="12" />
+            </div>
         </div>
     }
     else if (_tracks.Count == 0)

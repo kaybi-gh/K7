@@ -53,9 +53,7 @@
     aspect-ratio: 2 / 3;
     aspect-ratio: var(--item-ratio, 2 / 3);
     border-radius: var(--radius-lg);
-    background: var(--color-surface-2);
-    border: 1px solid var(--color-border-subtle);
-    box-shadow: var(--shadow-md);
+    background: color-mix(in srgb, var(--color-text) 9%, transparent);
     box-sizing: border-box;
 }
 

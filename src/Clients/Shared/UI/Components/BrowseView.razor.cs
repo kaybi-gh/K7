@@ -16,6 +16,13 @@ public partial class BrowseView<TItem> : IAsyncDisposable
     [Parameter] public IList<TItem>? Items { get; set; }
     [Parameter] public ItemsProviderDelegate<TItem>? ItemsProvider { get; set; }
     [Parameter] public bool Loading { get; set; }
+    /// <summary>
+    /// While loading, the view or the shape of the cards is not known yet: nothing is drawn, not
+    /// even the skeleton, which would change shape under the eye.
+    /// </summary>
+    [Parameter] public bool ShapePending { get; set; }
+    /// <summary>The controls of the toolbar depend on an answer still to come: they show together, at their place.</summary>
+    [Parameter] public bool ToolbarPending { get; set; }
     [Parameter] public bool HasMore { get; set; }
     [Parameter] public Func<Task>? OnLoadMore { get; set; }
 
@@ -275,6 +282,20 @@ public partial class BrowseView<TItem> : IAsyncDisposable
         IsGallery ? MediaCardLayout.GridAspectRatio(MediaCardVariant.Backdrop) : GridItemAspectRatio!.Value;
 
     private int TileWidth => IsGallery ? MediaCardLayout.GridItemWidth(MediaCardVariant.Backdrop) : _itemWidth;
+
+    // The own lines of the view, or those of the tables pages bring (a picture, two lines of text).
+    private float SkeletonRowHeight =>
+        _currentMode is not BrowseViewMode.Table ? ListItemHeight : TableContent is null ? 48 : 64;
+
+    private float? SkeletonAspectRatio => GridItemAspectRatio is null ? null : TileAspectRatio;
+
+    /// <summary>The picture of a line, by its height: a poster, a wide still or a cover.</summary>
+    private (int Width, int Height) ListPicture => ListItemHeight switch
+    {
+        >= 100 => (64, 96),
+        >= 80 => (120, 68),
+        _ => (48, 48)
+    };
 
     public void PatchGridSlots(Func<int, TItem> itemAtIndex) =>
         _gridComponentRef?.PatchLoadedSlots(itemAtIndex);

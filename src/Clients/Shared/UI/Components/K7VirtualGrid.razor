@@ -3,6 +3,18 @@
 <div class="k7-virtual-grid"
      style="@GridCssVars"
      @ref="_gridRef">
+    @if (_containerWidth == 0 && HasContent())
+    {
+        @* The rows wait for the first measure: the shape of the grid meanwhile, by the browser. *@
+        <K7ListSkeleton Flush="true"
+                        ItemWidth="ItemWidth"
+                        Spacing="Spacing"
+                        AspectRatio="AspectRatio"
+                        Variant="PlaceholderVariant"
+                        FooterHeight="FooterHeight"
+                        MaxColumnCount="MaxColumnCount"
+                        SingleColumnOnMobile="SingleColumnOnMobile" />
+    }
     @if (Items is not null)
     {
         @if (Items.Count == 0 && EmptyContent is not null)
@@ -11,11 +23,13 @@
         }
         else if (_containerWidth > 0)
         {
+            @FirstRows
             @* Rows wait for the first width measure, as with ItemsProvider: before it the
                column count came from a zero width and every tile was drawn ~3x too large. *@
             <Virtualize Items="_rows" Context="row" ItemSize="_estimatedRowHeight"
                         OverscanCount="OverscanCount" @ref="_virtualizeRef">
                 @* Keyed by row index, as below: unkeyed rows recreated every mounted card on scroll. *@
+                @{ MarkRowsShown(); }
                 <div @key="GetRowIndex(row)"
                      class="k7-virtual-grid-row @(IsCompactGrid ? "k7-virtual-grid-row--compact" : "")"
                      data-grid-row="@GetRowIndex(row)"
@@ -36,21 +50,7 @@
     }
     else if (ItemsProvider is not null && _containerWidth > 0)
     {
-        @if (!_providerAnswered)
-        {
-            @* The first rows take a moment to mount on a TV box: the shape of the tiles meanwhile. *@
-            <div class="k7-virtual-grid-first-rows" aria-hidden="true">
-                @for (var i = 0; i < FirstRowCount; i++)
-                {
-                    <div class="k7-virtual-grid-row @(IsCompactGrid ? "k7-virtual-grid-row--compact" : "")" style="@GetRowGridStyle()">
-                        @for (var j = 0; j < CalculateColumnCount(); j++)
-                        {
-                            <div class="k7-virtual-grid-placeholder-focus"></div>
-                        }
-                    </div>
-                }
-            </div>
-        }
+        @FirstRows
         <Virtualize ItemsProvider="ProvideRowsAsync" Context="row" ItemSize="_estimatedRowHeight"
                     ItemComparer="RowComparer" OverscanCount="OverscanCount" @ref="_virtualizeRef">
             <ItemContent>
@@ -75,3 +75,24 @@
         </Virtualize>
     }
 </div>
+
+@code {
+    // The first rows take a moment to mount on a TV box: the shape of the tiles meanwhile.
+    private RenderFragment FirstRows => __builder =>
+    {
+        @if (!_rowsShown && Items is not { Count: 0 })
+        {
+            <div class="k7-virtual-grid-first-rows" aria-hidden="true">
+                @for (var i = 0; i < FirstRowCount; i++)
+                {
+                    <div class="k7-virtual-grid-row @(IsCompactGrid ? "k7-virtual-grid-row--compact" : "")" style="@GetRowGridStyle()">
+                        @for (var j = 0; j < CalculateColumnCount(); j++)
+                        {
+                            <div class="k7-virtual-grid-placeholder-focus"></div>
+                        }
+                    </div>
+                }
+            </div>
+        }
+    };
+}

@@ -1,0 +1,125 @@
+.k7-list-skeleton {
+    --ghost: color-mix(in srgb, var(--color-text) 9%, transparent);
+    container-type: inline-size;
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 0 16px 16px;
+    box-sizing: border-box;
+    overflow: hidden;
+    scrollbar-gutter: stable;
+    pointer-events: none;
+    animation: k7-wave 1.5s ease-in-out infinite;
+}
+
+.k7-list-skeleton--flush {
+    padding: 0;
+    scrollbar-gutter: auto;
+}
+
+/* The column count of VirtualGridLayout.CalculateColumnCount, by the browser. */
+.k7-list-skeleton__tiles {
+    display: grid;
+    gap: var(--tile-row-gap) var(--tile-gap);
+    grid-template-columns: repeat(
+        auto-fill,
+        minmax(max(var(--tile-width), calc((100% - (var(--tile-max) - 1) * var(--tile-gap)) / var(--tile-max) - 0.5px)), 1fr)
+    );
+}
+
+.k7-list-skeleton__tile {
+    display: block;
+    padding: 4px;
+    box-sizing: border-box;
+    aspect-ratio: var(--tile-box);
+}
+
+.k7-list-skeleton__tile::before {
+    content: "";
+    display: block;
+    aspect-ratio: var(--item-ratio, 2 / 3);
+    border-radius: var(--radius-lg);
+    background: var(--ghost);
+}
+
+.k7-list-skeleton__tiles--fixed .k7-list-skeleton__tile {
+    height: var(--line-height);
+    padding: 0;
+    aspect-ratio: auto;
+}
+
+.k7-list-skeleton__tiles--fixed .k7-list-skeleton__tile::before {
+    height: 100%;
+    aspect-ratio: auto;
+}
+
+/* A picture, a title over a second line, and a value at the end. */
+.k7-list-skeleton__lines {
+    --title: linear-gradient(transparent calc(50% - 14px), var(--ghost) 0 calc(50% - 4px), transparent 0);
+    --under: linear-gradient(transparent calc(50% + 6px), var(--ghost) 0 calc(50% + 14px), transparent 0);
+    --value: linear-gradient(transparent calc(50% - 5px), var(--ghost) 0 calc(50% + 5px), transparent 0);
+    --text-start: calc(12px + var(--picture-width) + 16px);
+    height: 100%;
+    min-height: calc(var(--line-count) * var(--line-height));
+    background-image:
+        linear-gradient(
+            transparent calc(50% - var(--picture-height) / 2),
+            var(--ghost) 0 calc(50% + var(--picture-height) / 2),
+            transparent 0
+        ),
+        var(--title),
+        var(--under),
+        var(--value);
+    background-repeat: repeat-y;
+    background-position:
+        12px 0,
+        var(--text-start) 0,
+        var(--text-start) 0,
+        calc(100% - 12px) 0;
+    background-size:
+        var(--picture-width) var(--line-height),
+        min(220px, 38%) var(--line-height),
+        min(130px, 22%) var(--line-height),
+        44px var(--line-height);
+}
+
+/* Under the room of the titles of the columns. */
+.k7-list-skeleton__lines--table {
+    margin-top: 40px;
+    background-image: var(--value), var(--value), var(--value);
+    background-position:
+        12px 0,
+        62% 0,
+        84% 0;
+    background-size:
+        min(220px, 34%) var(--line-height),
+        9% var(--line-height),
+        7% var(--line-height);
+}
+
+@container (max-width: 599.98px) {
+    .k7-list-skeleton__tiles:not(.k7-list-skeleton__tiles--fixed) {
+        --tile-gap: 12px;
+        gap: var(--tile-row-gap-compact) var(--tile-gap);
+        grid-template-columns: repeat(auto-fill, minmax(var(--tile-width-compact), 1fr));
+    }
+
+    .k7-list-skeleton__tiles.k7-list-skeleton__tiles--wide {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .k7-list-skeleton__tiles.k7-list-skeleton__tiles--single {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 599.98px) {
+    .k7-list-skeleton:not(.k7-list-skeleton--flush) {
+        padding: 0 var(--space-3) var(--space-3);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .k7-list-skeleton {
+        animation: none;
+    }
+}
