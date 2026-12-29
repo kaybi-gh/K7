@@ -2248,14 +2248,6 @@ hr.k7-menu-divider { height: 1px; border: none; background: var(--k7-menu-hairli
   min-height: 40px;
 }
 
-.data-toolbar-sort .k7-select,
-.library-toolbar-sort .k7-select {
-  background: var(--color-surface);
-  border-radius: var(--radius-md);
-  color: var(--color-text-secondary);
-  font-weight: var(--font-medium);
-}
-
 .data-toolbar-field {
   width: auto;
   flex-shrink: 0;
@@ -2395,9 +2387,9 @@ hr.k7-menu-divider { height: 1px; border: none; background: var(--k7-menu-hairli
   white-space: nowrap;
 }
 
-.k7-filter-menu__caret {
+.k7-filter-menu__icon {
+  display: inline-flex;
   flex-shrink: 0;
-  color: var(--color-text-muted);
 }
 
 .k7-filter-menu__section-label {
