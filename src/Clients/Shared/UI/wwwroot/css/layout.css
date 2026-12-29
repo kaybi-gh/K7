@@ -1190,7 +1190,9 @@ html[data-input-modality="keyboard"][data-nav-hint] .zone-keys {
     display: flex;
 }
 
-.zone-keys > span {
+/* A class and not "span": in a rule with :has(), a bare tag makes every change of the page restyle
+   all the elements of that tag (160 ms a move on a TV box). */
+.zone-keys__hint {
     display: none;
     align-items: center;
     gap: var(--space-2);
@@ -1225,7 +1227,7 @@ html[data-input-modality="keyboard"][data-nav-zone] .page-sidebar-body:has(.k7-r
     display: flex;
 }
 
-html[data-nav-zone] .page-sidebar-body:has(.k7-range[data-sn-editing]) > .zone-keys > span {
+html[data-nav-zone] .page-sidebar-body:has(.k7-range[data-sn-editing]) > .zone-keys > .zone-keys__hint {
     display: none;
 }
 

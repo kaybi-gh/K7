@@ -3469,6 +3469,8 @@ var SpatialNav = (function () {
 
     function applyDomFocus(el) {
         if (!el) return;
+        // SpatialNavigation would blur it and focus it again, 150 ms each on a TV box.
+        if (el === document.activeElement) return;
         if (window.SpatialNavigation && SpatialNavigation.focus) {
             try {
                 if (SpatialNavigation.focus(el, true)) return;
