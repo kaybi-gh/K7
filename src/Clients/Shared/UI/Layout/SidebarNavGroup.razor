@@ -20,6 +20,7 @@
              role="menu"
              aria-label="@Title"
              data-sn-layer="@(_flyoutOpen ? "popover" : null)"
+             @onclick="CloseFlyoutAsync"
              @onkeydown="OnFlyoutKeyDownAsync">
             @ChildContent
         </div>

@@ -3318,6 +3318,25 @@ var SpatialNav = (function () {
         return window.getComputedStyle(el).visibility !== 'hidden';
     }
 
+    // The menu of a narrow sidebar opens on hover and on focus, and both are still there once an
+    // entry was picked: it stays shut until the pointer or the focus comes back.
+    var RAIL_GROUP = '.nav-group--rail';
+    document.addEventListener('click', function (e) {
+        var link = e.target.closest && e.target.closest(RAIL_GROUP + ' .nav-group-flyout .nav-link');
+        var trigger = !link && e.target.closest && e.target.closest(RAIL_GROUP + ' > .nav-group-toggle');
+        if (link) link.closest(RAIL_GROUP).setAttribute('data-rail-picked', '');
+        else if (trigger) trigger.parentElement.removeAttribute('data-rail-picked');
+    }, true);
+    document.addEventListener('mouseover', function (e) {
+        var group = e.target.closest && e.target.closest(RAIL_GROUP + '[data-rail-picked]');
+        if (group && !group.contains(e.relatedTarget)) group.removeAttribute('data-rail-picked');
+    }, true);
+    document.addEventListener('focusout', function (e) {
+        var group = e.target.closest && e.target.closest(RAIL_GROUP + '[data-rail-picked]');
+        if (group && e.relatedTarget && !group.contains(e.relatedTarget) && !group.matches(':hover'))
+            group.removeAttribute('data-rail-picked');
+    }, true);
+
     // Focus Guard - prevent focus from escaping the active layer
 
     var _guardingFocus = false;

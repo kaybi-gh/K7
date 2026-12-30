@@ -979,6 +979,11 @@ html .app-nav-main .k7-btn.active {
     display: none;
 }
 
+/* An entry was picked: hover and focus alone no longer hold the menu open (navigation.js). */
+.nav-group--rail[data-rail-picked] > .nav-group-flyout {
+    display: none !important;
+}
+
 /* Rail markup always hides flyout until hover/focus (covers collapsed CSS desync on MAUI). */
 .nav-group--rail {
     position: relative;
