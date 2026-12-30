@@ -38,11 +38,20 @@
 }
 
 /* One pixel past each edge, so no sub-pixel gap shows the background along the border. */
-.home-hero__backdrop {
+.home-hero__art {
     position: absolute;
     inset: -1px;
-    width: calc(100% + 2px);
-    height: calc(100% + 2px);
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.home-hero__backdrop {
+    position: absolute;
+    inset: 0 auto auto 0;
+    /* The reset caps img at max-width: 100%. */
+    max-width: none;
+    width: var(--home-hero-picture-width, 100%);
+    height: var(--home-hero-picture-height, 100%);
     object-fit: cover;
     object-position: center 20%;
 }
@@ -51,7 +60,7 @@
    the side, and the color of the artwork under the copy and along the bottom. */
 .home-hero__scrim {
     position: absolute;
-    inset: -1px;
+    inset: 0;
     background:
         radial-gradient(
             ellipse 100% 100% at 0% 100%,
@@ -73,7 +82,6 @@
             color-mix(in srgb, var(--media-scrim) 12%, transparent) 46%,
             transparent 70%
         );
-    pointer-events: none;
 }
 
 .home-hero__content {
@@ -314,12 +322,12 @@
     --home-hero-overhang: clamp(7rem, 26vh, 16rem);
 }
 
-.home-hero--bleed .home-hero__backdrop,
-.home-hero--bleed .home-hero__scrim {
+.home-hero--bleed .home-hero__art {
     inset: 0 0 auto;
-    width: 100%;
     height: calc(100% + var(--home-hero-overhang));
-    pointer-events: none;
+    /* The host can give the picture the box it has on the page of the title (HomeView): it does not
+       move when that page opens. The banner then shows the top of it, and never goes past it. */
+    max-height: var(--home-hero-picture-height, none);
     /* Many small steps instead of one straight ramp: a straight ramp still reads as an edge. */
     mask-image: linear-gradient(
         to bottom,
@@ -347,8 +355,8 @@
     );
 }
 
-/* The artwork melts into its own color first, and the color then into the page: its mask ends lower
-   than the one of the artwork. */
+/* The veil is there for the copy. It fades with the artwork (one mask for both): when it lasted longer, it
+   painted over the picture right under the copy, a dark band on a short stretch. */
 .home-hero--bleed .home-hero__scrim {
     background:
         radial-gradient(
@@ -372,26 +380,6 @@
             color-mix(in srgb, var(--media-scrim) 12%, transparent) 46%,
             transparent 70%
         );
-    mask-image: linear-gradient(
-        to bottom,
-        #000 0%,
-        #000 58%,
-        rgb(0 0 0 / 0.84) 67%,
-        rgb(0 0 0 / 0.58) 76%,
-        rgb(0 0 0 / 0.3) 85%,
-        rgb(0 0 0 / 0.1) 93%,
-        transparent 100%
-    );
-    -webkit-mask-image: linear-gradient(
-        to bottom,
-        #000 0%,
-        #000 58%,
-        rgb(0 0 0 / 0.84) 67%,
-        rgb(0 0 0 / 0.58) 76%,
-        rgb(0 0 0 / 0.3) 85%,
-        rgb(0 0 0 / 0.1) 93%,
-        transparent 100%
-    );
 }
 
 /* Dark copy has no shadow to stand out with on a dark picture: on light themes the scrim reaches

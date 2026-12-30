@@ -15,12 +15,14 @@
              @onpointerdown="() => _focused = false"
              @onfocusout="() => _focused = false"
              aria-label="@(string.IsNullOrEmpty(Label) ? L["Featured"] : Label)">
-        @if (!string.IsNullOrEmpty(_previousBackdropUrl))
-        {
-            <img class="home-hero__backdrop home-hero__backdrop--previous" src="@_previousBackdropUrl" alt="" decoding="async" @key="_previousBackdropUrl" />
-        }
-        <img class="home-hero__backdrop home-hero__backdrop--current" src="@item.BackdropUrl" alt="" decoding="async" @key="item.Id" />
-        <div class="home-hero__scrim"></div>
+        <div class="home-hero__art">
+            @if (!string.IsNullOrEmpty(_previousBackdropUrl))
+            {
+                <img class="home-hero__backdrop home-hero__backdrop--previous" src="@_previousBackdropUrl" alt="" decoding="async" @key="_previousBackdropUrl" />
+            }
+            <img class="home-hero__backdrop home-hero__backdrop--current" src="@item.BackdropUrl" alt="" decoding="async" @key="item.Id" />
+            <div class="home-hero__scrim"></div>
+        </div>
         <div class="home-hero__content">
             @if (ShowsLogo(item))
             {

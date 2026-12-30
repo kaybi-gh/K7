@@ -120,6 +120,15 @@
     margin-top: calc(-1 * var(--home-page-padding-top));
 }
 
+/* The box of the picture on a media page (MediaPageBackdrop): the whole page. Not on a phone: the
+   screen is so tall that the banner would only show a narrow slice of the picture. */
+@media (min-width: 600px) {
+    .home-page ::deep .home-hero--bleed {
+        --home-hero-picture-width: 100cqw;
+        --home-hero-picture-height: 100cqh;
+    }
+}
+
 /* On TV the shelf carries its own bottom margin (below): a second one here only pushed the
    cards up and wasted the bottom of the screen. */
 .home-page--tv {

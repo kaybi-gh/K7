@@ -1,6 +1,8 @@
 using K7.Clients.Shared.Models;
 using K7.Clients.Shared.UI;
 using K7.Clients.Shared.UI.Components;
+using K7.Clients.Shared.UI.Helpers;
+using K7.Server.Domain.Enums;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 
@@ -43,6 +45,31 @@ public class HomeHeroTests
         cut.Find(".home-hero__overview").TextContent.Should().Be("Overview 1");
         cut.Find(".home-hero__actions a").GetAttribute("href").Should().Be("/movies/1");
         cut.FindAll(".home-hero__dot").Should().HaveCount(2);
+    }
+
+    [Test]
+    public void Render_ShouldLeaveItsPictureToThePageOfTheTitle()
+    {
+        using var ctx = CreateContext();
+        var card = Card(Guid.NewGuid().ToString()) with { MediaType = MediaType.Movie, BackdropColor = "#123456" };
+
+        Render(ctx, card);
+
+        MediaBackdropMemory.Find(card.Id).Should().Be(card.BackdropUrl);
+        MediaBackdropMemory.FindColor(card.Id).Should().Be("#123456");
+        MediaBackdropMemory.IsOnScreen(card.BackdropUrl).Should().BeTrue();
+    }
+
+    [Test]
+    public void Render_ShouldKeepItsPictureToItself_WhenThePageBlursIt()
+    {
+        using var ctx = CreateContext();
+        var card = Card(Guid.NewGuid().ToString()) with { MediaType = MediaType.Movie, SoftHeroBackdrop = true };
+
+        Render(ctx, card);
+
+        MediaBackdropMemory.Find(card.Id).Should().BeNull();
+        MediaBackdropMemory.IsOnScreen(card.BackdropUrl).Should().BeFalse();
     }
 
     [Test]

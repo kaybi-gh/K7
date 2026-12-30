@@ -42,6 +42,13 @@
    Parked pages were most of the DOM behind a media page (6 000 of 7 000 elements on a
    32-bit TV box): each recalc and frame paid for them, and parking or unparking one
    toggled visibility on every element (600 ms of style on that box). */
+/* The banner of the home page sizes its picture on the whole page, scrollbar included (HomeView). */
+@media (min-width: 600px) {
+    .feed-hub-page:has(.home-hero--bleed) {
+        container-type: size;
+    }
+}
+
 .feed-hub-page:not(.feed-hub-page--active) {
     visibility: hidden;
     content-visibility: hidden;

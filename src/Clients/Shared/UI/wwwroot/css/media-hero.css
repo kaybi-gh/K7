@@ -12,6 +12,14 @@
     initial-value: transparent;
 }
 
+/* How far the side veil of a media page is from the one of the home banner (0) to its own (1).
+   Registered so it can be animated (MediaPageBackdrop). */
+@property --media-veil-in {
+    syntax: '<number>';
+    inherits: true;
+    initial-value: 1;
+}
+
 .movie-page,
 .serie-page,
 .person-page,
@@ -793,16 +801,16 @@ html[data-theme="default-light"] .media-hero-name {
         background:
             linear-gradient(
                 to right,
-                color-mix(in srgb, var(--media-scrim, #000) 74%, transparent) 0%,
-                color-mix(in srgb, var(--media-scrim, #000) 60%, transparent) 30%,
-                color-mix(in srgb, var(--media-scrim, #000) 38%, transparent) 52%,
-                color-mix(in srgb, var(--media-scrim, #000) 14%, transparent) 70%,
+                color-mix(in srgb, var(--media-scrim, #000) calc(48% + 26% * var(--media-veil-in)), transparent) 0%,
+                color-mix(in srgb, var(--media-scrim, #000) calc(30% + 30% * var(--media-veil-in)), transparent) 30%,
+                color-mix(in srgb, var(--media-scrim, #000) calc(12% + 26% * var(--media-veil-in)), transparent) 52%,
+                color-mix(in srgb, var(--media-scrim, #000) calc(14% * var(--media-veil-in)), transparent) 70%,
                 transparent 86%
             ),
             linear-gradient(
                 to left,
-                color-mix(in srgb, var(--media-scrim, #000) 42%, transparent) 0%,
-                color-mix(in srgb, var(--media-scrim, #000) 18%, transparent) 40%,
+                color-mix(in srgb, var(--media-scrim, #000) calc(42% * var(--media-veil-in)), transparent) 0%,
+                color-mix(in srgb, var(--media-scrim, #000) calc(18% * var(--media-veil-in)), transparent) 40%,
                 transparent 100%
             ) !important;
     }

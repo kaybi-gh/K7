@@ -1,4 +1,5 @@
 using K7.Clients.Shared.Helpers;
+using K7.Clients.Shared.UI.Helpers;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 
@@ -102,6 +103,16 @@ public partial class HomeHero : IAsyncDisposable
 
         _timerSeconds = seconds;
         RestartTimer();
+    }
+
+    // The page of the title opens on the picture that is already here, without a gap nor a fade.
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (Current is not { } item)
+            return;
+
+        MediaBackdropMemory.RememberCard(item, GetHref(item));
+        MediaBackdropMemory.SetOnScreen(item.SoftHeroBackdrop ? null : item.BackdropUrl);
     }
 
     public async ValueTask DisposeAsync()
