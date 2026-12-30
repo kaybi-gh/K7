@@ -654,22 +654,11 @@ public class TMDbSerieMetadataProvider : ISerieMetadataProvider, ISearchableMeta
         var pictures = new List<MetadataPicture>();
         if (images is null) return pictures;
 
-        var bestBackdrop = images.Backdrops?
-            .OrderByDescending(b => b.Iso_639_1 is null)
-            .ThenByDescending(b => b.VoteAverage)
-            .FirstOrDefault();
+        var bestBackdrop = TmdbImageRanking.PickBackdrop(images.Backdrops);
 
-        var bestLogo = images.Logos?
-            .OrderByDescending(b => b.Iso_639_1 == language)
-            .ThenByDescending(x => x.Iso_639_1 == "en")
-            .ThenByDescending(b => b.VoteAverage)
-            .FirstOrDefault();
+        var bestLogo = TmdbImageRanking.PickLocalized(images.Logos, MetadataPictureType.Logo, language);
 
-        var bestPoster = images.Posters?
-            .OrderByDescending(b => b.Iso_639_1 == language)
-            .ThenByDescending(x => x.Iso_639_1 == "en")
-            .ThenByDescending(b => b.VoteAverage)
-            .FirstOrDefault();
+        var bestPoster = TmdbImageRanking.PickLocalized(images.Posters, MetadataPictureType.Poster, language);
 
         if (bestBackdrop is not null && !string.IsNullOrEmpty(bestBackdrop.FilePath))
         {
@@ -943,7 +932,7 @@ public class TMDbSerieMetadataProvider : ISerieMetadataProvider, ISearchableMeta
         if (images is null)
             return;
 
-        foreach (var img in images.OrderByDescending(x => x.VoteAverage))
+        foreach (var img in images.OrderByQuality(type))
         {
             if (string.IsNullOrEmpty(img.FilePath))
                 continue;

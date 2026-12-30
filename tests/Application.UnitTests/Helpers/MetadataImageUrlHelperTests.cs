@@ -173,6 +173,26 @@ public class MetadataImageUrlHelperTests
     }
 
     [Test]
+    public void FilterHdEpisodeStills_ShouldKeepTheOrderOfTheProvider_WhenALargerStillComesLater()
+    {
+        ProviderImageDto Still(string name, int width, double rating) => new()
+        {
+            Url = $"https://example.org/{name}.jpg",
+            ThumbnailUrl = $"https://example.org/{name}.jpg",
+            Type = MetadataPictureType.Still,
+            Width = width,
+            Height = width * 9 / 16,
+            VoteAverage = rating
+        };
+
+        var filtered = MetadataImageUrlHelper.FilterHdEpisodeStills(
+            [Still("unrated", 3840, 0), Still("best", 1920, 7), Still("larger", 3840, 5)]);
+
+        filtered.Select(image => image.Url).Should().Equal(
+            "https://example.org/best.jpg", "https://example.org/larger.jpg", "https://example.org/unrated.jpg");
+    }
+
+    [Test]
     public void ShouldReplaceEpisodeStillWithHdAlternate_ShouldReturnFalse_WhenDimensionsMeetHd()
     {
         MetadataImageUrlHelper.ShouldReplaceEpisodeStillWithHdAlternate(

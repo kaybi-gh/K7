@@ -210,26 +210,17 @@ public class TvdbSerieMetadataProvider : ISerieMetadataProvider, ISerieLinkedMov
             cancellationToken);
         var pictures = new List<MetadataPicture>();
 
-        var posterUrl = TvdbImageUrlHelper.BuildImageUrl(season?.Image ?? seasonRef.Image);
+        // One poster only: a season keeps one picture per type, so the last of a list would win.
+        var bestPoster = TvdbArtworkRanking.PickBest(
+            season?.Artwork,
+            TvdbArtworkTypes.Season.Poster,
+            TvdbLanguageHelper.ToTvdbLanguage(language));
+        var posterUrl = TvdbImageUrlHelper.BuildImageUrl(bestPoster?.Image ?? season?.Image ?? seasonRef.Image);
         if (posterUrl is not null)
         {
             var posterPicture = CreatePicture(posterUrl, MetadataPictureType.Poster);
             if (posterPicture is not null)
                 pictures.Add(posterPicture);
-        }
-
-        foreach (var artwork in season?.Artwork ?? [])
-        {
-            if (artwork.Type != TvdbArtworkTypes.Season.Poster)
-                continue;
-
-            var url = TvdbImageUrlHelper.BuildImageUrl(artwork.Image);
-            if (url is null)
-                continue;
-
-            var artworkPicture = CreatePicture(url, MetadataPictureType.Poster);
-            if (artworkPicture is not null)
-                pictures.Add(artworkPicture);
         }
 
         var episodes = await GetCachedEpisodesAsync(seriesId, cancellationToken);
@@ -923,10 +914,10 @@ public class TvdbSerieMetadataProvider : ISerieMetadataProvider, ISerieLinkedMov
         var pictures = new List<MetadataPicture>();
         var tvdbLanguage = TvdbLanguageHelper.ToTvdbLanguage(language);
 
-        var backdrop = SelectBestArtwork(artworks, TvdbArtworkTypes.Series.Background, tvdbLanguage);
-        var poster = SelectBestArtwork(artworks, TvdbArtworkTypes.Series.Poster, tvdbLanguage);
-        var logo = SelectBestArtwork(artworks, TvdbArtworkTypes.Series.ClearLogo, tvdbLanguage)
-            ?? SelectBestArtwork(artworks, TvdbArtworkTypes.Series.ClearArt, tvdbLanguage);
+        var backdrop = TvdbArtworkRanking.PickBest(artworks, TvdbArtworkTypes.Series.Background, tvdbLanguage);
+        var poster = TvdbArtworkRanking.PickBest(artworks, TvdbArtworkTypes.Series.Poster, tvdbLanguage);
+        var logo = TvdbArtworkRanking.PickBest(artworks, TvdbArtworkTypes.Series.ClearLogo, tvdbLanguage)
+            ?? TvdbArtworkRanking.PickBest(artworks, TvdbArtworkTypes.Series.ClearArt, tvdbLanguage);
 
         if (backdrop is not null)
             AddArtworkPicture(pictures, backdrop, MetadataPictureType.Backdrop);
@@ -948,14 +939,6 @@ public class TvdbSerieMetadataProvider : ISerieMetadataProvider, ISerieLinkedMov
 
         return pictures;
     }
-
-    private static TvdbArtwork? SelectBestArtwork(IReadOnlyList<TvdbArtwork> artworks, int type, string language) =>
-        artworks
-            .Where(a => a.Type == type && !string.IsNullOrWhiteSpace(a.Image))
-            .OrderByDescending(a => string.Equals(a.Language, language, StringComparison.OrdinalIgnoreCase))
-            .ThenByDescending(a => string.Equals(a.Language, "eng", StringComparison.OrdinalIgnoreCase))
-            .ThenByDescending(a => a.Score ?? 0)
-            .FirstOrDefault();
 
     private static void AddArtworkPicture(List<MetadataPicture> pictures, TvdbArtwork artwork, MetadataPictureType type)
     {
@@ -993,9 +976,7 @@ public class TvdbSerieMetadataProvider : ISerieMetadataProvider, ISerieLinkedMov
         if (typeFilter.HasValue)
             filtered = filtered.Where(a => a.Type == typeFilter.Value);
 
-        foreach (var artwork in filtered
-                     .OrderByDescending(a => tvdbLanguage is not null && string.Equals(a.Language, tvdbLanguage, StringComparison.OrdinalIgnoreCase))
-                     .ThenByDescending(a => a.Score ?? 0))
+        foreach (var artwork in filtered.OrderByQuality(tvdbLanguage))
         {
             var url = TvdbImageUrlHelper.BuildImageUrl(artwork.Image);
             var thumb = TvdbImageUrlHelper.BuildImageUrl(artwork.Thumbnail) ?? url;

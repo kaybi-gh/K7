@@ -223,20 +223,9 @@ public class TMDbMetadataProvider : IMetadataProvider<ExternalMovieMetadata>, IS
         List<MetadataPicture> metadataPictures = [];
         if (images != null)
         {
-            var bestBackdrop = images.Backdrops?
-                .OrderByDescending(b => b.Iso_639_1 is null)
-                .ThenByDescending(b => b.VoteAverage)
-                .FirstOrDefault();
-            var bestLogo = images.Logos?
-                .OrderByDescending(b => b.Iso_639_1 == language)
-                .ThenByDescending(x => x.Iso_639_1 == "en")
-                .ThenByDescending(b => b.VoteAverage)
-                .FirstOrDefault();
-            var bestPoster = images.Posters?
-                .OrderByDescending(b => b.Iso_639_1 == language)
-                .ThenByDescending(x => x.Iso_639_1 == "en")
-                .ThenByDescending(b => b.VoteAverage)
-                .FirstOrDefault();
+            var bestBackdrop = TmdbImageRanking.PickBackdrop(images.Backdrops);
+            var bestLogo = TmdbImageRanking.PickLocalized(images.Logos, MetadataPictureType.Logo, language);
+            var bestPoster = TmdbImageRanking.PickLocalized(images.Posters, MetadataPictureType.Poster, language);
 
             if (bestBackdrop != null && !string.IsNullOrEmpty(bestBackdrop.FilePath))
             {
@@ -463,7 +452,7 @@ public class TMDbMetadataProvider : IMetadataProvider<ExternalMovieMetadata>, IS
             if (movie?.Images is null)
                 return results;
 
-            foreach (var img in (movie.Images.Posters ?? []).OrderByDescending(x => x.VoteAverage))
+            foreach (var img in (movie.Images.Posters ?? []).OrderByQuality(MetadataPictureType.Poster))
             {
                 if (string.IsNullOrEmpty(img.FilePath))
                     continue;
@@ -484,7 +473,7 @@ public class TMDbMetadataProvider : IMetadataProvider<ExternalMovieMetadata>, IS
                 });
             }
 
-            foreach (var img in (movie.Images.Backdrops ?? []).OrderByDescending(x => x.VoteAverage))
+            foreach (var img in (movie.Images.Backdrops ?? []).OrderByQuality(MetadataPictureType.Backdrop))
             {
                 if (string.IsNullOrEmpty(img.FilePath))
                     continue;
@@ -505,7 +494,7 @@ public class TMDbMetadataProvider : IMetadataProvider<ExternalMovieMetadata>, IS
                 });
             }
 
-            foreach (var img in (movie.Images.Logos ?? []).OrderByDescending(x => x.VoteAverage))
+            foreach (var img in (movie.Images.Logos ?? []).OrderByQuality(MetadataPictureType.Logo))
             {
                 if (string.IsNullOrEmpty(img.FilePath))
                     continue;
@@ -551,7 +540,7 @@ public class TMDbMetadataProvider : IMetadataProvider<ExternalMovieMetadata>, IS
             if (person?.Images?.Profiles is null)
                 return results;
 
-            foreach (var img in (person.Images.Profiles ?? []).OrderByDescending(x => x.VoteAverage))
+            foreach (var img in (person.Images.Profiles ?? []).OrderByQuality(MetadataPictureType.Portrait))
             {
                 if (string.IsNullOrEmpty(img.FilePath))
                     continue;

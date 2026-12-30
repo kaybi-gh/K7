@@ -170,8 +170,8 @@ public static class MetadataImageUrlHelper
     public static IReadOnlyList<ProviderImageDto> FilterHdEpisodeStills(IEnumerable<ProviderImageDto> images) =>
         FilterProviderImages(images)
             .Where(image => image.Type != MetadataPictureType.Still || MeetsHdStillThreshold(image))
-            .OrderByDescending(image => image.Type == MetadataPictureType.Still ? image.Width : 0)
-            .ThenByDescending(image => image.VoteAverage)
+            // Rated stills first. Within each group the order of the provider stays: it ranks them best.
+            .OrderByDescending(image => image.VoteAverage > 0)
             .ToList();
 
     public static string? GetExtensionFromContentType(string? contentType)
