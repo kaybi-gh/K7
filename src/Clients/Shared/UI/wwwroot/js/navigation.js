@@ -6421,6 +6421,21 @@ K7.TvDetailScroll = (function () {
             return isInZone(el, zoneName) && !!el.closest('[data-carousel]');
         }
 
+        // The first item of the first block, a carousel or a list, whichever comes first on the page.
+        // The buttons in the heading of that block are one step up from its first item.
+        function firstInBelow(below) {
+            function isShown(el) {
+                return el.offsetWidth > 0 || el.offsetHeight > 0;
+            }
+            var first = Array.from(below.querySelectorAll('.focusable')).find(isShown);
+            if (!first) return null;
+            var block = first.closest('section, [data-carousel]');
+            if (!block || !below.contains(block)) return first;
+            var items = block.querySelectorAll(
+                '[data-carousel-item]:not([data-carousel-loop-back]) .focusable, .media-list-row.focusable');
+            return Array.from(items).find(isShown) || first;
+        }
+
         function onFocusIn(e) {
             if (!inst.root.contains(e.target)) return;
             if (window.K7 && window.K7.isKeyboardNavMode && !window.K7.isKeyboardNavMode()) return;
@@ -6464,10 +6479,7 @@ K7.TvDetailScroll = (function () {
 
             function focusFirstInBelow() {
                 var below = getZone(inst.root, 'below');
-                var target = below && (
-                    below.querySelector('[data-carousel-item]:not([data-carousel-loop-back]) .focusable')
-                    || below.querySelector('.focusable')
-                );
+                var target = below && firstInBelow(below);
                 if (!target) return false;
                 target.focus({ preventScroll: true });
                 return document.activeElement === target || target.contains(document.activeElement);
@@ -6509,7 +6521,8 @@ K7.TvDetailScroll = (function () {
                     if (cand === el || el.contains(cand) || cand.contains(el)) continue;
                     if (cand.offsetWidth <= 0 && cand.offsetHeight <= 0) continue;
                     var r = cand.getBoundingClientRect();
-                    if (r.bottom < currentRect.top + 8) {
+                    // The way back to the start of a carousel waits there, invisible.
+                    if (r.bottom < currentRect.top + 8 && getComputedStyle(cand).visibility !== 'hidden') {
                         hasAboveInBelow = true;
                         break;
                     }

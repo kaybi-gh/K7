@@ -69,7 +69,7 @@
                 <div class="media-hero-body">
                 <div class="episode-hero-content">
                     <div class="episode-meta">
-                        <a class="episode-serie-link" href="@($"/series/{SerieId}")">@_episode.SerieTitle</a>
+                        <a class="episode-serie-link focusable" href="@($"/series/{SerieId}")">@_episode.SerieTitle</a>
                         <span class="episode-meta-separator">-</span>
                         <span class="episode-meta-text">@string.Format(L["SeasonEpisode"], _episode.SeasonNumber, _episode.EpisodeNumber)</span>
                     </div>
@@ -96,7 +96,7 @@
                         @if (_canRate)
                         {
                             <div class="episode-user-rating" @onclick:stopPropagation="true">
-                                <RatingStars MediaId="_episode.Id" Value="_episodeUserRating" Size="md" />
+                                <RatingStars MediaId="_episode.Id" Value="_episodeUserRating" Size="md" UpTarget=".episode-serie-link" />
                             </div>
                         }
                     </div>

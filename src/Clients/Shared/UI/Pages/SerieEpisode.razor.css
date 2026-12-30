@@ -82,6 +82,7 @@
     color: var(--media-copy-accent, var(--color-text-on-media-accent));
     text-decoration: none;
     font-weight: 500;
+    border-radius: var(--radius-sm);
 }
 
 .episode-serie-link:hover {

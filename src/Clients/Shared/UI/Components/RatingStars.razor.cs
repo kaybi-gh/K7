@@ -49,6 +49,10 @@ public partial class RatingStars : IAsyncDisposable
     [Parameter]
     public string? AriaLabel { get; set; }
 
+    /// <summary>Selector of what the up key reaches, when it is not straight above the stars. It has to be on the page.</summary>
+    [Parameter]
+    public string? UpTarget { get; set; }
+
     private bool _canRate;
     private int? _hoveredValue;
     private ElementReference _element;
