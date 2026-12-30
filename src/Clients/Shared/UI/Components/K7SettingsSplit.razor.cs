@@ -43,9 +43,6 @@ public partial class K7SettingsSplit
     /// </summary>
     [Parameter] public IReadOnlyList<SettingsPanel> Panels { get; set; } = [];
 
-    /// <summary>Actions under the index that apply to the whole page, e.g. reset to defaults.</summary>
-    [Parameter] public RenderFragment? Footer { get; set; }
-
     /// <summary>Name of the index, used for the back link and as the navigation label.</summary>
     [Parameter, EditorRequired] public string IndexLabel { get; set; } = "";
 
@@ -62,9 +59,6 @@ public partial class K7SettingsSplit
     /// while wide screens still show <see cref="Detail"/> as the default sub-page.
     /// </summary>
     [Parameter] public bool DetailOpen { get; set; }
-
-    /// <summary>Save indicator shown beside <see cref="Footer"/> on pages that save on change.</summary>
-    [Parameter] public SettingsSaveState SaveState { get; set; }
 
     /// <summary>
     /// Gives the index more room on wide screens, for lists of items whose lines carry a

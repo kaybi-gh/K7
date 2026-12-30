@@ -1170,7 +1170,6 @@ html[data-input-modality="keyboard"][data-nav-zone="sidebar"] .page-sidebar-body
 html[data-input-modality="keyboard"][data-nav-zone="sidebar"] .k7-settings-split__intro,
 html[data-input-modality="keyboard"][data-nav-zone="sidebar"] .k7-settings-split__index > :not([aria-current="page"], :has([aria-current="page"])),
 html[data-input-modality="keyboard"][data-nav-zone="sidebar"] .k7-settings-split__detail,
-html[data-input-modality="keyboard"][data-nav-zone="sidebar"] .k7-settings-split__footer,
 html[data-input-modality="keyboard"][data-nav-zone="sidebar"] .k7-settings-action-bar > *,
 html[data-input-modality="keyboard"][data-nav-zone]:not([data-nav-zone="sidebar"]) .page-sidebar-header,
 html[data-input-modality="keyboard"][data-nav-zone]:not([data-nav-zone="sidebar"]) .page-sidebar-heading,
@@ -1178,7 +1177,6 @@ html[data-input-modality="keyboard"][data-nav-zone]:not([data-nav-zone="sidebar"
 html[data-input-modality="keyboard"][data-nav-zone]:not([data-nav-zone="sidebar"]) .page-sidebar .nav-group:not(.nav-group--active) > .nav-group-toggle,
 html[data-input-modality="keyboard"][data-nav-zone]:not([data-nav-zone="sidebar"]) .page-sidebar .nav-group--active[open] > .nav-group-toggle,
 html[data-input-modality="keyboard"][data-nav-zone="index"] .k7-settings-split__detail,
-html[data-input-modality="keyboard"][data-nav-zone="index"] .k7-settings-split__footer,
 html[data-input-modality="keyboard"][data-nav-zone="index"] .k7-settings-action-bar > *,
 html[data-input-modality="keyboard"][data-nav-zone="detail"] .k7-settings-split__index > :not([aria-current="page"], :has([aria-current="page"])) {
     opacity: 0.6;

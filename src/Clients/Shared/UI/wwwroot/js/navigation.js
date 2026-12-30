@@ -2393,7 +2393,7 @@ var SpatialNav = (function () {
     }
 
     // The bar that saves or resets a sub-page sits outside of it on screen, and belongs to it.
-    var ZONE_DETAIL_BAR = '.k7-settings-action-bar, .k7-settings-split__footer';
+    var ZONE_DETAIL_BAR = '.k7-settings-action-bar';
 
     function inDetail(zones, el) {
         if (!zones.detail || !el) return false;

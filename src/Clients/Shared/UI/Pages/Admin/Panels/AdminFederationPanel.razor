@@ -8,234 +8,247 @@
 
 <PageTitle>@L["Title"]</PageTitle>
 
-<div class="federation-panel admin-page-intro">
-    <AdminPageHeader Title="@L["Title"]" Subtitle="@L["Subtitle"]">
-        <Actions>
+<div class="settings-form-page">
+    <div class="settings-form-page__body">
+        <div class="federation-panel admin-page-intro">
+            <AdminPageHeader Title="@L["Title"]" Subtitle="@L["Subtitle"]">
+                <Actions>
+                    @if (_federationEnabled)
+                    {
+                        <K7Button Variant="filled" Color="primary" StartIcon="@Phosphor.Plus" OnClick="OpenRequestDialog" Disabled="!_invitationsEnabled">
+                            @L["AddPeer"]
+                        </K7Button>
+                    }
+                </Actions>
+            </AdminPageHeader>
+
+            <K7Paper Outlined="true" Style="padding: var(--space-4); margin-bottom: var(--space-4);">
+                <div class="d-flex flex-col gap-3">
+                    <div>
+                        <K7SettingRow SettingId="AdminFederationPanel.FederationToggle" Label="@L["FederationToggle"]" Hint="@L["FederationToggleDescription"]">
+                            <K7Switch AriaLabel="@L["FederationToggle"]" Value="_federationEnabled" ValueChanged="OnFederationEnabledChanged" />
+                        </K7SettingRow>
+
+                        @if (_federationEnabled)
+                        {
+                            <K7SettingRow SettingId="AdminFederationPanel.InvitationsToggle" Label="@L["InvitationsToggle"]" Hint="@L["InvitationsToggleDescription"]">
+                                <K7Switch AriaLabel="@L["InvitationsToggle"]" Value="_invitationsEnabled" ValueChanged="OnInvitationsEnabledChanged" />
+                            </K7SettingRow>
+                        }
+                    </div>
+
+                    @if (!_federationEnabled)
+                    {
+                        <span class="text-caption" style="color: var(--color-warning);">@L["FederationDisabledWarning"]</span>
+                    }
+                </div>
+            </K7Paper>
+
             @if (_federationEnabled)
             {
-                <K7Button Variant="filled" Color="primary" StartIcon="@Phosphor.Plus" OnClick="OpenRequestDialog" Disabled="!_invitationsEnabled">
-                    @L["AddPeer"]
-                </K7Button>
-            }
-        </Actions>
-    </AdminPageHeader>
-
-    <K7Paper Outlined="true" Style="padding: var(--space-4); margin-bottom: var(--space-4);">
-        <div class="d-flex flex-col gap-3">
-            <div>
-                <K7SettingRow SettingId="AdminFederationPanel.FederationToggle" Label="@L["FederationToggle"]" Hint="@L["FederationToggleDescription"]">
-                    <K7Switch AriaLabel="@L["FederationToggle"]" Value="_federationEnabled" ValueChanged="OnFederationEnabledChanged" />
-                </K7SettingRow>
-
-                @if (_federationEnabled)
-                {
-                    <K7SettingRow SettingId="AdminFederationPanel.InvitationsToggle" Label="@L["InvitationsToggle"]" Hint="@L["InvitationsToggleDescription"]">
-                        <K7Switch AriaLabel="@L["InvitationsToggle"]" Value="_invitationsEnabled" ValueChanged="OnInvitationsEnabledChanged" />
-                    </K7SettingRow>
-                }
-            </div>
-
-            @if (!_federationEnabled)
-            {
-                <span class="text-caption" style="color: var(--color-warning);">@L["FederationDisabledWarning"]</span>
-            }
-        </div>
-    </K7Paper>
-
-    @if (_federationEnabled)
-    {
-        <K7Paper Outlined="true" Style="padding: var(--space-4); margin-bottom: var(--space-4);">
-            <div class="d-flex flex-col gap-3">
-                <h6>@L["SocialPolicyTitle"]</h6>
-                <span class="text-sm" style="color: var(--color-text-muted);">@L["SocialPolicyDescription"]</span>
-                <K7SettingRow SettingId="AdminFederationPanel.SocialPolicyEnabled" Label="@L["SocialPolicyEnabled"]">
-                    <K7Switch AriaLabel="@L["SocialPolicyEnabled"]" @bind-Value="_socialPolicy.Enabled" />
-                </K7SettingRow>
-                @if (_socialPolicy.Enabled)
-                {
-                    <div class="federation-social-policy">
-                        <div class="federation-social-policy__header">
-                            <span class="federation-social-policy__label-col"></span>
-                            <span class="federation-social-policy__check-col">@L["SocialOutbound"]</span>
-                            <span class="federation-social-policy__check-col">@L["SocialInbound"]</span>
-                        </div>
-                        @foreach (var contentType in _socialContentTypes)
+                <K7Paper Outlined="true" Style="padding: var(--space-4); margin-bottom: var(--space-4);">
+                    <div class="d-flex flex-col gap-3">
+                        <h6>@L["SocialPolicyTitle"]</h6>
+                        <span class="text-sm" style="color: var(--color-text-muted);">@L["SocialPolicyDescription"]</span>
+                        <K7SettingRow SettingId="AdminFederationPanel.SocialPolicyEnabled" Label="@L["SocialPolicyEnabled"]">
+                            <K7Switch AriaLabel="@L["SocialPolicyEnabled"]" @bind-Value="_socialPolicy.Enabled" />
+                        </K7SettingRow>
+                        @if (_socialPolicy.Enabled)
                         {
-                            var policy = GetContentPolicy(contentType);
-                            <div class="federation-social-policy__row">
-                                <span class="federation-social-policy__label-col">@GetSocialContentLabel(contentType)</span>
-                                <div class="federation-social-policy__check">
-                                    <K7Switch Value="policy.Outbound" ValueChanged="_ => ToggleOutbound(contentType)" />
+                            <div class="federation-social-policy">
+                                <div class="federation-social-policy__header">
+                                    <span class="federation-social-policy__label-col"></span>
+                                    <span class="federation-social-policy__check-col">@L["SocialOutbound"]</span>
+                                    <span class="federation-social-policy__check-col">@L["SocialInbound"]</span>
                                 </div>
-                                <div class="federation-social-policy__check">
-                                    <K7Switch Value="policy.Inbound" ValueChanged="_ => ToggleInbound(contentType)" />
-                                </div>
+                                @foreach (var contentType in _socialContentTypes)
+                                {
+                                    var policy = GetContentPolicy(contentType);
+                                    <div class="federation-social-policy__row">
+                                        <span class="federation-social-policy__label-col">@GetSocialContentLabel(contentType)</span>
+                                        <div class="federation-social-policy__check">
+                                            <K7Switch Value="policy.Outbound" ValueChanged="_ => ToggleOutbound(contentType)" />
+                                        </div>
+                                        <div class="federation-social-policy__check">
+                                            <K7Switch Value="policy.Inbound" ValueChanged="_ => ToggleInbound(contentType)" />
+                                        </div>
+                                    </div>
+                                }
                             </div>
                         }
                     </div>
-                }
-                <K7Button Variant="outlined" Color="primary" Size="sm" OnClick="SaveSocialPolicyAsync">@L["SaveSocialPolicy"]</K7Button>
-            </div>
-        </K7Paper>
-    }
+                </K7Paper>
+            }
 
-    @if (!_federationEnabled)
-    {
-        <K7EmptyState Icon="@Phosphor.Globe" Title="@L["FederationDisabled"]" Subtitle="@L["FederationDisabledHint"]" />
-    }
-    else if (_isLoading)
-    {
-        <K7Paper Outlined="true" Style="padding:24px;text-align:center">
-            <span>@S["Loading"]</span>
-        </K7Paper>
-    }
-    else
-    {
-        @* Incoming requests (provider side) *@
-        @if (_requests is not null && _requests.Count > 0)
-        {
-            <div class="federation-panel__section">
-                <h6 class="federation-panel__section-title">@L["IncomingRequests"]</h6>
-                @foreach (var req in _requests)
+            @if (!_federationEnabled)
+            {
+                <K7EmptyState Icon="@Phosphor.Globe" Title="@L["FederationDisabled"]" Subtitle="@L["FederationDisabledHint"]" />
+            }
+            else if (_isLoading)
+            {
+                <K7Paper Outlined="true" Style="padding:24px;text-align:center">
+                    <span>@S["Loading"]</span>
+                </K7Paper>
+            }
+            else
+            {
+                @* Incoming requests (provider side) *@
+                @if (_requests is not null && _requests.Count > 0)
                 {
-                    <K7Paper @key="req.Id" Outlined="true" class="peer-card">
-                        <div class="peer-card__header">
-                            <K7Icon Icon="@Phosphor.EnvelopeSimple"  IconSize="@K7IconSize.Lg" Color="warning" />
-                            <div class="peer-card__info">
-                                <span class="peer-card__url">@req.RequesterUrl</span>
-                                <span class="peer-card__name">@req.RequesterName</span>
-                            </div>
-                            <K7Chip Size="sm" Color="warning">@L["StatusPending"]</K7Chip>
-                        </div>
-                        <div class="peer-card__details">
-                            <span class="peer-card__detail">@L["ReceivedAt"]: @req.Created.LocalDateTime.ToString("g")</span>
-                        </div>
-                        <div class="peer-card__actions">
-                            <K7Button Variant="filled" Color="success" Size="sm" OnClick="() => AcceptRequest(req)">
-                                @L["Accept"]
-                            </K7Button>
-                            <K7Button Variant="outlined" Color="danger" Size="sm" OnClick="() => RejectRequest(req)">
-                                @L["Reject"]
-                            </K7Button>
-                        </div>
-                    </K7Paper>
+                    <div class="federation-panel__section">
+                        <h6 class="federation-panel__section-title">@L["IncomingRequests"]</h6>
+                        @foreach (var req in _requests)
+                        {
+                            <K7Paper @key="req.Id" Outlined="true" class="peer-card">
+                                <div class="peer-card__header">
+                                    <K7Icon Icon="@Phosphor.EnvelopeSimple"  IconSize="@K7IconSize.Lg" Color="warning" />
+                                    <div class="peer-card__info">
+                                        <span class="peer-card__url">@req.RequesterUrl</span>
+                                        <span class="peer-card__name">@req.RequesterName</span>
+                                    </div>
+                                    <K7Chip Size="sm" Color="warning">@L["StatusPending"]</K7Chip>
+                                </div>
+                                <div class="peer-card__details">
+                                    <span class="peer-card__detail">@L["ReceivedAt"]: @req.Created.LocalDateTime.ToString("g")</span>
+                                </div>
+                                <div class="peer-card__actions">
+                                    <K7Button Variant="filled" Color="success" Size="sm" OnClick="() => AcceptRequest(req)">
+                                        @L["Accept"]
+                                    </K7Button>
+                                    <K7Button Variant="outlined" Color="danger" Size="sm" OnClick="() => RejectRequest(req)">
+                                        @L["Reject"]
+                                    </K7Button>
+                                </div>
+                            </K7Paper>
+                        }
+                    </div>
                 }
-            </div>
-        }
 
-        @* Outbound peers (requester side - we initiated) *@
-        @if (_outboundPeers.Count > 0)
-        {
-            <div class="federation-panel__section">
-                <h6 class="federation-panel__section-title">@L["OutboundPeers"]</h6>
-                @foreach (var peer in _outboundPeers)
+                @* Outbound peers (requester side - we initiated) *@
+                @if (_outboundPeers.Count > 0)
                 {
-                    <K7Paper @key="peer.Id" Outlined="true" class="peer-card">
-                        <div class="peer-card__header">
-                            <K7Icon Icon="@Phosphor.ArrowSquareOut"  IconSize="@K7IconSize.Lg" Color="@GetStatusColor(peer.Status)" />
-                            <div class="peer-card__info">
-                                <span class="peer-card__url">@peer.BaseUrl</span>
-                            </div>
-                            @if (peer.LastTestSucceeded == false && peer.Status == PeerStatus.Active)
-                            {
-                                <K7Chip Size="sm" Color="warning">@L["StatusUnreachable"]</K7Chip>
-                            }
-                            <K7Chip Size="sm" Color="@GetStatusColor(peer.Status)">@GetStatusLabel(peer.Status)</K7Chip>
-                        </div>
-                        <div class="peer-card__details">
-                            @if (peer.LastSeen is not null)
-                            {
-                                <span class="peer-card__detail">@L["LastSeen"]: @peer.LastSeen.Value.LocalDateTime.ToString("g")</span>
-                            }
-                        </div>
-                        <div class="peer-card__actions">
-                            @if (peer.Status == PeerStatus.Active)
-                            {
-                                <K7Button Variant="outlined" Color="default" Size="sm" OnClick="() => TestPeer(peer)" Loading="_testingPeerId == peer.Id">
-                                    @L["Test"]
-                                </K7Button>
-                                <K7Button Variant="outlined" Color="default" Size="sm" OnClick="() => SyncPeer(peer)">
-                                    @L["Sync"]
-                                </K7Button>
-                                <K7Button Variant="outlined" Color="default" Size="sm" OnClick="() => EditPeer(peer)">
-                                    @L["Settings"]
-                                </K7Button>
-                            }
-                            @if (peer.Status is PeerStatus.Rejected or PeerStatus.Revoked)
-                            {
-                                <K7Button Variant="outlined" Color="danger" Size="sm" OnClick="() => DeletePeer(peer)">
-                                    @L["Delete"]
-                                </K7Button>
-                            }
-                            else
-                            {
-                                <K7Button Variant="outlined" Color="danger" Size="sm" OnClick="() => RevokePeer(peer)">
-                                    @(peer.Status == PeerStatus.Pending ? L["Cancel"] : L["Revoke"])
-                                </K7Button>
-                            }
-                        </div>
-                    </K7Paper>
+                    <div class="federation-panel__section">
+                        <h6 class="federation-panel__section-title">@L["OutboundPeers"]</h6>
+                        @foreach (var peer in _outboundPeers)
+                        {
+                            <K7Paper @key="peer.Id" Outlined="true" class="peer-card">
+                                <div class="peer-card__header">
+                                    <K7Icon Icon="@Phosphor.ArrowSquareOut"  IconSize="@K7IconSize.Lg" Color="@GetStatusColor(peer.Status)" />
+                                    <div class="peer-card__info">
+                                        <span class="peer-card__url">@peer.BaseUrl</span>
+                                    </div>
+                                    @if (peer.LastTestSucceeded == false && peer.Status == PeerStatus.Active)
+                                    {
+                                        <K7Chip Size="sm" Color="warning">@L["StatusUnreachable"]</K7Chip>
+                                    }
+                                    <K7Chip Size="sm" Color="@GetStatusColor(peer.Status)">@GetStatusLabel(peer.Status)</K7Chip>
+                                </div>
+                                <div class="peer-card__details">
+                                    @if (peer.LastSeen is not null)
+                                    {
+                                        <span class="peer-card__detail">@L["LastSeen"]: @peer.LastSeen.Value.LocalDateTime.ToString("g")</span>
+                                    }
+                                </div>
+                                <div class="peer-card__actions">
+                                    @if (peer.Status == PeerStatus.Active)
+                                    {
+                                        <K7Button Variant="outlined" Color="default" Size="sm" OnClick="() => TestPeer(peer)" Loading="_testingPeerId == peer.Id">
+                                            @L["Test"]
+                                        </K7Button>
+                                        <K7Button Variant="outlined" Color="default" Size="sm" OnClick="() => SyncPeer(peer)">
+                                            @L["Sync"]
+                                        </K7Button>
+                                        <K7Button Variant="outlined" Color="default" Size="sm" OnClick="() => EditPeer(peer)">
+                                            @L["Settings"]
+                                        </K7Button>
+                                    }
+                                    @if (peer.Status is PeerStatus.Rejected or PeerStatus.Revoked)
+                                    {
+                                        <K7Button Variant="outlined" Color="danger" Size="sm" OnClick="() => DeletePeer(peer)">
+                                            @L["Delete"]
+                                        </K7Button>
+                                    }
+                                    else
+                                    {
+                                        <K7Button Variant="outlined" Color="danger" Size="sm" OnClick="() => RevokePeer(peer)">
+                                            @(peer.Status == PeerStatus.Pending ? L["Cancel"] : L["Revoke"])
+                                        </K7Button>
+                                    }
+                                </div>
+                            </K7Paper>
+                        }
+                    </div>
                 }
-            </div>
-        }
 
-        @* Inbound peers (provider side - we accepted) *@
-        @if (_inboundPeers.Count > 0)
-        {
-            <div class="federation-panel__section">
-                <h6 class="federation-panel__section-title">@L["InboundPeers"]</h6>
-                @foreach (var peer in _inboundPeers)
+                @* Inbound peers (provider side - we accepted) *@
+                @if (_inboundPeers.Count > 0)
                 {
-                    <K7Paper @key="peer.Id" Outlined="true" class="peer-card">
-                        <div class="peer-card__header">
-                            <K7Icon Icon="@Phosphor.ArrowSquareIn"  IconSize="@K7IconSize.Lg" Color="@GetStatusColor(peer.Status)" />
-                            <div class="peer-card__info">
-                                <span class="peer-card__url">@peer.BaseUrl</span>
-                            </div>
-                            @if (peer.LastTestSucceeded == false && peer.Status == PeerStatus.Active)
-                            {
-                                <K7Chip Size="sm" Color="warning">@L["StatusUnreachable"]</K7Chip>
-                            }
-                            <K7Chip Size="sm" Color="@GetStatusColor(peer.Status)">@GetStatusLabel(peer.Status)</K7Chip>
-                        </div>
-                        <div class="peer-card__details">
-                            @if (peer.LastSeen is not null)
-                            {
-                                <span class="peer-card__detail">@L["LastSeen"]: @peer.LastSeen.Value.LocalDateTime.ToString("g")</span>
-                            }
-                            <span class="peer-card__detail">@L["SharedLibraries"]: @peer.ShareAgreements.Count(a => a.Direction == ShareDirection.Outbound)</span>
-                        </div>
-                        <div class="peer-card__actions">
-                            @if (peer.Status == PeerStatus.Active)
-                            {
-                                <K7Button Variant="outlined" Color="default" Size="sm" OnClick="() => TestPeer(peer)" Loading="_testingPeerId == peer.Id">
-                                    @L["Test"]
-                                </K7Button>
-                                <K7Button Variant="outlined" Color="default" Size="sm" OnClick="() => EditPeer(peer)">
-                                    @L["Settings"]
-                                </K7Button>
-                            }
-                            @if (peer.Status == PeerStatus.Revoked)
-                            {
-                                <K7Button Variant="outlined" Color="danger" Size="sm" OnClick="() => DeletePeer(peer)">
-                                    @L["Delete"]
-                                </K7Button>
-                            }
-                            else
-                            {
-                                <K7Button Variant="outlined" Color="danger" Size="sm" OnClick="() => RevokePeer(peer)">
-                                    @L["Revoke"]
-                                </K7Button>
-                            }
-                        </div>
-                    </K7Paper>
+                    <div class="federation-panel__section">
+                        <h6 class="federation-panel__section-title">@L["InboundPeers"]</h6>
+                        @foreach (var peer in _inboundPeers)
+                        {
+                            <K7Paper @key="peer.Id" Outlined="true" class="peer-card">
+                                <div class="peer-card__header">
+                                    <K7Icon Icon="@Phosphor.ArrowSquareIn"  IconSize="@K7IconSize.Lg" Color="@GetStatusColor(peer.Status)" />
+                                    <div class="peer-card__info">
+                                        <span class="peer-card__url">@peer.BaseUrl</span>
+                                    </div>
+                                    @if (peer.LastTestSucceeded == false && peer.Status == PeerStatus.Active)
+                                    {
+                                        <K7Chip Size="sm" Color="warning">@L["StatusUnreachable"]</K7Chip>
+                                    }
+                                    <K7Chip Size="sm" Color="@GetStatusColor(peer.Status)">@GetStatusLabel(peer.Status)</K7Chip>
+                                </div>
+                                <div class="peer-card__details">
+                                    @if (peer.LastSeen is not null)
+                                    {
+                                        <span class="peer-card__detail">@L["LastSeen"]: @peer.LastSeen.Value.LocalDateTime.ToString("g")</span>
+                                    }
+                                    <span class="peer-card__detail">@L["SharedLibraries"]: @peer.ShareAgreements.Count(a => a.Direction == ShareDirection.Outbound)</span>
+                                </div>
+                                <div class="peer-card__actions">
+                                    @if (peer.Status == PeerStatus.Active)
+                                    {
+                                        <K7Button Variant="outlined" Color="default" Size="sm" OnClick="() => TestPeer(peer)" Loading="_testingPeerId == peer.Id">
+                                            @L["Test"]
+                                        </K7Button>
+                                        <K7Button Variant="outlined" Color="default" Size="sm" OnClick="() => EditPeer(peer)">
+                                            @L["Settings"]
+                                        </K7Button>
+                                    }
+                                    @if (peer.Status == PeerStatus.Revoked)
+                                    {
+                                        <K7Button Variant="outlined" Color="danger" Size="sm" OnClick="() => DeletePeer(peer)">
+                                            @L["Delete"]
+                                        </K7Button>
+                                    }
+                                    else
+                                    {
+                                        <K7Button Variant="outlined" Color="danger" Size="sm" OnClick="() => RevokePeer(peer)">
+                                            @L["Revoke"]
+                                        </K7Button>
+                                    }
+                                </div>
+                            </K7Paper>
+                        }
+                    </div>
                 }
-            </div>
-        }
 
-        @if ((_peers is null || _peers.Count == 0) && (_requests is null || _requests.Count == 0))
-        {
-            <K7EmptyState Icon="@Phosphor.Globe" Title="@L["NoPeers"]" Subtitle="@L["NoPeersHint"]" />
-        }
+                @if ((_peers is null || _peers.Count == 0) && (_requests is null || _requests.Count == 0))
+                {
+                    <K7EmptyState Icon="@Phosphor.Globe" Title="@L["NoPeers"]" Subtitle="@L["NoPeersHint"]" />
+                }
+            }
+        </div>
+    </div>
+
+    @* The policy of what is shared: the switches above it apply at once. *@
+    @if (_federationEnabled)
+    {
+        <K7SettingsActionBar IsDirty="IsPolicyDirty"
+                             IsSaving="_savingPolicy"
+                             ShowResetToDefaults="false"
+                             OnSave="SaveSocialPolicyAsync"
+                             OnCancel="CancelPolicyChanges" />
     }
 </div>

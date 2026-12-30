@@ -193,21 +193,6 @@ public partial class SettingsAudioPlayerPage : IDisposable
             UserPreferencesService.SaveAudioPlaybackPolicyAsync(saved.Policy, _audioPolicy));
     }
 
-    private async Task ConfirmResetAsync()
-    {
-        if (_saving)
-            return;
-
-        var confirmed = await DialogService.ShowMessageBoxAsync(
-            S["ResetToDefaultsTitle"],
-            S["ResetToDefaultsMessage"],
-            yesText: S["ResetToDefaults"],
-            cancelText: S["Cancel"]);
-
-        if (confirmed is true)
-            await ResetAsync();
-    }
-
     private async Task ResetAsync()
     {
         if (_saving)

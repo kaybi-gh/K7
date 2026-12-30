@@ -141,28 +141,4 @@ public class K7SettingsSplitTests
         sections[2].TextContent.Should().Contain("album quota");
         cut.FindAll(".k7-settings-split__back").Should().ContainSingle();
     }
-
-    [Test]
-    public void Render_ShouldShowTheSaveIndicatorInTheFooter_WhenSaveStateIsSet()
-    {
-        // Arrange
-        using var ctx = new BunitContext();
-        var localizer = Substitute.For<IStringLocalizer<SharedResource>>();
-        localizer[Arg.Any<string>()].Returns(call =>
-            new LocalizedString(call.Arg<string>(), call.Arg<string>()));
-        ctx.Services.AddSingleton(localizer);
-
-        // Act
-        var cut = ctx.Render<K7SettingsSplit>(p => p
-            .Add(c => c.IndexLabel, "Video playback")
-            .Add(c => c.DetailTitle, "Subtitles")
-            .Add(c => c.BackHref, "/settings/video-playback")
-            .Add(c => c.SaveState, SettingsSaveState.Saved)
-            .Add(c => c.Index, "<span>index</span>")
-            .Add(c => c.Detail, "<span>detail</span>"));
-
-        // Assert
-        cut.Find(".k7-settings-split__footer .k7-save-indicator").TextContent
-            .Should().Contain("AutoSaveSaved");
-    }
 }

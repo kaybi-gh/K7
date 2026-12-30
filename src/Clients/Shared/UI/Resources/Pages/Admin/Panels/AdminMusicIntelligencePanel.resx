@@ -30,7 +30,6 @@
   <data name="ApiKey" xml:space="preserve"><value>Clé API</value></data>
   <data name="InstantPlaylistEnabled" xml:space="preserve"><value>Playlists par description (Instant Playlist)</value></data>
   <data name="InstantPlaylistCallout" xml:space="preserve"><value>Nécessite une IA tierce configurée dans AudioMuse (Ollama, OpenAI, Gemini ou Mistral). Sans cela, le mode « Par description » des Smart playlists restera inutile.</value></data>
-  <data name="Save" xml:space="preserve"><value>Sauvegarder</value></data>
   <data name="TestConnection" xml:space="preserve"><value>Tester la connexion</value></data>
   <data name="Connected" xml:space="preserve"><value>Connecté</value></data>
   <data name="ConnectionFailed" xml:space="preserve"><value>Échec de connexion</value></data>

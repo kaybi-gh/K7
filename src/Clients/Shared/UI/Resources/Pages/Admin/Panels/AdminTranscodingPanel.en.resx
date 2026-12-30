@@ -32,7 +32,6 @@
   <data name="TranscodeTempQuotaMbHint" xml:space="preserve"><value>0 = unlimited. Max size of the temporary HLS segment folder.</value></data>
   <data name="EncoderThrottleBufferSegments" xml:space="preserve"><value>Encoder lookahead segments</value></data>
   <data name="EncoderThrottleBufferSegmentsHint" xml:space="preserve"><value>How many HLS segments ffmpeg generates ahead of playback. Higher = smoother playback, more CPU/GPU load.</value></data>
-  <data name="Save" xml:space="preserve"><value>Save</value></data>
   <data name="TestEncoder" xml:space="preserve"><value>Test encoder</value></data>
   <data name="CapabilitiesTitle" xml:space="preserve"><value>FFmpeg capabilities</value></data>
   <data name="FfmpegVersion" xml:space="preserve"><value>FFmpeg version</value></data>

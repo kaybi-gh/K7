@@ -3,6 +3,7 @@ using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.Models;
 using K7.Clients.Shared.Services;
 using K7.Clients.Shared.UI.Extensions;
+using K7.Clients.Shared.UI.Helpers;
 using K7.Clients.Shared.UI.Pages.Admin.Dialogs;
 using K7.Server.Domain.Enums;
 using K7.Shared.Dtos;
@@ -34,6 +35,8 @@ public partial class AdminFederationPanel : IDisposable
     private List<PeerServerDto> _outboundPeers = [];
     private List<PeerServerDto> _inboundPeers = [];
     private FederationSocialPolicyDto _socialPolicy = new();
+    private bool _savingPolicy;
+    private readonly SettingsFormTracker<FederationSocialPolicyDto> _policyTracker = new();
     private volatile bool _disposed;
 
     private static readonly FederationContentType[] _socialContentTypes =
@@ -46,6 +49,8 @@ public partial class AdminFederationPanel : IDisposable
         FederationContentType.TasteProfile,
         FederationContentType.Retrospective
     ];
+
+    private bool IsPolicyDirty => _policyTracker.IsDirty(_socialPolicy);
 
     private void SubscribeHubEvents()
     {
@@ -126,18 +131,32 @@ public partial class AdminFederationPanel : IDisposable
             if (!_socialPolicy.Policies.ContainsKey(contentType))
                 _socialPolicy.Policies[contentType] = new FederationContentTypePolicyDto();
         }
+
+        _policyTracker.Capture(_socialPolicy);
     }
+
+    private void CancelPolicyChanges() => _socialPolicy = _policyTracker.Restore();
 
     private async Task SaveSocialPolicyAsync()
     {
+        if (_savingPolicy || !IsPolicyDirty)
+            return;
+
+        _savingPolicy = true;
+        var snapshot = _policyTracker.Snapshot(_socialPolicy);
         try
         {
             await ReviewService.UpdateFederationSocialPolicyAsync(_socialPolicy);
+            _policyTracker.CaptureSnapshot(snapshot);
             Snackbar.Add(L["SocialPolicySaved"], K7Severity.Success);
         }
         catch
         {
             Snackbar.Add(L["SocialPolicySaveError"], K7Severity.Error);
+        }
+        finally
+        {
+            _savingPolicy = false;
         }
     }
 

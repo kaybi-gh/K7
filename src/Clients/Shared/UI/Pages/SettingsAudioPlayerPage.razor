@@ -5,7 +5,6 @@
 @inject IStringLocalizer<SettingsAudioPlayerPage> L
 @inject IStringLocalizer<SharedResource> S
 @inject IK7Snackbar Snackbar
-@inject IK7DialogService DialogService
 
 <PageTitle>@(IsSectionOpen ? ActiveSectionTitle : L["Title"])</PageTitle>
 
@@ -22,46 +21,47 @@
 }
 else if (_settings is not null && _audioPolicy is not null)
 {
-    <K7SettingsSplit IndexLabel="@L["Title"]"
-                     DetailTitle="@Groups[0].Title"
-                     Panels="Panels"
-                     BackHref="@BasePath"
-                     DetailOpen="IsSectionOpen"
-                     SaveState="CurrentSaveState">
-        <Header>
-            <div class="admin-page-intro">
-                <AdminPageHeader Title="@L["Title"]" Subtitle="@L["Subtitle"]">
-                    <Actions>
-                        <SettingsMirrorLink />
-                    </Actions>
-                </AdminPageHeader>
-            </div>
-        </Header>
-        <Index>
-            @foreach (var section in Sections)
-            {
-                <K7SettingsNavItem Href="@($"{BasePath}/{section.Key}")"
-                                   Icon="@section.Icon"
-                                   Title="@section.Title"
-                                   Description="@section.Description"
-                                   Active="@(section.Key == ActiveSection)" />
-            }
-            <PlayerLookNavItem Href="@($"{InterfaceSettingsSections.SettingsBasePath}/{InterfaceSettingsSections.AudioPlayer}")" />
-        </Index>
-        <Footer>
-            <K7Button Variant="outlined"
-                      Color="secondary"
-                      Disabled="_saving || ResetDisabled"
-                      OnClick="ConfirmResetAsync">
-                @S["ResetToDefaults"]
-            </K7Button>
-        </Footer>
-        <Detail>
-            <CascadingValue Value="_overrides">
-                @Group(Groups[0].Key)
-            </CascadingValue>
-        </Detail>
-    </K7SettingsSplit>
+    <div class="settings-form-page">
+        <div class="settings-form-page__body">
+            <K7SettingsSplit IndexLabel="@L["Title"]"
+                             DetailTitle="@Groups[0].Title"
+                             Panels="Panels"
+                             BackHref="@BasePath"
+                             DetailOpen="IsSectionOpen">
+                <Header>
+                    <div class="admin-page-intro">
+                        <AdminPageHeader Title="@L["Title"]" Subtitle="@L["Subtitle"]">
+                            <Actions>
+                                <SettingsMirrorLink />
+                            </Actions>
+                        </AdminPageHeader>
+                    </div>
+                </Header>
+                <Index>
+                    @foreach (var section in Sections)
+                    {
+                        <K7SettingsNavItem Href="@($"{BasePath}/{section.Key}")"
+                                           Icon="@section.Icon"
+                                           Title="@section.Title"
+                                           Description="@section.Description"
+                                           Active="@(section.Key == ActiveSection)" />
+                    }
+                    <PlayerLookNavItem Href="@($"{InterfaceSettingsSections.SettingsBasePath}/{InterfaceSettingsSections.AudioPlayer}")" />
+                </Index>
+                <Detail>
+                    <CascadingValue Value="_overrides">
+                        @Group(Groups[0].Key)
+                    </CascadingValue>
+                </Detail>
+            </K7SettingsSplit>
+        </div>
+
+        <K7SettingsActionBar AutoSave="true"
+                             SaveState="CurrentSaveState"
+                             IsSaving="_saving"
+                             ResetDisabled="ResetDisabled"
+                             OnResetToDefaults="ResetAsync" />
+    </div>
 }
 
 @code {

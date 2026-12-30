@@ -143,16 +143,12 @@
                              BackHref="/settings#k7-settings-split"
                              DetailOpen="true"
                              ExtraTitle="Credits"
-                             Panels="_splitPanels"
-                             SaveState="SettingsSaveState.Saved">
+                             Panels="_splitPanels">
                 <Extra>
                     <K7SettingRow Label="Skip credits" Hint="Jump to the next episode when the credits start.">
                         <K7Switch AriaLabel="Skip credits" @bind-Value="_splitExtraSwitch" />
                     </K7SettingRow>
                 </Extra>
-                <Footer>
-                    <K7Button Variant="outlined" Color="secondary">Reset to defaults</K7Button>
-                </Footer>
                 <Index>
                     <K7SettingsNavItem Href="/settings#k7-settings-split" Icon="@Phosphor.Translate" Title="Default tracks" Description="Audio and subtitle languages picked when playback starts" />
                     <K7SettingsNavItem Href="/settings#k7-settings-split" Icon="@Phosphor.Queue" Title="Next episode" Description="Episode auto-play and the still watching prompt" Active="true" />

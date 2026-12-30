@@ -45,7 +45,6 @@ public partial class SettingsVideoPlaybackPage : IDisposable
     [Inject] private IStringLocalizer<SharedResource> S { get; set; } = default!;
     [Inject] private IUserPreferencesService UserPreferencesService { get; set; } = default!;
     [Inject] private ILibraryService LibraryService { get; set; } = default!;
-    [Inject] private IK7DialogService DialogService { get; set; } = default!;
     [Inject] private IPlayerService PlayerService { get; set; } = default!;
     [Inject] private IJSRuntime JSRuntime { get; set; } = default!;
     [Inject] private IDeviceService DeviceService { get; set; } = default!;
@@ -430,21 +429,6 @@ public partial class SettingsVideoPlaybackPage : IDisposable
             UserPreferencesService.SaveVideoPlaybackPolicyAsync(saved.Policy, _videoPolicy),
             UserPreferencesService.SaveTrackSelectionPreferencesAsync(saved.Preferences, _preferences, _selectedLibraryId));
         PersistDeviceVideoExperience();
-    }
-
-    private async Task ConfirmResetAsync()
-    {
-        if (_saving)
-            return;
-
-        var confirmed = await DialogService.ShowMessageBoxAsync(
-            S["ResetToDefaultsTitle"],
-            S["ResetToDefaultsMessage"],
-            yesText: S["ResetToDefaults"],
-            cancelText: S["Cancel"]);
-
-        if (confirmed is true)
-            await ResetAsync();
     }
 
     private async Task ResetAsync()

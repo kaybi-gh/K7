@@ -23,179 +23,180 @@
 }
 else if (_settings is not null && _preferences is not null && _videoPolicy is not null)
 {
-    <K7SettingsSplit IndexLabel="@L["PageTitle"]"
-                     DetailTitle="@Groups[0].Title"
-                     Panels="Panels"
-                     BackHref="@BasePath"
-                     DetailOpen="IsSectionOpen"
-                     SaveState="CurrentSaveState">
-        <Header>
-            <div class="admin-page-intro">
-                <AdminPageHeader Title="@L["PageTitle"]" Subtitle="@L["Subtitle"]">
-                    <Actions>
-                        <SettingsMirrorLink />
-                    </Actions>
-                </AdminPageHeader>
-            </div>
-        </Header>
-        <Index>
-            @foreach (var section in Sections)
-            {
-                <K7SettingsNavItem Href="@($"{BasePath}/{section.Key}")"
-                                   Icon="@section.Icon"
-                                   Title="@section.Title"
-                                   Description="@section.Description"
-                                   Active="@(section.Key == ActiveSection)" />
-            }
-            <PlayerLookNavItem Href="@($"{InterfaceSettingsSections.SettingsBasePath}/{InterfaceSettingsSections.VideoPlayer}")" />
-        </Index>
-        <Footer>
-            <K7Button Variant="outlined"
-                      Color="secondary"
-                      Disabled="_saving || ResetDisabled"
-                      OnClick="ConfirmResetAsync">
-                @S["ResetToDefaults"]
-            </K7Button>
-        </Footer>
-        <Detail>
-            <CascadingValue Value="_overrides">
-                @switch (ActiveSection)
-                {
-                    case VideoSettingsSections.Tracks:
-                        <TrackSelectionSettingsFields Preferences="_preferences"
-                                                      Settings="_settings"
-                                                      Libraries="_libraries"
-                                                      SelectedLibraryId="_selectedLibraryId"
-                                                      LibraryScopeChanged="OnLibraryScopeChanged"
-                                                      Changed="StateHasChanged"
-                                                      Localizer="Lt" />
-                        break;
-
-                    case VideoSettingsSections.Resume:
-                        <PlaybackPolicySettingsFields VideoPolicy="_videoPolicy"
-                                                      VideoPolicyChanged="OnVideoPolicyChanged"
-                                                      ShowHeading="false" />
-                        break;
-
-                    case VideoSettingsSections.ThemeSongs:
-                        @Group(VideoSettingsSections.ThemeSongs)
-                        <K7SettingRow SettingId="SettingsVideoPlayerPage.DisableThemeSongsOnDevice" Label="@L["DisableThemeSongsOnDevice"]" Hint="@L["DisableThemeSongsOnDeviceHint"]">
-                            <K7Switch AriaLabel="@L["DisableThemeSongsOnDevice"]"
-                                      Value="_themeSongsOffOnDevice"
-                                      ValueChanged="OnThemeSongsOffOnDeviceChanged"
-                                      Disabled="@(_settings?.PlayThemeSongs is not true)" />
-                        </K7SettingRow>
-                        break;
-
-                    case VideoSettingsSections.Advanced:
-                        <span class="settings-field-hint">@L["AdvancedSectionHint"]</span>
-
-                        <K7SettingRow SettingId="SettingsVideoPlayerPage.AudioPassthrough" Label="@L["AudioPassthrough"]" Hint="@L["AudioPassthroughHint"]">
-                            <K7Switch AriaLabel="@L["AudioPassthrough"]" @bind-Value="_audioPassthrough" />
-                        </K7SettingRow>
-
-                        @if (_showMpcExternal)
+    <div class="settings-form-page">
+        <div class="settings-form-page__body">
+            <K7SettingsSplit IndexLabel="@L["PageTitle"]"
+                             DetailTitle="@Groups[0].Title"
+                             Panels="Panels"
+                             BackHref="@BasePath"
+                             DetailOpen="IsSectionOpen">
+                <Header>
+                    <div class="admin-page-intro">
+                        <AdminPageHeader Title="@L["PageTitle"]" Subtitle="@L["Subtitle"]">
+                            <Actions>
+                                <SettingsMirrorLink />
+                            </Actions>
+                        </AdminPageHeader>
+                    </div>
+                </Header>
+                <Index>
+                    @foreach (var section in Sections)
+                    {
+                        <K7SettingsNavItem Href="@($"{BasePath}/{section.Key}")"
+                                           Icon="@section.Icon"
+                                           Title="@section.Title"
+                                           Description="@section.Description"
+                                           Active="@(section.Key == ActiveSection)" />
+                    }
+                    <PlayerLookNavItem Href="@($"{InterfaceSettingsSections.SettingsBasePath}/{InterfaceSettingsSections.VideoPlayer}")" />
+                </Index>
+                <Detail>
+                    <CascadingValue Value="_overrides">
+                        @switch (ActiveSection)
                         {
-                            <K7SettingRow SettingId="SettingsVideoPlayerPage.MpcExternalPlayer" Label="@L["MpcExternalPlayer"]" Hint="@L["MpcExternalPlayerHint"]">
-                                <K7Switch AriaLabel="@L["MpcExternalPlayer"]" @bind-Value="_mpcEnabled" />
-                            </K7SettingRow>
+                            case VideoSettingsSections.Tracks:
+                                <TrackSelectionSettingsFields Preferences="_preferences"
+                                                              Settings="_settings"
+                                                              Libraries="_libraries"
+                                                              SelectedLibraryId="_selectedLibraryId"
+                                                              LibraryScopeChanged="OnLibraryScopeChanged"
+                                                              Changed="StateHasChanged"
+                                                              Localizer="Lt" />
+                                break;
 
-                            @if (_mpcEnabled)
-                            {
-                                <div class="settings-field-group">
-                                    <K7TextField Label="@L["MpcExePath"]"
-                                                 TValue="string"
-                                                 @bind-Value="_mpcExePath"
-                                                 Variant="outlined"
-                                                 Placeholder="@L["MpcExePathPlaceholder"]"
-                                                 HelperText="@L["MpcExePathHint"]"
-                                                 AdornmentIcon="@Phosphor.File"
-                                                 OnAdornmentClick="BrowseMpcExeAsync" />
+                            case VideoSettingsSections.Resume:
+                                <PlaybackPolicySettingsFields VideoPolicy="_videoPolicy"
+                                                              VideoPolicyChanged="OnVideoPolicyChanged"
+                                                              ShowHeading="false" />
+                                break;
 
-                                    <K7TextField Label="@L["MpcWebHost"]"
-                                                 TValue="string"
-                                                 @bind-Value="_mpcWebHost" />
+                            case VideoSettingsSections.ThemeSongs:
+                                @Group(VideoSettingsSections.ThemeSongs)
+                                <K7SettingRow SettingId="SettingsVideoPlayerPage.DisableThemeSongsOnDevice" Label="@L["DisableThemeSongsOnDevice"]" Hint="@L["DisableThemeSongsOnDeviceHint"]">
+                                    <K7Switch AriaLabel="@L["DisableThemeSongsOnDevice"]"
+                                              Value="_themeSongsOffOnDevice"
+                                              ValueChanged="OnThemeSongsOffOnDeviceChanged"
+                                              Disabled="@(_settings?.PlayThemeSongs is not true)" />
+                                </K7SettingRow>
+                                break;
 
-                                    <K7TextField Label="@L["MpcWebPort"]"
-                                                 TValue="string"
-                                                 @bind-Value="_mpcWebPortText" />
-                                    <span class="settings-field-hint">@L["MpcWebHint"]</span>
+                            case VideoSettingsSections.Advanced:
+                                <span class="settings-field-hint">@L["AdvancedSectionHint"]</span>
 
-                                    <K7TextField Label="@L["MpcExtraArgs"]"
-                                                 TValue="string"
-                                                 @bind-Value="_mpcExtraArgs" />
-                                    <span class="settings-field-hint">@L["MpcExtraArgsHint"]</span>
+                                <K7SettingRow SettingId="SettingsVideoPlayerPage.AudioPassthrough" Label="@L["AudioPassthrough"]" Hint="@L["AudioPassthroughHint"]">
+                                    <K7Switch AriaLabel="@L["AudioPassthrough"]" @bind-Value="_audioPassthrough" />
+                                </K7SettingRow>
 
-                                    <h6 class="mt-2">@L["MpcLibraryPaths"]</h6>
-                                    <K7Alert Severity="K7Severity.Info">
-                                        @L["MpcLibraryPathsFallback"]
-                                    </K7Alert>
-                                    <div class="mpc-library-map">
-                                        <div class="mpc-library-map__header">
-                                            <span>@L["MpcLibraryServerRoot"]</span>
-                                            <span>@L["MpcLibraryWindowsRoot"]</span>
-                                        </div>
-                                        @foreach (var library in MpcMappableLibraries)
-                                        {
-                                            <div class="mpc-library-map__row">
-                                                <div class="mpc-library-map__server">
-                                                    <span class="mpc-library-map__title">@library.Title</span>
-                                                    <code class="mpc-library-map__path">@(string.IsNullOrWhiteSpace(library.RootPath) ? "-" : library.RootPath)</code>
+                                @if (_showMpcExternal)
+                                {
+                                    <K7SettingRow SettingId="SettingsVideoPlayerPage.MpcExternalPlayer" Label="@L["MpcExternalPlayer"]" Hint="@L["MpcExternalPlayerHint"]">
+                                        <K7Switch AriaLabel="@L["MpcExternalPlayer"]" @bind-Value="_mpcEnabled" />
+                                    </K7SettingRow>
+
+                                    @if (_mpcEnabled)
+                                    {
+                                        <div class="settings-field-group">
+                                            <K7TextField Label="@L["MpcExePath"]"
+                                                         TValue="string"
+                                                         @bind-Value="_mpcExePath"
+                                                         Variant="outlined"
+                                                         Placeholder="@L["MpcExePathPlaceholder"]"
+                                                         HelperText="@L["MpcExePathHint"]"
+                                                         AdornmentIcon="@Phosphor.File"
+                                                         OnAdornmentClick="BrowseMpcExeAsync" />
+
+                                            <K7TextField Label="@L["MpcWebHost"]"
+                                                         TValue="string"
+                                                         @bind-Value="_mpcWebHost" />
+
+                                            <K7TextField Label="@L["MpcWebPort"]"
+                                                         TValue="string"
+                                                         @bind-Value="_mpcWebPortText" />
+                                            <span class="settings-field-hint">@L["MpcWebHint"]</span>
+
+                                            <K7TextField Label="@L["MpcExtraArgs"]"
+                                                         TValue="string"
+                                                         @bind-Value="_mpcExtraArgs" />
+                                            <span class="settings-field-hint">@L["MpcExtraArgsHint"]</span>
+
+                                            <h6 class="mt-2">@L["MpcLibraryPaths"]</h6>
+                                            <K7Alert Severity="K7Severity.Info">
+                                                @L["MpcLibraryPathsFallback"]
+                                            </K7Alert>
+                                            <div class="mpc-library-map">
+                                                <div class="mpc-library-map__header">
+                                                    <span>@L["MpcLibraryServerRoot"]</span>
+                                                    <span>@L["MpcLibraryWindowsRoot"]</span>
                                                 </div>
-                                                <div class="mpc-library-map__local">
-                                                    <K7TextField TValue="string"
-                                                                 Variant="outlined"
-                                                                 Placeholder="@L["MpcLibraryWindowsPlaceholder"]"
-                                                                 AdornmentIcon="@Phosphor.FolderOpen"
-                                                                 OnAdornmentClick="@(() => BrowseLibraryFolderAsync(library.Id))"
-                                                                 Value="@LibraryLocalRoot(library.Id)"
-                                                                 ValueChanged="@(value => SetLibraryLocalRoot(library.Id, value))" />
-                                                </div>
+                                                @foreach (var library in MpcMappableLibraries)
+                                                {
+                                                    <div class="mpc-library-map__row">
+                                                        <div class="mpc-library-map__server">
+                                                            <span class="mpc-library-map__title">@library.Title</span>
+                                                            <code class="mpc-library-map__path">@(string.IsNullOrWhiteSpace(library.RootPath) ? "-" : library.RootPath)</code>
+                                                        </div>
+                                                        <div class="mpc-library-map__local">
+                                                            <K7TextField TValue="string"
+                                                                         Variant="outlined"
+                                                                         Placeholder="@L["MpcLibraryWindowsPlaceholder"]"
+                                                                         AdornmentIcon="@Phosphor.FolderOpen"
+                                                                         OnAdornmentClick="@(() => BrowseLibraryFolderAsync(library.Id))"
+                                                                         Value="@LibraryLocalRoot(library.Id)"
+                                                                         ValueChanged="@(value => SetLibraryLocalRoot(library.Id, value))" />
+                                                        </div>
+                                                    </div>
+                                                }
                                             </div>
-                                        }
-                                    </div>
-                                </div>
-                            }
+                                        </div>
+                                    }
+                                }
+
+                                @if (_showExoBuffer)
+                                {
+                                    <K7SettingRow SettingId="SettingsVideoPlayerPage.ExoBuffer" Label="@L["ExoBuffer"]" Hint="@L["ExoBufferHint"]">
+                                        <K7Select @bind-Value="_exoBuffer" TValue="ExoVideoBufferSize">
+                                            <K7SelectItem Value="@ExoVideoBufferSize.Auto" Text="@L["BufferAuto"]">@L["BufferAuto"]</K7SelectItem>
+                                            <K7SelectItem Value="@ExoVideoBufferSize.Default" Text="@L["BufferDefault"]">@L["BufferDefault"]</K7SelectItem>
+                                            <K7SelectItem Value="@ExoVideoBufferSize.Large" Text="@L["BufferLarge"]">@L["BufferLarge"]</K7SelectItem>
+                                            <K7SelectItem Value="@ExoVideoBufferSize.ExtraLarge" Text="@L["BufferExtraLarge"]">@L["BufferExtraLarge"]</K7SelectItem>
+                                        </K7Select>
+                                    </K7SettingRow>
+                                }
+
+                                @if (_showHdmiAfr)
+                                {
+                                    <K7SettingRow SettingId="SettingsVideoPlayerPage.HdmiAfr" Label="@L["HdmiAfr"]" Hint="@L["HdmiAfrHint"]">
+                                        <K7Select @bind-Value="_hdmiAfr" TValue="HdmiAutoFrameRateMode">
+                                            <K7SelectItem Value="@HdmiAutoFrameRateMode.Disabled" Text="@L["HdmiAfrDisabled"]">@L["HdmiAfrDisabled"]</K7SelectItem>
+                                            <K7SelectItem Value="@HdmiAutoFrameRateMode.ScaleOnTv" Text="@L["HdmiAfrScaleOnTv"]">@L["HdmiAfrScaleOnTv"]</K7SelectItem>
+                                            <K7SelectItem Value="@HdmiAutoFrameRateMode.ScaleOnDevice" Text="@L["HdmiAfrScaleOnDevice"]">@L["HdmiAfrScaleOnDevice"]</K7SelectItem>
+                                        </K7Select>
+                                    </K7SettingRow>
+
+                                    <K7SettingRow SettingId="SettingsVideoPlayerPage.DolbyVision" Label="@L["DolbyVision"]" Hint="@L["DolbyVisionHint"]">
+                                        <K7Select @bind-Value="_dvDecode" TValue="DolbyVisionDecodeMode">
+                                            <K7SelectItem Value="@DolbyVisionDecodeMode.HevcHdr10" Text="@L["DolbyVisionHevc"]">@L["DolbyVisionHevc"]</K7SelectItem>
+                                            <K7SelectItem Value="@DolbyVisionDecodeMode.Native" Text="@L["DolbyVisionNative"]">@L["DolbyVisionNative"]</K7SelectItem>
+                                        </K7Select>
+                                    </K7SettingRow>
+                                }
+                                break;
+
+                            default:
+                                @Group(Groups[0].Key)
+                                break;
                         }
+                    </CascadingValue>
+                </Detail>
+            </K7SettingsSplit>
+        </div>
 
-                        @if (_showExoBuffer)
-                        {
-                            <K7SettingRow SettingId="SettingsVideoPlayerPage.ExoBuffer" Label="@L["ExoBuffer"]" Hint="@L["ExoBufferHint"]">
-                                <K7Select @bind-Value="_exoBuffer" TValue="ExoVideoBufferSize">
-                                    <K7SelectItem Value="@ExoVideoBufferSize.Auto" Text="@L["BufferAuto"]">@L["BufferAuto"]</K7SelectItem>
-                                    <K7SelectItem Value="@ExoVideoBufferSize.Default" Text="@L["BufferDefault"]">@L["BufferDefault"]</K7SelectItem>
-                                    <K7SelectItem Value="@ExoVideoBufferSize.Large" Text="@L["BufferLarge"]">@L["BufferLarge"]</K7SelectItem>
-                                    <K7SelectItem Value="@ExoVideoBufferSize.ExtraLarge" Text="@L["BufferExtraLarge"]">@L["BufferExtraLarge"]</K7SelectItem>
-                                </K7Select>
-                            </K7SettingRow>
-                        }
-
-                        @if (_showHdmiAfr)
-                        {
-                            <K7SettingRow SettingId="SettingsVideoPlayerPage.HdmiAfr" Label="@L["HdmiAfr"]" Hint="@L["HdmiAfrHint"]">
-                                <K7Select @bind-Value="_hdmiAfr" TValue="HdmiAutoFrameRateMode">
-                                    <K7SelectItem Value="@HdmiAutoFrameRateMode.Disabled" Text="@L["HdmiAfrDisabled"]">@L["HdmiAfrDisabled"]</K7SelectItem>
-                                    <K7SelectItem Value="@HdmiAutoFrameRateMode.ScaleOnTv" Text="@L["HdmiAfrScaleOnTv"]">@L["HdmiAfrScaleOnTv"]</K7SelectItem>
-                                    <K7SelectItem Value="@HdmiAutoFrameRateMode.ScaleOnDevice" Text="@L["HdmiAfrScaleOnDevice"]">@L["HdmiAfrScaleOnDevice"]</K7SelectItem>
-                                </K7Select>
-                            </K7SettingRow>
-
-                            <K7SettingRow SettingId="SettingsVideoPlayerPage.DolbyVision" Label="@L["DolbyVision"]" Hint="@L["DolbyVisionHint"]">
-                                <K7Select @bind-Value="_dvDecode" TValue="DolbyVisionDecodeMode">
-                                    <K7SelectItem Value="@DolbyVisionDecodeMode.HevcHdr10" Text="@L["DolbyVisionHevc"]">@L["DolbyVisionHevc"]</K7SelectItem>
-                                    <K7SelectItem Value="@DolbyVisionDecodeMode.Native" Text="@L["DolbyVisionNative"]">@L["DolbyVisionNative"]</K7SelectItem>
-                                </K7Select>
-                            </K7SettingRow>
-                        }
-                        break;
-
-                    default:
-                        @Group(Groups[0].Key)
-                        break;
-                }
-            </CascadingValue>
-        </Detail>
-    </K7SettingsSplit>
+        <K7SettingsActionBar AutoSave="true"
+                             SaveState="CurrentSaveState"
+                             IsSaving="_saving"
+                             ResetDisabled="ResetDisabled"
+                             OnResetToDefaults="ResetAsync" />
+    </div>
 }
 
 @code {

@@ -336,10 +336,11 @@ controls across a wide screen:
   keeps the bar at its value without its color; a volume moved by someone goes through `SetUserVolume`
   (`UserVolumeExtensions`), which brings the sound back.
 - `K7OptionList`: short single choices shown in full instead of a select.
+- Save, Cancel and Reset to defaults are always in the bar at the bottom of the page, never among the
+  settings nor under the index. A button that tries something (test a connection) stays by its setting.
 - Saving follows one rule. Personal settings save on change, with no Save or Cancel: the page
   shows a `K7SaveIndicator` (spinner from the first pending edit to the end of the request, then
-  a round check) beside **Reset to defaults**, in the split footer (`SaveState`) or in
-  `K7SettingsActionBar` with `AutoSave`. `SettingsAutoSaveSession` holds the logic (debounce,
+  a round check) beside **Reset to defaults**, in `K7SettingsActionBar` with `AutoSave`. `SettingsAutoSaveSession` holds the logic (debounce,
   state, flush when leaving the page). Server defaults in the admin keep the explicit Save and
   Cancel of `K7SettingsActionBar`, since they reach every account. `AppearanceSettingsPanel` in
   `ServerDefaults` mode follows that rule too: it saves nothing on its own, the host page calls
