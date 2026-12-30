@@ -22,7 +22,7 @@
     align-items: center;
     gap: var(--space-2);
     width: 100%;
-    min-height: 40px;
+    min-height: var(--toolbar-control-size);
     padding: 0 var(--space-3);
     border-radius: var(--radius-md);
     border: 1px solid var(--color-border);
@@ -173,7 +173,7 @@
 @media (max-width: 599.98px) {
     .library-browse-filters__activator {
         justify-content: center;
-        width: 40px;
+        width: var(--toolbar-control-size);
         padding: 0;
     }
 

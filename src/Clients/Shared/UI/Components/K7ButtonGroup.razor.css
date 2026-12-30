@@ -1,12 +1,12 @@
 /* Segmented control: a padded track with separate rounded items, the selected one raised
-   on a neutral surface (no dividers, no accent fill). Total height stays 40px so the group
-   lines up with buttons and selects in toolbars. */
+   on a neutral surface (no dividers, no accent fill). Its height is the one of the
+   controls of a toolbar, wherever it stands: 40px, more on a TV. */
 .k7-button-group {
     display: inline-flex;
     align-items: stretch;
     gap: 2px;
     box-sizing: border-box;
-    min-height: 40px;
+    min-height: var(--toolbar-control-size);
     max-width: 100%;
     padding: 3px;
     border-radius: var(--radius-md);

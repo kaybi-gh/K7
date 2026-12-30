@@ -166,7 +166,7 @@
 }
 
 .k7-data-table-el th {
-    height: 40px;
+    height: var(--toolbar-control-size);
     font-weight: 500;
     font-size: var(--text-xs);
     letter-spacing: 0.02em;

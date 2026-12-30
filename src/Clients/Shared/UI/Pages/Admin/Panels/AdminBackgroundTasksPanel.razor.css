@@ -91,7 +91,7 @@
         width: auto;
         min-width: 0;
         max-width: none;
-        height: 40px;
+        height: var(--toolbar-control-size);
     }
 
     .background-tasks-toolbar__primary ::deep .data-toolbar-sort .k7-select {

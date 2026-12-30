@@ -4,6 +4,9 @@
    ============================================================ */
 
 :root {
+    /* Height of every control of a bar above a list (toolbar.css). */
+    --toolbar-control-size: 40px;
+
     /* --- Typography --- */
     --font-body: 'Manrope', 'Helvetica Neue', Arial, sans-serif;
     --font-heading: 'Epilogue', 'Helvetica Neue', Arial, sans-serif;

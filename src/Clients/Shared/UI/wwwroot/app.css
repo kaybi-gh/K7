@@ -544,6 +544,15 @@ html.platform-tv .k7-btn--lg {
     padding: var(--space-4) var(--space-8) !important;
 }
 
+/* A bar above a list is read from the sofa too: the height of the buttons above, on one line. */
+html.platform-tv {
+    --toolbar-control-size: calc(var(--text-base) * 1.5 + 2 * var(--space-3));
+}
+
+html.platform-tv .k7-button-group .k7-button-group-item {
+    font-size: var(--text-base);
+}
+
 html.platform-tv .k7-icon-btn {
     width: 52px;
     height: 52px;

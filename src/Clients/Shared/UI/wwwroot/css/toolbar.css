@@ -18,8 +18,8 @@
 :is(.browse-view-toolbar, .data-page-toolbar, .k7-list-filter-bar, .k7-data-table-toolbar)
 :is(.k7-icon-btn, .k7-btn, .k7-select, .k7-input, .k7-date-picker-trigger, .k7-filter-menu__activator, .library-browse-filters__activator):not(.k7-input-adornment, :is(.k7-menu-dropdown, .k7-date-picker-dropdown, .k7-input-adornment) *) {
   box-sizing: border-box;
-  height: 40px;
-  min-height: 40px;
+  height: var(--toolbar-control-size);
+  min-height: var(--toolbar-control-size);
   border-radius: var(--radius-md);
   font-size: var(--text-sm);
   font-weight: var(--font-medium);
@@ -33,7 +33,7 @@
 }
 
 :is(.browse-view-toolbar, .data-page-toolbar, .k7-list-filter-bar, .k7-data-table-toolbar)
-.k7-btn:not(.k7-input-adornment, :is(.k7-menu-dropdown, .k7-date-picker-dropdown, .k7-input-adornment) *) {
+.k7-btn:not(.k7-btn--filled.k7-btn--primary, .k7-input-adornment, :is(.k7-menu-dropdown, .k7-date-picker-dropdown, .k7-input-adornment) *) {
   margin-inline: 0;
   padding-block: 0;
   padding-inline: var(--space-3);
@@ -42,7 +42,7 @@
 /* Whatever its size elsewhere. */
 :is(.browse-view-toolbar, .data-page-toolbar, .k7-list-filter-bar, .k7-data-table-toolbar)
 .k7-icon-btn:not(.k7-input-adornment, :is(.k7-menu-dropdown, .k7-date-picker-dropdown, .k7-input-adornment) *) {
-  width: 40px;
+  width: var(--toolbar-control-size);
 }
 
 /* What is typed reads like text, not like a label. */
@@ -50,6 +50,12 @@
 .k7-input:not(.k7-input-adornment, :is(.k7-menu-dropdown, .k7-date-picker-dropdown, .k7-input-adornment) *) {
   --toolbar-control-ink: var(--color-text);
   font-weight: var(--font-normal);
+}
+
+/* On a TV the text is the size of the buttons of the pages. */
+html.platform-tv :is(.browse-view-toolbar, .data-page-toolbar, .k7-list-filter-bar, .k7-data-table-toolbar)
+:is(.k7-btn, .k7-select, .k7-input, .k7-date-picker-trigger, .k7-filter-menu__activator, .library-browse-filters__activator, .k7-button-group-item):not(.k7-input-adornment, :is(.k7-menu-dropdown, .k7-date-picker-dropdown, .k7-input-adornment) *) {
+  font-size: var(--text-base);
 }
 
 @media (hover: hover) {
@@ -70,7 +76,7 @@
 
 /* The icons that say what a control does; carets and crosses stay small. */
 :is(.browse-view-toolbar, .data-page-toolbar, .k7-list-filter-bar, .k7-data-table-toolbar)
-:is(.k7-icon-btn, .k7-btn, .k7-select, .k7-date-picker-trigger, .k7-button-group-item, .library-browse-filters__icon, .k7-filter-menu__icon) > .k7-icon.ph:not(.k7-select-icon, .k7-date-picker-caret):not(.k7-input-adornment, :is(.k7-menu-dropdown, .k7-date-picker-dropdown, .k7-input-adornment) *) {
+:is(.k7-icon-btn, .k7-btn:not(.k7-btn--filled.k7-btn--primary), .k7-select, .k7-date-picker-trigger, .k7-button-group-item, .library-browse-filters__icon, .k7-filter-menu__icon) > .k7-icon.ph:not(.k7-select-icon, .k7-date-picker-caret):not(.k7-input-adornment, :is(.k7-menu-dropdown, .k7-date-picker-dropdown, .k7-input-adornment) *) {
   font-family: "K7-Toolbar-Icons", "Phosphor" !important;
   font-size: 1.25rem;
 }
