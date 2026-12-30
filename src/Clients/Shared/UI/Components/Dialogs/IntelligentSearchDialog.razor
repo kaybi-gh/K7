@@ -15,10 +15,7 @@
             @if (FixedKind is null)
             {
                 <K7SettingRow Label="@L["ModeLabel"]">
-                    <K7Select TValue="IntelligentSearchKind" Value="_kind" ValueChanged="OnKindChanged" Variant="outlined">
-                        <K7SelectItem TValue="IntelligentSearchKind" Value="IntelligentSearchKind.Sonic" Text="@L["ModeSonic"]">@L["ModeSonic"]</K7SelectItem>
-                        <K7SelectItem TValue="IntelligentSearchKind" Value="IntelligentSearchKind.Lyrics" Text="@L["ModeLyrics"]">@L["ModeLyrics"]</K7SelectItem>
-                    </K7Select>
+                    <K7ButtonGroup TValue="IntelligentSearchKind" Options="KindOptions" Value="_kind" ValueChanged="OnKindChanged" AriaLabel="@L["ModeLabel"]" />
                 </K7SettingRow>
             }
 

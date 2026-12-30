@@ -52,10 +52,7 @@
                 <K7Button Variant="outlined" Size="sm" OnClick="OpenIconPickerAsync">@L["IconChange"]</K7Button>
             </K7SettingRow>
             <K7SettingRow Label="@L["TapAction"]" Hint="@L["TapActionHint"]">
-                <K7Select TValue="ExploreTapAction" @bind-Value="_tapAction" Variant="outlined">
-                    <K7SelectItem Value="@ExploreTapAction.Suggestions" Text="@L["TapActionSuggestions"]">@L["TapActionSuggestions"]</K7SelectItem>
-                    <K7SelectItem Value="@ExploreTapAction.Browse" Text="@L["TapActionBrowse"]">@L["TapActionBrowse"]</K7SelectItem>
-                </K7Select>
+                <K7ButtonGroup TValue="ExploreTapAction" Options="TapActionOptions" @bind-Value="_tapAction" AriaLabel="@L["TapAction"]" />
             </K7SettingRow>
         }
     </div>

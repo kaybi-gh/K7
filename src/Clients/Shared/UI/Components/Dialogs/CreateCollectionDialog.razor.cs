@@ -42,6 +42,12 @@ public partial class CreateCollectionDialog
 
     private IEnumerable<MediaType> MediaTypes => IsWishes ? _wishTypes : _standardTypes;
 
+    private IReadOnlyList<ButtonGroupOption<CollectionKind>> KindOptions =>
+    [
+        new(CollectionKind.Standard, L["KindStandard"]),
+        new(CollectionKind.Wishes, L["KindWishes"])
+    ];
+
     protected override void OnInitialized() => _kind = DefaultKind;
 
     protected override void OnParametersSet()

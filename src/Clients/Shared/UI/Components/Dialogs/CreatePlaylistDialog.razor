@@ -18,12 +18,7 @@
                               MaxLength="2000" />
             </K7SettingRow>
             <K7SettingRow Label="@L["MediaType"]">
-                <K7Select TValue="MediaType" @bind-Value="_mediaType"
-                           Variant="outlined" ToStringFunc="MediaTypeToString">
-                    <K7SelectItem TValue="MediaType" Value="MediaType.MusicTrack" Text="@S["MediaTypeMusic"]">@S["MediaTypeMusic"]</K7SelectItem>
-                    <K7SelectItem TValue="MediaType" Value="MediaType.Movie" Text="@S["MediaTypeMovies"]">@S["MediaTypeMovies"]</K7SelectItem>
-                    <K7SelectItem TValue="MediaType" Value="MediaType.SerieEpisode" Text="@S["MediaTypeSeries"]">@S["MediaTypeSeries"]</K7SelectItem>
-                </K7Select>
+                <K7ButtonGroup TValue="MediaType" Options="MediaTypeOptions" @bind-Value="_mediaType" AriaLabel="@L["MediaType"]" />
             </K7SettingRow>
             <K7SettingRow Label="@L["VisibilityScope"]">
                 <K7VisibilityScopeSelect @bind-Value="_visibilityScope" Variant="outlined" />

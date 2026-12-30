@@ -20,10 +20,8 @@
         @if (!KindLocked)
         {
             <K7SettingRow Label="@L["Kind"]" Hint="@(IsWishes ? L["KindWishesHint"] : L["KindStandardHint"])">
-                <K7Select TValue="CollectionKind" Value="_kind" ValueChanged="OnKindChanged" Variant="outlined" Class="create-collection-kind">
-                    <K7SelectItem TValue="CollectionKind" Value="CollectionKind.Standard" Text="@L["KindStandard"]">@L["KindStandard"]</K7SelectItem>
-                    <K7SelectItem TValue="CollectionKind" Value="CollectionKind.Wishes" Text="@L["KindWishes"]">@L["KindWishes"]</K7SelectItem>
-                </K7Select>
+                <K7ButtonGroup TValue="CollectionKind" Options="KindOptions" Value="_kind" ValueChanged="OnKindChanged"
+                               AriaLabel="@L["Kind"]" Class="create-collection-kind" />
             </K7SettingRow>
         }
         <K7SettingRow Label="@L["MediaType"]">

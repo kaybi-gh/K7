@@ -18,7 +18,7 @@
     font-weight: 600;
 }
 
-/* The select carries its label on top: the button lines up with the field, not the label. */
+/* The choice carries its label on top: the button lines up with the choice, not the label. */
 .retro-share__create {
     display: flex;
     flex-wrap: wrap;
@@ -27,8 +27,14 @@
 }
 
 .retro-share__expiry {
-    flex: 0 1 12rem;
-    min-width: 8rem;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+}
+
+.retro-share__label {
+    font-size: var(--text-sm);
+    color: var(--color-text-secondary);
 }
 
 .retro-share__fresh {

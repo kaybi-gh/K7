@@ -290,7 +290,8 @@ controls across a wide screen:
   hint on the left, control on the right, `Stacked` for multi-line text, editors and lists,
   `Required` to keep the asterisk the field's own label used to show). A dialog that picks
   users or items is a search field over a `K7CheckboxList` with avatar or icon, name and a
-  secondary line. Viewers, help texts, picker grids and confirmations are not forms and stay
+  secondary line. A form dialog is at least `Small`: narrower, the controls drop under their labels.
+  Viewers, help texts, picker grids and confirmations are not forms and stay
   as they are.
 - A right click anywhere on a line of a list opens the menu of its three dots
   (`navigation.js`). A menu always stays whole on the screen: without room above or below, it
@@ -335,6 +336,9 @@ controls across a wide screen:
   sets `--slider-accent`, `--slider-rest` and `--slider-handle-color`; it never restyles `.k7-range`. `Muted`
   keeps the bar at its value without its color; a volume moved by someone goes through `SetUserVolume`
   (`UserVolumeExtensions`), which brings the sound back.
+- The shape of a choice: `K7ButtonGroup` for up to four short options (about 36 characters in all),
+  `K7Select` for more or longer ones, for a list that comes from the server or an option that can be
+  disabled, `K7CheckboxList` for several choices, pictures when the look is what is chosen.
 - `K7OptionList`: short single choices shown in full instead of a select.
 - Save, Cancel and Reset to defaults are always in the bar at the bottom of the page, never among the
   settings nor under the index. A button that tries something (test a connection) stays by its setting.

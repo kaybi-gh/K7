@@ -16,6 +16,12 @@ public partial class IntelligentSearchDialog
     private string _query = string.Empty;
     private bool _loading;
 
+    private IReadOnlyList<ButtonGroupOption<IntelligentSearchKind>> KindOptions =>
+    [
+        new(IntelligentSearchKind.Sonic, L["ModeSonic"]),
+        new(IntelligentSearchKind.Lyrics, L["ModeLyrics"])
+    ];
+
     protected override void OnParametersSet()
     {
         if (FixedKind is { } fixedKind)

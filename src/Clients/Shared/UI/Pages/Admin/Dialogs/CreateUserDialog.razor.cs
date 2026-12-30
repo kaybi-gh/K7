@@ -1,3 +1,4 @@
+using K7.Clients.Shared.UI.Components;
 using K7.Shared.Dtos;
 using K7.Shared.Dtos.Requests;
 using K7.Shared.Dtos.Users;
@@ -20,6 +21,12 @@ public partial class CreateUserDialog
     private string _role = "User";
     private bool _isSubmitting;
     private PasswordPolicyDto _policy = PasswordPolicyDto.Defaults;
+
+    private IReadOnlyList<ButtonGroupOption<string>> RoleOptions =>
+    [
+        new("User", S["RoleUser"]),
+        new("Administrator", S["RoleAdministrator"])
+    ];
 
     private bool CanSubmit =>
         !string.IsNullOrWhiteSpace(_username)

@@ -22,6 +22,8 @@ public partial class EditNotificationRuleDialog
     [Parameter] public NotificationRuleDto? ExistingRule { get; set; }
     [Parameter] public List<NotificationEventDescriptorDto> AvailableEvents { get; set; } = [];
 
+    private static readonly IReadOnlyList<ButtonGroupOption<string>> _methodOptions = [new("POST", "POST"), new("PUT", "PUT")];
+
     private int _activeStep;
     private string? _selectedCategory;
     private string _name = "";

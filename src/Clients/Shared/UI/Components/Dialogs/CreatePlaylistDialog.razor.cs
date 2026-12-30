@@ -20,19 +20,18 @@ public partial class CreatePlaylistDialog
     private VisibilityScope _visibilityScope = VisibilityScope.Nobody;
     private bool _isSubmitting;
 
+    private IReadOnlyList<ButtonGroupOption<MediaType>> MediaTypeOptions =>
+    [
+        new(MediaType.MusicTrack, S["MediaTypeMusic"]),
+        new(MediaType.Movie, S["MediaTypeMovies"]),
+        new(MediaType.SerieEpisode, S["MediaTypeSeries"])
+    ];
+
     protected override void OnParametersSet()
     {
         if (DefaultMediaType.HasValue)
             _mediaType = DefaultMediaType.Value;
     }
-
-    private string MediaTypeToString(MediaType value) => value switch
-    {
-        MediaType.MusicTrack => S["MediaTypeMusic"],
-        MediaType.Movie => S["MediaTypeMovies"],
-        MediaType.SerieEpisode => S["MediaTypeSeries"],
-        _ => ""
-    };
 
     private void Cancel() => Dialog.Cancel();
 

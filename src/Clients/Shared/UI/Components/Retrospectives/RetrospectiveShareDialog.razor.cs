@@ -34,6 +34,14 @@ public partial class RetrospectiveShareDialog
     /// <summary>Off when the administrator closed public links: only the profile hint shows.</summary>
     [Parameter] public bool PublicLinksEnabled { get; set; }
 
+    private IReadOnlyList<ButtonGroupOption<int>> ExpiryOptions =>
+    [
+        new(7, L["Expiry7"]),
+        new(30, L["Expiry30"]),
+        new(90, L["Expiry90"]),
+        new(0, L["ExpiryNever"])
+    ];
+
     protected override async Task OnInitializedAsync()
     {
         if (PublicLinksEnabled)

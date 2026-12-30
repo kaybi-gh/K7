@@ -19,10 +19,7 @@
                 <PasswordRulesHint Password="@_password" Policy="@_policy" />
             }
             <K7SettingRow Label="@L["Role"]">
-                <K7Select TValue="string" @bind-Value="_role" Variant="outlined">
-                    <K7SelectItem Value="@("User")" Text="@S["RoleUser"]">@S["RoleUser"]</K7SelectItem>
-                    <K7SelectItem Value="@("Administrator")" Text="@S["RoleAdministrator"]">@S["RoleAdministrator"]</K7SelectItem>
-                </K7Select>
+                <K7ButtonGroup TValue="string" Options="RoleOptions" @bind-Value="_role" AriaLabel="@L["Role"]" />
             </K7SettingRow>
         </div>
     </div>

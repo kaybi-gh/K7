@@ -77,10 +77,7 @@
                              Validation="ValidateWebhookUrl" />
             </K7SettingRow>
             <K7SettingRow Label="@L["HttpMethod"]">
-                <K7Select TValue="string" @bind-Value="_webhookMethod" Variant="outlined">
-                    <K7SelectItem Value="@("POST")" Text="POST">POST</K7SelectItem>
-                    <K7SelectItem Value="@("PUT")" Text="PUT">PUT</K7SelectItem>
-                </K7Select>
+                <K7ButtonGroup TValue="string" Options="_methodOptions" @bind-Value="_webhookMethod" AriaLabel="@L["HttpMethod"]" />
             </K7SettingRow>
         </div>
     }

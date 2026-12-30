@@ -44,6 +44,12 @@ public partial class ExploreCardDialog
 
     [Parameter] public DiscoveryCardDto? DiscoveryCard { get; set; }
 
+    private IReadOnlyList<ButtonGroupOption<ExploreTapAction>> TapActionOptions =>
+    [
+        new(ExploreTapAction.Suggestions, L["TapActionSuggestions"]),
+        new(ExploreTapAction.Browse, L["TapActionBrowse"])
+    ];
+
     private string Title => Group?.Title ?? PageL[_discover.TitleKey];
 
     private string PreviewDescription => Group is null && string.IsNullOrWhiteSpace(_description)
