@@ -12,7 +12,11 @@
     </div>
     @if (_usage is null)
     {
-        @if (!_loading)
+        @if (_loading)
+        {
+            <K7Skeleton Height="320px" />
+        }
+        else
         {
             <p class="disk-usage__empty">@L["NoDiskVolumesYet"]</p>
         }

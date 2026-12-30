@@ -30,6 +30,10 @@
     padding: 2rem 1rem;
 }
 
+.streams-empty--loading {
+    visibility: hidden;
+}
+
 .streams-layout {
     min-height: 0;
 }

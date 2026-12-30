@@ -33,6 +33,8 @@ public partial class AdminLibrariesPanel
 
     private LibraryGroupDto? _group;
     private AdminRequestDestinationsDto? _destinations;
+    private bool _secondaryLoaded;
+    private bool _groupFailed;
     private Dictionary<Guid, int> _libraryIssueCountMap = [];
     private Dictionary<Guid, LibraryStatisticsDto> _libraryStatsMap = [];
     private Dictionary<Guid, IReadOnlyList<KeyValuePair<MediaType, int>>> _orderedMediaCountsMap = [];
@@ -188,8 +190,10 @@ public partial class AdminLibrariesPanel
         catch
         {
             // Best effort: the sheet just omits the group line.
-            return;
+            _group = null;
         }
+
+        _groupFailed = _group is null;
 
         await InvokeAsync(StateHasChanged);
     }
@@ -228,11 +232,13 @@ public partial class AdminLibrariesPanel
         });
 
     private string? GetGroupTitle(LibraryDto library) =>
-        _group?.Id == library.LibraryGroupId ? _group.Title : null;
+        // The line keeps its room while the name of the group is on its way.
+        _group?.Id == library.LibraryGroupId ? _group.Title : "\u00a0";
 
     private async Task LoadSecondaryDataAsync()
     {
         await Task.WhenAll(LoadIssueCounts(), LoadStatistics(), LoadDestinations());
+        _secondaryLoaded = true;
         await InvokeAsync(StateHasChanged);
     }
 

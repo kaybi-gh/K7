@@ -174,20 +174,27 @@
                                 </K7SettingRow>
                             }
                         }
-                        @if (isLocal && _destinations is not null)
+                        @if (isLocal && (_destinations is not null || !_secondaryLoaded))
                         {
                             <K7SettingRow Label="@L["FieldDestination"]" Hint="@L["FieldDestinationHint"]">
                                 <span class="library-sheet__destination" data-testid="library-destination">
-                                    <span class="library-sheet__value">@(GetDestinationSummary(library) ?? L["DestinationNone"])</span>
+                                    <span class="library-sheet__value">@(_secondaryLoaded ? GetDestinationSummary(library) ?? L["DestinationNone"] : "\u00a0")</span>
                                     <K7Button Variant="text" Size="sm" Href="@GetDestinationHref(library)">@L["DestinationEdit"]</K7Button>
                                 </span>
                             </K7SettingRow>
                         }
-                        @if (stats is not null)
+                        @if (stats is not null || !_secondaryLoaded)
                         {
                             <K7SettingRow Label="@L["FieldContent"]">
                                 <span class="library-sheet__stats">
-                                    <K7Chip Size="sm">@stats.FileCount @L["StatFiles"]</K7Chip>
+                                    @if (stats is null)
+                                    {
+                                        <span class="library-sheet__stats-room"><K7Skeleton Shape="text" Width="140px" /></span>
+                                    }
+                                    else
+                                    {
+                                        <K7Chip Size="sm">@stats.FileCount @L["StatFiles"]</K7Chip>
+                                    }
                                     @foreach (var entry in GetOrderedMediaCounts(library.Id))
                                     {
                                         <K7Chip Size="sm">@entry.Value @GetMediaTypeCountLabel(entry.Key)</K7Chip>
@@ -198,7 +205,7 @@
                     </div>
 
                     @* A shortcut, not a fact about the library: last, as a link line to the group's sheet. *@
-                    @if (GetGroupTitle(library) is { } groupTitle)
+                    @if (GetGroupTitle(library) is { } groupTitle && !_groupFailed)
                     {
                         <h6 class="library-sheet__heading">@L["FieldGroup"]</h6>
                         <div class="library-sheet__actions">

@@ -11,6 +11,9 @@ public partial class ServerHealthCharts
     [Parameter] public IReadOnlyList<ServerMetricsSnapshotDto> Snapshots { get; set; } = [];
     [Parameter] public bool Compact { get; set; }
 
+    /// <summary>The first figures are on their way: the charts keep their room.</summary>
+    [Parameter] public bool Loading { get; set; }
+
     private Series _cpu = Series.Empty;
     private Series _memory = Series.Empty;
     private Series _network = Series.Empty;

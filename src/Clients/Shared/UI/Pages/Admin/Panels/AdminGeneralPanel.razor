@@ -23,6 +23,8 @@
                                          Section="AppearancePanelSection.Look"
                                          ServerDefaults="true"
                                          OnStateChanged="OnLookStateChanged" />
+                @if (_lookLoaded)
+                {
                 <K7SettingRow SettingId="AdminGeneralPanel.ServerThemes" Label="@L["ServerThemes"]" Hint="@L["ServerThemesHint"]" Stacked="true">
                     <CustomThemeList Themes="_serverThemes"
                                      Server="true"
@@ -32,6 +34,7 @@
                                      OnEdited="ReplaceServerThemeAsync"
                                      OnDeleted="RemoveServerThemeAsync" />
                 </K7SettingRow>
+                }
             }
         </InterfaceSettingsSplit>
     </div>
@@ -51,12 +54,12 @@
 @code {
     // The language is the same on every device: it is not part of what the device selector
     // below covers, so it sits in a panel of its own, first on the page.
-    private RenderFragment? LanguagePanel => _isLoading ? null : LanguageSettings;
-
-    private RenderFragment LanguageSettings => __builder =>
+    // There from the start: it would push the look down when it comes.
+    private RenderFragment LanguagePanel => __builder =>
     {
         <K7SettingRow SettingId="AdminGeneralPanel.DefaultLanguage" Label="@L["DefaultLanguage"]" Hint="@L["DefaultLanguageHint"]">
-            <K7LanguageSelect Value="@_defaultLanguage"
+            <K7LanguageSelect Value="@(_isLoading ? "" : _defaultLanguage)"
+                              Disabled="_isLoading"
                               ValueChanged="OnDefaultLanguageChanged"
                               Languages="SupportedLanguages.Interface" />
         </K7SettingRow>

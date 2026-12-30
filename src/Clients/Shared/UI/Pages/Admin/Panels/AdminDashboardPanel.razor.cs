@@ -27,6 +27,9 @@ public partial class AdminDashboardPanel : IDisposable
     private int _infoCount;
     private int _runningTaskCount;
     private bool _isTv;
+    private bool _metricsLoaded;
+    private bool _diagnosticsLoaded;
+    private bool _tasksLoaded;
     private PeriodicTimer? _metricsPollTimer;
     private CancellationTokenSource? _pollCts;
     private Timer? _taskKpiDebounceTimer;
@@ -91,6 +94,8 @@ public partial class AdminDashboardPanel : IDisposable
             _warningCount = 0;
             _infoCount = 0;
         }
+
+        _diagnosticsLoaded = true;
     }
 
     private async Task LoadTaskKpiAsync()
@@ -109,6 +114,8 @@ public partial class AdminDashboardPanel : IDisposable
         {
             _runningTaskCount = 0;
         }
+
+        _tasksLoaded = true;
     }
 
     private async Task LoadMetricsHistoryAsync(bool initialLoad = false)
@@ -116,6 +123,7 @@ public partial class AdminDashboardPanel : IDisposable
         try
         {
             var history = await K7ServerService.GetServerMetricsAsync();
+            _metricsLoaded = true;
             if (history?.Snapshots is not { Count: > 0 } snapshots)
                 return;
 
@@ -136,6 +144,7 @@ public partial class AdminDashboardPanel : IDisposable
         }
         catch
         {
+            _metricsLoaded = true;
         }
     }
 

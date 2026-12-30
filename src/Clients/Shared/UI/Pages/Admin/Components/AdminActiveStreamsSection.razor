@@ -8,22 +8,14 @@
 <div id="streams" class="streams-page">
     <div class="streams-header">
         <h6>@L["Title"]</h6>
-        @if (_streams is not null)
-        {
-            <span class="streams-count">@string.Format(L["StreamCount"], _streams.Count)</span>
-        }
+        <span class="streams-count">@(_streams is null ? null : string.Format(L["StreamCount"], _streams.Count))</span>
         <K7IconButton Icon="@Phosphor.ArrowClockwise" OnClick="FetchStreamsAsync" AriaLabel="@L["Refresh"]" />
     </div>
 
-    @if (_loading)
+    @if (_loading || _streams is null || _streams.Count == 0)
     {
-        <div class="streams-empty">
-            <K7Spinner />
-        </div>
-    }
-    else if (_streams is null || _streams.Count == 0)
-    {
-        <div class="streams-empty">
+        @* Most often nothing plays: the message keeps its room until that is known. *@
+        <div class="streams-empty @(_loading ? "streams-empty--loading" : null)">
             <K7Icon Icon="@Phosphor.Broadcast" Style="font-size: 64px; opacity: 0.3;" />
             <h6 style="opacity: 0.5;">@L["NoActiveStreams"]</h6>
         </div>

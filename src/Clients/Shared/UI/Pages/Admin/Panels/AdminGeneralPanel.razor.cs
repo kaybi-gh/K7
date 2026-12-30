@@ -22,6 +22,7 @@ public partial class AdminGeneralPanel
     private List<CustomThemeDto> _serverThemes = [];
     private bool _savingThemes;
     private bool _isLoading = true;
+    private bool _lookLoaded;
 
     /// <summary>The look and the language wait for Save: they reach every account.</summary>
     private bool IsDirty => (_lookPanel?.IsDirty ?? false) || _defaultLanguage != _savedDefaultLanguage;
@@ -44,9 +45,8 @@ public partial class AdminGeneralPanel
         }
     }
 
-    private void OnLookStateChanged()
-    {
-    }
+    // Called once the panel has loaded, then on each change.
+    private void OnLookStateChanged() => _lookLoaded = true;
 
     private void OnDefaultLanguageChanged(string language) => _defaultLanguage = language;
 

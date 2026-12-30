@@ -27,6 +27,8 @@ public partial class MediaCardStylePanel
 
     private static readonly CardDetailField[] _detailFields = Enum.GetValues<CardDetailField>();
 
+    private static readonly MediaCardVariant[] _sampleVariants = [MediaCardVariant.Poster, MediaCardVariant.Poster, MediaCardVariant.Cover];
+
     private List<MediaCardViewModel> _samples = [];
     private CardScope _scope = CardScope.All;
 

@@ -34,19 +34,12 @@
             @switch (ActiveSection)
             {
                 case DeviceSections.Info:
-                    @if (!_infoLoaded)
-                    {
-                        <K7Spinner />
-                    }
-                    else
-                    {
-                        <K7SettingRow SettingId="SettingsDevicePage.FormFactor" Label="@L["FormFactor"]">
-                            <span class="device-value">@DeviceTypeDisplay</span>
-                        </K7SettingRow>
-                        <K7SettingRow SettingId="SettingsDevicePage.Hdr" Label="@L["Hdr"]">
-                            <span class="device-value">@HdrDisplay</span>
-                        </K7SettingRow>
-                    }
+                    <K7SettingRow SettingId="SettingsDevicePage.FormFactor" Label="@L["FormFactor"]">
+                        <span class="device-value">@(_infoLoaded ? DeviceTypeDisplay : "\u00a0")</span>
+                    </K7SettingRow>
+                    <K7SettingRow SettingId="SettingsDevicePage.Hdr" Label="@L["Hdr"]">
+                        <span class="device-value">@(_infoLoaded ? HdrDisplay : "\u00a0")</span>
+                    </K7SettingRow>
                     break;
 
                 case DeviceSections.Local:

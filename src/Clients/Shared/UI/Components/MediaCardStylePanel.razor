@@ -4,6 +4,16 @@
 <div class="card-style-panel">
     <div class="card-style-panel__preview" aria-label="@L["Preview"]" role="group">
         <CascadingValue Value="PreviewContext">
+            @if (_samples.Count == 0)
+            {
+                @* The cards to come, in the style of the settings below: the preview has its height at once. *@
+                foreach (var variant in _sampleVariants)
+                {
+                    <div class="card-style-panel__sample">
+                        <MediaCard Skeleton="true" Variant="variant" FooterVisible="true" />
+                    </div>
+                }
+            }
             @foreach (var sample in _samples)
             {
                 <div class="card-style-panel__sample @(IsInScope(sample) ? "" : "card-style-panel__sample--muted")" @key="sample.Id">

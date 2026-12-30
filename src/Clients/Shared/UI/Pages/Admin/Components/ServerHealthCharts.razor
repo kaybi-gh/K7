@@ -7,7 +7,11 @@
         @Chart(L["MemoryUsage"], Latest is null ? null : FormatPercent(MemoryPercent(Latest)), MemoryDetail, _memory, 100, FormatPercent)
         @Chart(L["NetworkThroughput"], Latest is null ? null : FormatMbps(Latest.NetworkMbps), Latest is null ? null : L["NetworkThroughputHint"].Value, _network, null, FormatMbps)
     </div>
-    @if (Latest is not null && (Latest.GcHeapMb > 0 || Latest.ThreadCount > 0))
+    @if (Loading)
+    {
+        <div class="dashboard-health__secondary"><span class="text-caption">@("\u00a0")</span></div>
+    }
+    else if (Latest is not null && (Latest.GcHeapMb > 0 || Latest.ThreadCount > 0))
     {
         <div class="dashboard-health__secondary">
             @if (Latest.GcHeapMb > 0)
@@ -28,22 +32,23 @@
             <K7Paper Outlined="true" Class="dashboard-health__chart">
                 <div class="dashboard-health__chart-header">
                     <span class="text-overline">@title</span>
-                    @if (current is not null)
-                    {
-                        <span class="dashboard-health__current">@current</span>
-                    }
+                    <span class="dashboard-health__current">@(current ?? "\u00a0")</span>
                 </div>
-                @if (detail is not null)
+                <span class="dashboard-health__detail">
+                    @if (series.HasPart)
+                    {
+                        <span class="dashboard-health__dot" aria-hidden="true"></span>
+                    }
+                    @(detail ?? "\u00a0")
+                </span>
+                @if (Loading)
                 {
-                    <span class="dashboard-health__detail">
-                        @if (series.HasPart)
-                        {
-                            <span class="dashboard-health__dot" aria-hidden="true"></span>
-                        }
-                        @detail
-                    </span>
+                    @if (!Compact)
+                    {
+                        <div class="dashboard-health__plot"><K7Skeleton Height="120px" /></div>
+                    }
                 }
-                @if (Latest is null || (!Compact && series.Values.Count == 0))
+                else if (Latest is null || (!Compact && series.Values.Count == 0))
                 {
                     <div class="dashboard-health__empty">@L["NoMetricsYet"]</div>
                 }
