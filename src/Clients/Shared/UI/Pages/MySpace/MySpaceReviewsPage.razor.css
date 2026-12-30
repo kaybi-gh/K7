@@ -10,7 +10,6 @@
 }
 
 .my-space-reviews-page ::deep .my-space-reviews-browse {
-    padding: var(--space-4);
     flex: 1;
     min-height: 0;
 }
@@ -18,10 +17,4 @@
 /* Room for the focus ring of the first line, which the scroller would cut. */
 .my-space-reviews-page ::deep .browse-view-simple-grid {
     padding-top: 4px;
-}
-
-@media (max-width: 599.98px) {
-    .my-space-reviews-page ::deep .my-space-reviews-browse {
-        padding: 0;
-    }
 }
