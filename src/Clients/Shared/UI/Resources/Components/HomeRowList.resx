@@ -12,4 +12,6 @@
   <data name="PinnedFirst" xml:space="preserve"><value>Toujours en premier</value></data>
   <data name="AddCustomRow" xml:space="preserve"><value>Ligne personnalisée...</value></data>
   <data name="PresetOnHome" xml:space="preserve"><value>Déjà sur l'accueil</value></data>
+  <data name="ShowSeeAll" xml:space="preserve"><value>Lien « Voir tout »</value></data>
+  <data name="ShowSeeAllHint" xml:space="preserve"><value>À côté du titre des rangées dont la liste complète existe, sur l'accueil et dans Explorer. Pas sur TV.</value></data>
 </root>

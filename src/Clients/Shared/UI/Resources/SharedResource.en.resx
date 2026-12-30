@@ -262,4 +262,5 @@
   <data name="ManagePage" xml:space="preserve"><value>Manage the page</value></data>
   <data name="Saved" xml:space="preserve"><value>Changes saved</value></data>
   <data name="None" xml:space="preserve"><value>None</value></data>
+  <data name="SeeAll" xml:space="preserve"><value>See all</value></data>
 </root>

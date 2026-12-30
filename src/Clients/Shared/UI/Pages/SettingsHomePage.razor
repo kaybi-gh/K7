@@ -23,7 +23,7 @@
                     </CascadingValue>
                     <p class="settings-field-hint">@L["HomePageDescription"]</p>
 
-                    <HomeRowList Rows="_rows" OnChanged="StateHasChanged" />
+                    <HomeRowList Rows="_rows" @bind-ShowSeeAll="_showSeeAll" OnChanged="StateHasChanged" />
 
                     <HomeLayoutPreview Rows="_rows" />
                 </div>

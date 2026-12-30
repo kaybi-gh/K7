@@ -11,7 +11,7 @@ namespace K7.Clients.Shared.UI.Pages.Admin.Panels;
 
 public partial class AdminHomeLayoutPanel
 {
-    internal sealed record HomeFormState(List<HomeRowEditModel> Rows);
+    internal sealed record HomeFormState(List<HomeRowEditModel> Rows, bool ShowSeeAll);
 
     [Inject] private IServerPreferencesService ServerPreferencesService { get; set; } = default!;
     [Inject] private IHomeFeedStore HomeFeedStore { get; set; } = default!;
@@ -19,11 +19,12 @@ public partial class AdminHomeLayoutPanel
     [Inject] private IStringLocalizer<Home> HomeL { get; set; } = default!;
 
     private List<HomeRowEditModel> _rows = [];
+    private bool _showSeeAll;
     private bool _isLoading = true;
     private bool _saving;
     private readonly SettingsFormTracker<HomeFormState> _formTracker = new();
 
-    private bool IsDirty => _formTracker.IsDirty(new HomeFormState(_rows));
+    private bool IsDirty => _formTracker.IsDirty(new HomeFormState(_rows, _showSeeAll));
     private bool ResetDisabled { get => !IsDirty && !field; set; }
 
     protected override Task OnInitializedAsync() => LoadLayoutAsync();
@@ -34,6 +35,7 @@ public partial class AdminHomeLayoutPanel
         {
             var layout = await ServerPreferencesService.GetEffectiveServerHomeLayoutAsync();
             _rows = layout.Rows.OrderBy(r => r.Order).Select(HomeRowEditModel.FromDto).ToList();
+            _showSeeAll = layout.ShowSeeAll;
             CaptureFormState();
             await RefreshOverrideStateAsync();
         }
@@ -43,11 +45,11 @@ public partial class AdminHomeLayoutPanel
         }
     }
 
-    private void CaptureFormState() => _formTracker.Capture(new HomeFormState(_rows));
+    private void CaptureFormState() => _formTracker.Capture(new HomeFormState(_rows, _showSeeAll));
 
     private void CancelChanges()
     {
-        _rows = _formTracker.Restore().Rows;
+        (_rows, _showSeeAll) = _formTracker.Restore();
     }
 
     private void RenumberRows()
@@ -63,7 +65,7 @@ public partial class AdminHomeLayoutPanel
         try
         {
             RenumberRows();
-            var layout = new HomeLayoutDto { Rows = _rows.Select(m => m.ToDto()).ToList() };
+            var layout = new HomeLayoutDto { Rows = _rows.Select(m => m.ToDto()).ToList(), ShowSeeAll = _showSeeAll };
             await ServerPreferencesService.UpdateServerHomeLayoutAsync(layout);
             CaptureFormState();
             await RefreshOverrideStateAsync();
@@ -88,6 +90,7 @@ public partial class AdminHomeLayoutPanel
             await ServerPreferencesService.DeleteServerHomeLayoutAsync();
             var layout = await ServerPreferencesService.GetEffectiveServerHomeLayoutAsync();
             _rows = layout.Rows.OrderBy(r => r.Order).Select(HomeRowEditModel.FromDto).ToList();
+            _showSeeAll = layout.ShowSeeAll;
             CaptureFormState();
             await RefreshOverrideStateAsync();
             await HomeFeedStore.ResetAndReloadAsync();

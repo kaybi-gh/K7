@@ -25,6 +25,7 @@
 
 <CustomNavFeedRow IsGroupFeed="true" />
 
+<CascadingValue Name="ShowSeeAll" Value="_showSeeAll">
 <ExploreSectionContent IsTv="IsTv"
                        IsLoading="_loading"
                        SkeletonVariant="@(Group.MediaType == LibraryMediaType.Music ? MediaCardVariant.Cover : MediaCardVariant.Poster)"
@@ -95,3 +96,4 @@
             break;
     }
 </ExploreSectionContent>
+</CascadingValue>

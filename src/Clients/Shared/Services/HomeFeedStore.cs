@@ -115,6 +115,8 @@ public sealed class HomeFeedStore : IHomeFeedStore, IDisposable
 
     public IReadOnlyList<HomeRowConfigDto> SkeletonRows { get; private set; } = [];
 
+    public bool ShowSeeAll { get; private set; }
+
     /// <summary>Shape of the home as stored on the device: whose home it is, and its visible rows.</summary>
     internal sealed record SkeletonShape(string? UserId, List<HomeRowConfigDto> Rows);
 
@@ -415,6 +417,7 @@ public sealed class HomeFeedStore : IHomeFeedStore, IDisposable
             foreach (var config in rowConfigs)
                 _rows.Add(new HomeFeedRow { Config = config });
             SkeletonRows = rowConfigs;
+            ShowSeeAll = layout.ShowSeeAll;
         }
 
         SaveSkeletonRows(identityAtStart, rowConfigs);

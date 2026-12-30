@@ -52,4 +52,6 @@
   <data name="KindGenreShortcuts" xml:space="preserve"><value>Raccourcis par genre</value></data>
   <data name="KindGenreShortcutsHint" xml:space="preserve"><value>Une carte par genre qui ouvre tout le genre, ceux que vous regardez ou écoutez le plus en premier</value></data>
   <data name="PersonalRowsInTurn" xml:space="preserve"><value>Les lignes personnelles placées l'une à côté de l'autre s'affichent en alternance.</value></data>
+  <data name="ShowSeeAll" xml:space="preserve"><value>Lien « Voir tout »</value></data>
+  <data name="ShowSeeAllHint" xml:space="preserve"><value>À côté du titre des rangées que la page Parcourir peut lister en entier.</value></data>
 </root>

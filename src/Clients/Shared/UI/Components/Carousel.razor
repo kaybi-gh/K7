@@ -10,18 +10,18 @@
                     <h6 class="carousel-skeleton-heading" aria-hidden="true">
                         <K7Skeleton Shape="text" Width="160px" Class="carousel-skeleton-title" />
                     </h6>
-                    @if (HeaderActions is not null)
+                    @if (HasHeaderActions)
                     {
                         @* Not shown, only there for its height: a button is taller than the title. *@
-                        <div class="carousel-header__actions carousel-header__actions--placeholder" aria-hidden="true">@HeaderActions</div>
+                        <div class="carousel-header__actions carousel-header__actions--placeholder" aria-hidden="true">@HeaderContent</div>
                     }
                 }
                 else
                 {
                     <h6>@Title</h6>
-                    @if (HeaderActions is not null)
+                    @if (HasHeaderActions)
                     {
-                        <div class="carousel-header__actions">@HeaderActions</div>
+                        <div class="carousel-header__actions">@HeaderContent</div>
                     }
                 }
             </div>
@@ -70,3 +70,14 @@
     </div>
 </div>
 </CascadingValue>
+
+@code {
+    private RenderFragment HeaderContent => __builder =>
+    {
+        @HeaderActions
+        @if (ShowsSeeAll)
+        {
+            <K7Button Variant="text" Color="secondary" Size="sm" Href="@(Skeleton ? null : SeeAllHref)" Disabled="Skeleton" EndIcon="@Phosphor.ArrowRight">@S["SeeAll"]</K7Button>
+        }
+    };
+}

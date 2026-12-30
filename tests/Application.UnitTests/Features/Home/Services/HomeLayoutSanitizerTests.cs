@@ -180,6 +180,14 @@ public class HomeLayoutSanitizerTests
         result.Rows[0].LibraryGroupIds.Should().BeNull();
     }
 
+    [Test]
+    public void Sanitize_ShouldKeepTheSeeAllChoice()
+    {
+        var layout = new HomeLayoutDto { Rows = [], ShowSeeAll = true };
+
+        HomeLayoutSanitizer.Sanitize(layout, new HashSet<Guid>(), new HashSet<Guid>()).ShowSeeAll.Should().BeTrue();
+    }
+
     private static HomeRowConfigDto CreateRow(
         Guid id,
         string title,

@@ -29,7 +29,7 @@ public static class HomeLayoutSanitizer
         }
 
         // Layouts saved before the rule existed, or edited by hand: one banner, first.
-        return new HomeLayoutDto { Rows = HomeLayoutRules.ApplyBannerRule(cleanedRows) };
+        return layout with { Rows = HomeLayoutRules.ApplyBannerRule(cleanedRows) };
     }
 
     public static bool HasChanges(HomeLayoutDto original, HomeLayoutDto sanitized) =>

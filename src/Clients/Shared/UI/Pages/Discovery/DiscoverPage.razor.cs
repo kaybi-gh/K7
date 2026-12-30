@@ -58,6 +58,8 @@ public partial class DiscoverPage : IDisposable
 
     [Inject] private IDeviceStorageService DeviceStorage { get; set; } = default!;
 
+    private bool _showSeeAll;
+
     [Inject] private NavigationManager Navigation { get; set; } = default!;
 
     [Inject] private IFeedHubHostService FeedHub { get; set; } = default!;
@@ -97,6 +99,9 @@ public partial class DiscoverPage : IDisposable
     private async Task OnHubBecameActiveAsync()
     {
         await FollowAddressAsync();
+        // The settings may have changed since: the page was only hidden.
+        _showSeeAll = await ReadShowSeeAllAsync();
+        StateHasChanged();
         // Back from a title: the card that opened it takes the focus again, not the first control.
         await Task.Delay(50);
         try
@@ -149,6 +154,19 @@ public partial class DiscoverPage : IDisposable
         }
     }
 
+    // A failure keeps what the page showed: the link is only a shortcut.
+    private async Task<bool> ReadShowSeeAllAsync()
+    {
+        try
+        {
+            return (await DiscoveryService.GetDiscoveryPreferencesAsync(_disposal.Token))?.ShowSeeAll ?? false;
+        }
+        catch (Exception ex) when (ex is OperationCanceledException or HttpRequestException)
+        {
+            return _showSeeAll;
+        }
+    }
+
     private async Task RetryAsync()
     {
         _isLoading = true;
@@ -160,7 +178,9 @@ public partial class DiscoverPage : IDisposable
     {
         try
         {
+            var showSeeAll = ReadShowSeeAllAsync();
             var availability = await DiscoveryService.GetDiscoveryAvailabilityAsync(_disposal.Token);
+            _showSeeAll = await showSeeAll;
             _enabled = availability.DiscoverEnabled;
             _quotas = availability.Quotas;
             _kinds = DiscoverKinds.Available(

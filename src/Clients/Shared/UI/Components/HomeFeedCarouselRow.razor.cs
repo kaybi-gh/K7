@@ -42,6 +42,12 @@ public partial class HomeFeedCarouselRow : IDisposable
     private List<MediaCardViewModel> _items = [];
     private bool _loading = true;
     private bool _renderCarousel => RowViewport?.RenderContent ?? true;
+    [CascadingParameter(Name = "ShowSeeAll")] private bool ShowSeeAll { get; set; }
+
+    // Not on a TV: up and down go from row to row there, and would never stop on the link.
+    private string? SeeAllHref => TvFocus is null && ShowSeeAll
+        ? LibraryGroupBrowseNavigationHelper.BuildRowUrl(LibraryGroupIds, MediaTypes, OrderBy)
+        : null;
     private MediaCardVariant SkeletonVariant => CarouselRowLoadHelper.SkeletonVariant(MediaTypes);
     private string? _loadKey;
     private bool _canExclude;

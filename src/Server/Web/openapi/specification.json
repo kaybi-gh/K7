@@ -19549,6 +19549,9 @@
           },
           "hideRequested": {
             "type": "boolean"
+          },
+          "showSeeAll": {
+            "type": "boolean"
           }
         }
       },
@@ -20954,6 +20957,9 @@
             "items": {
               "$ref": "#/components/schemas/HomeRowConfigDto"
             }
+          },
+          "showSeeAll": {
+            "type": "boolean"
           }
         }
       },

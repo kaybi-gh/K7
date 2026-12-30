@@ -5,6 +5,9 @@
 @* The kinds of rows of one tab of the Discover page (movies, series or music): pick the tab,
    drag to order its rows, switch one off to hide it. *@
 <div class="discovery-rows-editor">
+    <K7SettingRow SettingId="DiscoveryRowsEditor.ShowSeeAll" Label="@L["ShowSeeAll"]" Hint="@L["ShowSeeAllHint"]">
+        <K7Switch Value="Preferences.ShowSeeAll" ValueChanged="SetShowSeeAllAsync" Disabled="Disabled" AriaLabel="@L["ShowSeeAll"]" />
+    </K7SettingRow>
     @if (Kind is { } kind)
     {
         <DiscoverKindPicker Kinds="Kinds" Value="kind" ValueChanged="OnKindChanged" />

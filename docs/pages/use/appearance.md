@@ -28,6 +28,8 @@ The row of device icons starts on **All devices**. Pick phones, tablets, compute
 
 Drag a row by its handle to move it. **Add row** offers ready-made rows and a row of your own: a title, libraries, a sort order. A row shows as a **carousel**, or as a **banner** that puts one title forward. There is one banner at most, always at the top.
 
+The **See all** link adds, beside the title of a row, a way to its full list. It covers the home page and Explore, except on a TV. The Discover page has its own setting, in **Discover**.
+
 ## Choose what a card of Explore opens
 
 In **Navigation**, open the cards of **Explore** and edit one. **Tap action** opens either the **Suggestions** or the full catalogue, with **Browse**.

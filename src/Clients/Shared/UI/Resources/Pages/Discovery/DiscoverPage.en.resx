@@ -35,7 +35,6 @@
   <data name="TabSeries" xml:space="preserve"><value>Series</value></data>
   <data name="SuggestionsTitle" xml:space="preserve"><value>Picked for you</value></data>
   <data name="Browse" xml:space="preserve"><value>Browse all</value></data>
-  <data name="SeeAll" xml:space="preserve"><value>See all</value></data>
   <data name="RowUpcoming" xml:space="preserve"><value>Coming soon</value></data>
   <data name="RowMusicFromYourArtists" xml:space="preserve"><value>New from your artists</value></data>
   <data name="RowMusicSimilarArtists" xml:space="preserve"><value>In the vein of {0}</value></data>

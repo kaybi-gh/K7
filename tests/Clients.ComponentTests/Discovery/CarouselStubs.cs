@@ -14,6 +14,8 @@ internal sealed class CarouselStub : ComponentBase
 
     [Parameter] public RenderFragment? HeaderActions { get; set; }
 
+    [Parameter] public string? SeeAllHref { get; set; }
+
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
     [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? Others { get; set; }
@@ -22,14 +24,15 @@ internal sealed class CarouselStub : ComponentBase
     {
         builder.OpenElement(0, "section");
         builder.AddAttribute(1, "class", "stub-carousel");
-        builder.OpenElement(2, "h2");
-        builder.AddContent(3, Title);
+        builder.AddAttribute(2, "data-see-all", SeeAllHref);
+        builder.OpenElement(3, "h2");
+        builder.AddContent(4, Title);
         builder.CloseElement();
-        builder.OpenElement(4, "div");
-        builder.AddAttribute(5, "class", "stub-carousel-actions");
-        builder.AddContent(6, HeaderActions);
+        builder.OpenElement(5, "div");
+        builder.AddAttribute(6, "class", "stub-carousel-actions");
+        builder.AddContent(7, HeaderActions);
         builder.CloseElement();
-        builder.AddContent(7, ChildContent);
+        builder.AddContent(8, ChildContent);
         builder.CloseElement();
     }
 }

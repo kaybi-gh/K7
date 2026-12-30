@@ -21,6 +21,11 @@ public partial class HomeRowList
 
     [Parameter, EditorRequired] public List<HomeRowEditModel> Rows { get; set; } = [];
 
+    /// <summary>The rows that a full list matches carry a link to it.</summary>
+    [Parameter] public bool ShowSeeAll { get; set; }
+
+    [Parameter] public EventCallback<bool> ShowSeeAllChanged { get; set; }
+
     [Parameter] public bool Disabled { get; set; }
 
     /// <summary>Rows were reordered, shown, hidden, added, edited or deleted.</summary>

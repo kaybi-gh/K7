@@ -35,3 +35,8 @@
     font-size: var(--text-xs);
     color: var(--color-text-muted);
 }
+
+/* The switch of a setting stands at the end of its line, like on the other pages. */
+.discovery-rows-editor > ::deep .k7-setting-row {
+    align-self: stretch;
+}

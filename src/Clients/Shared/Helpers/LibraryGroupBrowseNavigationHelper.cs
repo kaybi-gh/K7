@@ -57,6 +57,30 @@ public static class LibraryGroupBrowseNavigationHelper
             MediaType: mediaType,
             Filter: BuildLegacySeedFilter(genre, studio, network)));
 
+    /// <summary>The full list behind a row of cards, in the same order. Null when no single library group holds it.</summary>
+    public static string? BuildRowUrl(
+        IReadOnlyCollection<Guid>? groupIds,
+        IReadOnlyCollection<MediaType>? mediaTypes,
+        IEnumerable<MediaOrderingOption> orderBy,
+        string? genre = null)
+    {
+        if (groupIds is not { Count: 1 })
+            return null;
+
+        // A row of series mixes seasons and episodes in: its list is the one of the series.
+        MediaType? mediaType = mediaTypes switch
+        {
+            { Count: 1 } => mediaTypes.First(),
+            not null when mediaTypes.Contains(MediaType.Serie) => MediaType.Serie,
+            _ => null
+        };
+        var sort = orderBy.Select(order => (MediaOrderingOption?)order).FirstOrDefault();
+        return BuildBrowseUrl(groupIds.First(), new LibraryGroupBrowseUrlState(
+            MediaType: mediaType,
+            Sort: sort,
+            Filter: BuildLegacySeedFilter(genre, null, null)));
+    }
+
     public static string BuildBrowseUrl(Guid groupId, LibraryGroupBrowseUrlState? state)
     {
         var query = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);

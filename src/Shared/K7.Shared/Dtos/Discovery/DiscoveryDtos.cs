@@ -1078,6 +1078,9 @@ public sealed class DiscoveryPreferencesDto
 
     /// <summary>Leaves the titles someone already requested out of the rows and of the Browse view.</summary>
     public bool HideRequested { get; set; }
+
+    /// <summary>A "see all" link beside the title of the rows the Browse view can list in full.</summary>
+    public bool ShowSeeAll { get; set; }
 }
 
 public sealed class DiscoveryRowPreferenceDto
@@ -1140,7 +1143,8 @@ public static class DiscoveryPreferencesRules
             Languages = NormalizeLanguages(preferences?.Languages),
             Region = NormalizeRegion(preferences?.Region),
             HideAvailable = preferences?.HideAvailable ?? false,
-            HideRequested = preferences?.HideRequested ?? false
+            HideRequested = preferences?.HideRequested ?? false,
+            ShowSeeAll = preferences?.ShowSeeAll ?? false
         };
 
     /// <summary>True when the choices show every kind in the built-in order and narrow nothing.</summary>
@@ -1153,7 +1157,8 @@ public static class DiscoveryPreferencesRules
             && normalized.Languages.Count == 0
             && normalized.Region is null
             && !normalized.HideAvailable
-            && !normalized.HideRequested;
+            && !normalized.HideRequested
+            && !normalized.ShowSeeAll;
     }
 
     private static bool IsBuiltIn(List<DiscoveryRowPreferenceDto> rows, IReadOnlyList<string> kinds) =>

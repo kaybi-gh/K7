@@ -48,6 +48,13 @@ public partial class Carousel : IAsyncDisposable
 
     /// <summary>Shown at the end of the title line: a link to the whole list, for instance.</summary>
     [Parameter] public RenderFragment? HeaderActions { get; set; }
+
+    /// <summary>The full list of what the row shows. Null shows no link: pages give it when the user asked for it.</summary>
+    [Parameter] public string? SeeAllHref { get; set; }
+
+    private bool ShowsSeeAll => !string.IsNullOrEmpty(SeeAllHref);
+
+    private bool HasHeaderActions => HeaderActions is not null || ShowsSeeAll;
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
     /// <summary>

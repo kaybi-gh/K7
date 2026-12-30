@@ -18,7 +18,7 @@
                 <div class="d-flex flex-col gap-4">
                     <p class="settings-field-hint">@L["Description"]</p>
 
-                    <HomeRowList Rows="_rows" Disabled="_saving" OnChanged="StateHasChanged" />
+                    <HomeRowList Rows="_rows" @bind-ShowSeeAll="_showSeeAll" Disabled="_saving" OnChanged="StateHasChanged" />
 
                     <HomeLayoutPreview Rows="_rows" />
                 </div>

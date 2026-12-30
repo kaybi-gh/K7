@@ -12,4 +12,6 @@
   <data name="PinnedFirst" xml:space="preserve"><value>Always first</value></data>
   <data name="AddCustomRow" xml:space="preserve"><value>Custom row...</value></data>
   <data name="PresetOnHome" xml:space="preserve"><value>Already on Home</value></data>
+  <data name="ShowSeeAll" xml:space="preserve"><value>&quot;See all&quot; link</value></data>
+  <data name="ShowSeeAllHint" xml:space="preserve"><value>Beside the title of the rows that have a full list, on the home page and in Explore. Not on a TV.</value></data>
 </root>

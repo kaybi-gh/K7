@@ -113,20 +113,15 @@
             </Carousel>
         </div>
         <h3 class="ds-sub-heading">With a header action</h3>
-        <p class="ds-description"><code>HeaderActions</code> sits at the end of the title line, for a link to the whole list.</p>
+        <p class="ds-description"><code>SeeAllHref</code> puts a link to the whole list at the end of the title line, when the user asked for it in the home or Discover settings.</p>
         <div class="ds-preview ds-preview--block">
-            <Carousel Title="Trending" ShowLoopBack="false">
-                <HeaderActions>
-                    <K7Button Variant="text" Color="secondary" Size="sm" Href="/media#carousel" EndIcon="@Phosphor.ArrowRight">See all</K7Button>
-                </HeaderActions>
-                <ChildContent>
-                    @foreach (var card in _posterCards)
-                    {
-                        <CarouselItem>
-                            <MediaCard Model="card" Variant="MediaCardVariant.Poster" />
-                        </CarouselItem>
-                    }
-                </ChildContent>
+            <Carousel Title="Trending" ShowLoopBack="false" SeeAllHref="/media#carousel">
+                @foreach (var card in _posterCards)
+                {
+                    <CarouselItem>
+                        <MediaCard Model="card" Variant="MediaCardVariant.Poster" />
+                    </CarouselItem>
+                }
             </Carousel>
         </div>
     </section>
@@ -672,6 +667,7 @@
 </div>
 
 @code {
+
     private sealed record AlbumViewTrack(int Number, string Title, string Duration);
 
     private readonly Guid _menuMediaId = Guid.NewGuid();

@@ -35,8 +35,9 @@ public class DiscoveryComponentsTests
             .Should().StartWith(["KindTrakt", "KindGenreShortcuts"], "a kind the choice does not name comes after it")
             .And.HaveCount(DiscoveryPreferencesRules.VideoKinds.Count);
 
-        cut.FindComponents<K7.Clients.Shared.UI.Components.K7Switch>()[1]
-            .InvokeAsync(() => cut.FindComponents<K7.Clients.Shared.UI.Components.K7Switch>()[1].Instance.ValueChanged.InvokeAsync(false));
+        // The first switch is the one of the links to the full lists.
+        cut.FindComponents<K7.Clients.Shared.UI.Components.K7Switch>()[2]
+            .InvokeAsync(() => cut.FindComponents<K7.Clients.Shared.UI.Components.K7Switch>()[2].Instance.ValueChanged.InvokeAsync(false));
 
         preferences.MovieRows[1].Enabled.Should().BeFalse();
         preferences.SerieRows.Should().OnlyContain(row => row.Enabled, "each kind has rows of its own");

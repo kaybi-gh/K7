@@ -211,7 +211,7 @@ public class SettingOverridesTests
             new() { Name = "FeedRowTitle", Value = "Mine" }
         ]));
         choices.Add(AppearanceChoices.Whole(InterfaceSettingNames.Home,
-            [.. new[] { "RowsAdded", "RowsRemoved", "RowsChanged", "RowsOrder" }.Select(name => new SettingOverrideDetailDto { Name = name })]));
+            [.. new[] { "RowsAdded", "RowsRemoved", "RowsChanged", "RowsOrder", "ShowSeeAll" }.Select(name => new SettingOverrideDetailDto { Name = name })]));
         var texts = new InheritedSettingTexts(_ctx.Services.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizerFactory>());
 
         var raw = choices.Where(choice => choice.IsWhole).SelectMany(choice => choice.Details.SelectMany(detail => new[]

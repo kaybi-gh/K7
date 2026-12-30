@@ -39,5 +39,11 @@ public partial class DiscoveryRowsEditor
         return NotifyAsync();
     }
 
+    private Task SetShowSeeAllAsync(bool show)
+    {
+        Preferences.ShowSeeAll = show;
+        return NotifyAsync();
+    }
+
     private Task NotifyAsync() => OnChanged.InvokeAsync();
 }

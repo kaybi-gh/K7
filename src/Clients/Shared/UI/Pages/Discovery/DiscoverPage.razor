@@ -124,22 +124,13 @@
                     <DiscoverGenreRow @key="row.Kind" Title="@L["RowGenreShortcuts"]" MediaType="_kind.Value" Genres="row.Genres" />
                     continue;
                 }
-                var seeAll = SeeAllHref(row);
-                <Carousel Title="@RowTitle(row)">
-                    <HeaderActions>
-                        @if (seeAll is not null)
-                        {
-                            <K7Button Variant="text" Color="secondary" Size="sm" Href="@seeAll" EndIcon="@Phosphor.ArrowRight">@L["SeeAll"]</K7Button>
-                        }
-                    </HeaderActions>
-                    <ChildContent>
-                        @foreach (var title in row.Items)
-                        {
-                            <CarouselItem @key="@Key(title)">
-                                @Card(title)
-                            </CarouselItem>
-                        }
-                    </ChildContent>
+                <Carousel Title="@RowTitle(row)" SeeAllHref="@(_showSeeAll ? SeeAllHref(row) : null)">
+                    @foreach (var title in row.Items)
+                    {
+                        <CarouselItem @key="@Key(title)">
+                            @Card(title)
+                        </CarouselItem>
+                    }
                 </Carousel>
             }
         </section>
@@ -154,18 +145,13 @@
             <DiscoverGenreRow Skeleton="true" />
             @for (var row = 0; row < 3; row++)
             {
-                <Carousel Skeleton="true" ShowLoopBack="false">
-                    <HeaderActions>
-                        <K7Button Variant="text" Size="sm" Disabled="true" EndIcon="@Phosphor.ArrowRight">@L["SeeAll"]</K7Button>
-                    </HeaderActions>
-                    <ChildContent>
-                        @for (var i = 0; i < 8; i++)
-                        {
-                            <CarouselItem>
-                                <MediaCard Skeleton="true" Variant="SkeletonVariant" FooterVisible="true" />
-                            </CarouselItem>
-                        }
-                    </ChildContent>
+                <Carousel Skeleton="true" ShowLoopBack="false" SeeAllHref="@(_showSeeAll ? BrowseHref() : null)">
+                    @for (var i = 0; i < 8; i++)
+                    {
+                        <CarouselItem>
+                            <MediaCard Skeleton="true" Variant="SkeletonVariant" FooterVisible="true" />
+                        </CarouselItem>
+                    }
                 </Carousel>
             }
         </div>

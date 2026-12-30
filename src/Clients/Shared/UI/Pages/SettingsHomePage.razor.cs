@@ -13,7 +13,7 @@ namespace K7.Clients.Shared.UI.Pages;
 
 public partial class SettingsHomePage : IDisposable
 {
-    internal sealed record HomeFormState(List<HomeRowEditModel> Rows);
+    internal sealed record HomeFormState(List<HomeRowEditModel> Rows, bool ShowSeeAll);
 
     [Inject] private IUserPreferencesService PreferencesService { get; set; } = default!;
     [Inject] private IHomeFeedStore HomeFeedStore { get; set; } = default!;
@@ -21,6 +21,7 @@ public partial class SettingsHomePage : IDisposable
     [Inject] private IStringLocalizer<Home> HomeL { get; set; } = default!;
 
     private List<HomeRowEditModel> _rows = [];
+    private bool _showSeeAll;
     private bool _isLoading = true;
     private bool _hasOwnLayout;
     private readonly SettingsFormTracker<HomeFormState> _formTracker = new();
@@ -30,7 +31,7 @@ public partial class SettingsHomePage : IDisposable
     {
         _autoSave = new SettingsAutoSaveSession<HomeFormState>(
             _formTracker,
-            () => _isLoading ? null : new HomeFormState(_rows),
+            () => _isLoading ? null : new HomeFormState(_rows, _showSeeAll),
             PersistAsync,
             work => InvokeAsync(work),
             StateHasChanged,
@@ -52,6 +53,7 @@ public partial class SettingsHomePage : IDisposable
         {
             var layout = await PreferencesService.GetHomeLayoutAsync();
             _rows = layout.Rows.OrderBy(r => r.Order).Select(HomeRowEditModel.FromDto).ToList();
+            _showSeeAll = layout.ShowSeeAll;
             CaptureFormState();
             await RefreshOverrideStateAsync();
         }
@@ -67,11 +69,11 @@ public partial class SettingsHomePage : IDisposable
         }
     }
 
-    private void CaptureFormState() => _formTracker.Capture(new HomeFormState(_rows));
+    private void CaptureFormState() => _formTracker.Capture(new HomeFormState(_rows, _showSeeAll));
 
     private async Task PersistAsync()
     {
-        var layout = new HomeLayoutDto { Rows = _rows.Select(m => m.ToDto()).ToList() };
+        var layout = new HomeLayoutDto { Rows = _rows.Select(m => m.ToDto()).ToList(), ShowSeeAll = _showSeeAll };
         await PreferencesService.UpdateHomeLayoutAsync(layout);
         await RefreshOverrideStateAsync();
         await HomeFeedStore.ResetAndReloadAsync();
@@ -82,6 +84,7 @@ public partial class SettingsHomePage : IDisposable
         await PreferencesService.ResetHomeLayoutAsync();
         var layout = await PreferencesService.GetHomeLayoutAsync();
         _rows = layout.Rows.OrderBy(r => r.Order).Select(HomeRowEditModel.FromDto).ToList();
+        _showSeeAll = layout.ShowSeeAll;
         CaptureFormState();
         await RefreshOverrideStateAsync();
         await HomeFeedStore.ResetAndReloadAsync();

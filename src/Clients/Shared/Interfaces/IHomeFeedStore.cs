@@ -23,6 +23,9 @@ public interface IHomeFeedStore
     /// </summary>
     IReadOnlyList<HomeRowConfigDto> SkeletonRows { get; }
 
+    /// <summary>The layout asks for a link to the full list of its rows.</summary>
+    bool ShowSeeAll { get; }
+
     /// <param name="canTrackProgress">
     /// Caller-resolved <c>CanResumePlayback</c> capability. Must come from the Blazor UI scope
     /// (not a fresh DI scope): WASM auth deserialization is single-consume.

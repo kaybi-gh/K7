@@ -120,6 +120,7 @@ public class DiscoveryPagesTests
     [Test]
     public void Discover_ShouldLeadToTheBrowseView_FromTheRowsItCanListInFull()
     {
+        _service.GetDiscoveryPreferencesAsync(Arg.Any<CancellationToken>()).Returns(new DiscoveryPreferencesDto { ShowSeeAll = true });
         ExternalTitleDto[] titles = [.. Enumerable.Range(1, 3).Select(i => DiscoveryTestSetup.Title($"{i}", $"Movie {i}"))];
         _service.GetDiscoveryRowsAsync(Arg.Any<MediaType>(), Arg.Any<CancellationToken>()).Returns((IReadOnlyList<DiscoveryRowDto>)
         [
@@ -137,12 +138,25 @@ public class DiscoveryPagesTests
 
         // A row about one title has no list to open.
         cut.FindAll(".stub-carousel")
-            .Select(row => row.QuerySelector(".stub-carousel-actions a")?.GetAttribute("href"))
+            .Select(row => row.GetAttribute("data-see-all"))
             .Should().Equal(
                 null,
                 "/discover/browse?genreName=Science%20Fiction",
                 "/discover/browse",
                 "/discover/browse?period=upcoming");
+    }
+
+    [Test]
+    public void Discover_ShouldKeepTheFullListsToItsBar_WhenTheLinksWereNotAskedFor()
+    {
+        _service.GetDiscoveryRowsAsync(Arg.Any<MediaType>(), Arg.Any<CancellationToken>()).Returns((IReadOnlyList<DiscoveryRowDto>)
+            [new DiscoveryRowDto { Kind = DiscoveryRowKinds.Trending, Items = [DiscoveryTestSetup.Title("1", "Flow")] }]);
+        using var ctx = CreateContext();
+
+        var cut = ctx.Render<DiscoverPage>();
+
+        cut.WaitForAssertion(() => cut.FindAll(".stub-carousel h2").Should().ContainSingle());
+        cut.Find(".stub-carousel").GetAttribute("data-see-all").Should().BeNull();
     }
 
     [Test]

@@ -93,7 +93,7 @@ else
                         else
                         {
                             var variant = row.DisplayType == HomeRowDisplayType.Landscape ? MediaCardVariant.Backdrop : MediaCardVariant.Poster;
-                            <Carousel Skeleton="true" Title="@GetRowTitle(row.Title)">
+                            <Carousel Skeleton="true" Title="@GetRowTitle(row.Title)" SeeAllHref="@GetSeeAllHref(row)">
                                 @for (int j = 0; j < 10; j++)
                                 {
                                     <CarouselItem>
@@ -155,7 +155,7 @@ RenderFragment RenderCarousel(HomeRowConfigDto row, List<MediaCardViewModel> ite
         return @<HomeHero Items="featured" Label="@GetRowTitle(row.Title)" Bleed="@(row.DisplayType == HomeRowDisplayType.FeaturedBleed)" AutoAdvanceSeconds="row.AutoAdvanceSeconds" HrefFor="GetHref" />;
 
     var carouselItems = HomeRowDisplay.Items(items);
-    return @<Carousel Title="@GetRowTitle(row.Title)" ContentKey="@GetCarouselContentKey(carouselItems)">
+    return @<Carousel Title="@GetRowTitle(row.Title)" SeeAllHref="@GetSeeAllHref(row)" ContentKey="@GetCarouselContentKey(carouselItems)">
         @for (var cardIndex = 0; cardIndex < carouselItems.Count; cardIndex++)
         {
             var item = carouselItems[cardIndex];

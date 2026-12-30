@@ -1,4 +1,5 @@
 using K7.Clients.Shared.UI.Components;
+using K7.Clients.Shared.UI.Components.Discovery;
 using K7.Clients.Shared.UI.Layout;
 using K7.Clients.Shared.UI.Pages;
 using K7.Clients.Shared.UI.Pages.Admin.Panels;
@@ -189,6 +190,8 @@ public static class SettingsCatalog
 
     private static IEnumerable<SettingsCatalogSetting> AppearanceRows(string interfacePath) =>
     [
+        .. Rows($"{interfacePath}/home", typeof(HomeRowList), "ShowSeeAll"),
+        .. Rows($"{interfacePath}/discover", typeof(DiscoveryRowsEditor), "ShowSeeAll"),
         .. Rows($"{interfacePath}/media-pages", typeof(AppearanceSettingsPanel), "MediaPageHero", "MediaPageHeroSize", "MediaPagePoster", "MediaPageRows", "MediaPageBackground", "MediaPageView", "MediaPagePictures", "SeasonPage"),
         .. Rows($"{interfacePath}/cards", typeof(MediaCardStylePanel), "ShowTitle", "ShowSubtitle", "Details", "Placement", "Hover"),
         .. Rows($"{interfacePath}/music-player", typeof(AppearanceSettingsPanel), "AudioBackground", "AudioLayout", "AudioArtwork", "AudioProgress", "AudioAccent", "MiniPlayer"),

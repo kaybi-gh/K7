@@ -30,6 +30,8 @@ La rangée d'icônes d'appareils commence sur **Tous les appareils**. Choisissez
 
 Faites glisser une ligne par sa poignée pour la déplacer. **Ajouter une ligne** propose des lignes toutes prêtes et une ligne à vous : un titre, des bibliothèques, un ordre de tri. Une ligne s'affiche en **carrousel**, ou en **bannière** qui met un titre en avant. Il y a une bannière au plus, toujours en haut.
 
+Le lien **Voir tout** ajoute, à côté du titre d'une rangée, l'accès à sa liste complète. Il vaut pour l'accueil et pour Explorer, sauf sur TV. La page Découverte a son propre réglage, dans **Découverte**.
+
 ## Choisir ce qu'ouvre une carte d'Explorer
 
 Dans **Navigation**, ouvrez les cartes d'**Explorer** et modifiez-en une. **Action au clic** ouvre au choix les **Suggestions** ou le **Catalogue** complet.

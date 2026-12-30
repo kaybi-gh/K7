@@ -29,6 +29,7 @@ internal static class HomeLayoutDifferences
         if (!order.SequenceEqual(serverOrder))
             Add("RowsOrder", Titles(order, true), Titles(serverOrder, true));
 
+        SettingOverrideDetailDto.AddDifference(details, "ShowSeeAll", own.ShowSeeAll, server.ShowSeeAll);
         return details;
 
         void Add(string name, JsonArray? value, JsonArray? inherited)

@@ -3,6 +3,10 @@
 @inject IStringLocalizer<HomeRowList> L
 
 <div class="home-row-list">
+    <K7SettingRow SettingId="HomeRowList.ShowSeeAll" Label="@L["ShowSeeAll"]" Hint="@L["ShowSeeAllHint"]">
+        <K7Switch Value="ShowSeeAll" ValueChanged="ShowSeeAllChanged" Disabled="Disabled" AriaLabel="@L["ShowSeeAll"]" />
+    </K7SettingRow>
+
     <K7SortableList TItem="HomeRowEditModel"
                     Items="Rows"
                     ItemKey="@(row => row.Id)"

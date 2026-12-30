@@ -12,6 +12,8 @@ namespace K7.Clients.Shared.UI.Components.Explore;
 public partial class ExploreLibraryGroupView : IDisposable
 {
     [Inject] private IExploreGroupStore ExploreGroupStore { get; set; } = default!;
+    [Inject] private IHomeFeedStore HomeFeedStore { get; set; } = default!;
+    [Inject] private IUserPreferencesService PreferencesService { get; set; } = default!;
     [Inject] private NavigationManager NavigationManager { get; set; } = default!;
 
     [Parameter, EditorRequired] public LibraryGroupDto Group { get; set; } = default!;
@@ -21,6 +23,7 @@ public partial class ExploreLibraryGroupView : IDisposable
     private Guid[] _libraryGroupIds = [];
     private Guid[] _libraryIds = [];
     private bool _loading = true;
+    private bool _showSeeAll;
     private Guid _loadedGroupId;
 
     private string BrowseHref => $"/library-groups/{Group.Id}";
@@ -36,6 +39,7 @@ public partial class ExploreLibraryGroupView : IDisposable
     protected override void OnInitialized()
     {
         ExploreGroupStore.Changed += OnExploreGroupChanged;
+        HomeFeedStore.Changed += OnHomeFeedChanged;
     }
 
     protected override async Task OnParametersSetAsync()
@@ -49,6 +53,7 @@ public partial class ExploreLibraryGroupView : IDisposable
     public void Dispose()
     {
         ExploreGroupStore.Changed -= OnExploreGroupChanged;
+        HomeFeedStore.Changed -= OnHomeFeedChanged;
     }
 
     private void OnExploreGroupChanged(Guid groupId)
@@ -74,10 +79,43 @@ public partial class ExploreLibraryGroupView : IDisposable
         _libraryGroupIds = [Group.Id];
         _libraryIds = Group.LibraryIds.ToArray();
 
+        var showSeeAll = ReadShowSeeAllAsync();
         var snapshot = await ExploreGroupStore.EnsureGroupAsync(Group.Id);
+        _showSeeAll = await showSeeAll;
         _genres = snapshot?.Genres.ToList() ?? [];
 
         _loading = false;
+    }
+
+    // The choice comes with the layout of the home, already here when the home was opened.
+    private async Task<bool> ReadShowSeeAllAsync()
+    {
+        if (IsTv)
+            return false;
+
+        if (HomeFeedStore.IsLoaded)
+            return HomeFeedStore.ShowSeeAll;
+
+        try
+        {
+            return (await PreferencesService.GetHomeLayoutAsync()).ShowSeeAll;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            return false;
+        }
+    }
+
+    private void OnHomeFeedChanged()
+    {
+        if (IsTv || !HomeFeedStore.IsLoaded || HomeFeedStore.ShowSeeAll == _showSeeAll)
+            return;
+
+        InvokeAsync(() =>
+        {
+            _showSeeAll = HomeFeedStore.ShowSeeAll;
+            StateHasChanged();
+        }).FireAndForget();
     }
 
     private void GoBack() => NavigationManager.NavigateTo("/explore");

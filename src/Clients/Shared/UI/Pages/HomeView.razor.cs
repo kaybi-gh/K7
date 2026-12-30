@@ -532,6 +532,11 @@ public partial class HomeView : IAsyncDisposable
 
     private string GetRowTitle(string rowTitle) => HomeLayoutRowTitleHelper.Localize(L, rowTitle);
 
+    // Not on a TV: up and down go from row to row there, and would never stop on the link.
+    private string? GetSeeAllHref(HomeRowConfigDto row) => _isTv == true || !FeedStore.ShowSeeAll || row.ContinueWatching
+        ? null
+        : LibraryGroupBrowseNavigationHelper.BuildRowUrl(row.LibraryGroupIds, row.MediaTypes, row.OrderBy ?? []);
+
     private static string GetHomeCardId(string mediaId) => $"home-card-{mediaId}";
 
     public async ValueTask DisposeAsync()

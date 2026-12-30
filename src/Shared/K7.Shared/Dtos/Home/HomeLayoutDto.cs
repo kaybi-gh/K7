@@ -11,4 +11,7 @@ public sealed record HomeLayoutDto
     public const int MaxAutoAdvanceSeconds = 60;
 
     public required IReadOnlyList<HomeRowConfigDto> Rows { get; init; }
+
+    /// <summary>A "see all" link beside the title of the rows that a full list matches, on the home and the Explore pages.</summary>
+    public bool ShowSeeAll { get; init; }
 }
