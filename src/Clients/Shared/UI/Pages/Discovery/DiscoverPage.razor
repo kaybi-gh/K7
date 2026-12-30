@@ -86,7 +86,7 @@
             @foreach (var section in _resultSections)
             {
                 <section class="discover-page__results" data-testid="@($"discover-results-{section.Key}")" aria-label="@section.Title">
-                    <Carousel Title="@section.Title" ShowLoopBack="false">
+                    <Carousel Title="@section.Title">
                         @foreach (var title in section.Items)
                         {
                             <CarouselItem @key="@Key(title)">
@@ -125,7 +125,7 @@
                     continue;
                 }
                 var seeAll = SeeAllHref(row);
-                <Carousel Title="@RowTitle(row)" ShowLoopBack="false">
+                <Carousel Title="@RowTitle(row)">
                     <HeaderActions>
                         @if (seeAll is not null)
                         {

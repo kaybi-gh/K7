@@ -36,6 +36,16 @@ public class DiscoverGenreRowTests
     }
 
     [Test]
+    public void Render_ShouldEndOnTheWayBackToTheStart()
+    {
+        using var ctx = DiscoveryTestSetup.CreateContext(DiscoveryTestSetup.CreateService());
+
+        var cut = Render(ctx, MediaType.MusicAlbum, _albumGenres);
+
+        cut.FindComponent<CarouselStub>().Instance.Others.Should().BeNull("the way back is what a carousel shows by default");
+    }
+
+    [Test]
     public void Render_ShouldShowNothing_WithoutGenre()
     {
         using var ctx = DiscoveryTestSetup.CreateContext(DiscoveryTestSetup.CreateService());

@@ -1,6 +1,10 @@
 // Beyond this, a press that moved is a drag and not a click (a hand is never perfectly still).
 var CLICK_DRAG_PX = 8;
 var WHEEL_LINE_PX = 40;
+// The least space between the last card of a row and the edge of the screen.
+var END_SPACE_MIN_PX = 12;
+// Under this width a row shows two or three cards: lining up its end would leave half of it empty.
+var END_SPACE_MIN_WIDTH_PX = 600;
 var WHEEL_DURATION = 12;
 
 function invokeDotNet(dotnetRef, methodName, ...args) {
@@ -72,6 +76,10 @@ export async function init(rootElement, dotNetRef) {
     if (firstCard && firstCard !== ahead)
         container.style.setProperty('--carousel-slide-width', firstCard.getBoundingClientRect().width + 'px');
 
+    // Before Embla measures the slides, so that it does so once.
+    var loopBackBtn = rootElement.querySelector('[data-carousel-loop-back]');
+    updateLoopBack();
+
     var embla = globalThis.EmblaCarousel(viewportNode, {
         containScroll: 'trimSnaps',
         skipSnaps: true,
@@ -132,7 +140,6 @@ export async function init(rootElement, dotNetRef) {
 
     var prevBtn = rootElement.querySelector('[data-carousel-prev]');
     var nextBtn = rootElement.querySelector('[data-carousel-next]');
-    var loopBackBtn = rootElement.querySelector('[data-carousel-loop-back]');
 
     if (prevBtn) prevBtn.addEventListener('click', function () { embla.scrollPrev(); });
     if (nextBtn) nextBtn.addEventListener('click', function () { embla.scrollNext(); });
@@ -223,6 +230,28 @@ export async function init(rootElement, dotNetRef) {
         // Keep out of browser tab order until the control is actually shown (TV focus restore).
         var loopAction = loopBackBtn.querySelector('.carousel-loop-back__image');
         if (loopAction) loopAction.tabIndex = needsLoopBack ? 0 : -1;
+        return needsLoopBack && updateEndSpace(realSlides);
+    }
+
+    // The row stops with a card on the start margin, so that its cards stay under those of the
+    // other rows: the space after the loop-back card is what is missing to get there.
+    function updateEndSpace(realSlides) {
+        var start = realSlides[0].offsetLeft;
+        var style = getComputedStyle(loopBackBtn);
+        var end = loopBackBtn.offsetLeft - start + loopBackBtn.offsetWidth - (parseFloat(style.paddingInlineEnd) || 0);
+        var room = viewportNode.offsetWidth - getPadStart();
+        var space = null;
+        for (var i = 0; viewportNode.offsetWidth >= END_SPACE_MIN_WIDTH_PX && i < realSlides.length && space === null; i++) {
+            var after = realSlides[i].offsetLeft - start + room - end;
+            if (after >= END_SPACE_MIN_PX) space = after;
+        }
+
+        var value = space === null ? '' : space + 'px';
+        if (loopBackBtn.style.getPropertyValue('--carousel-end-space') === value)
+            return false;
+
+        loopBackBtn.style.setProperty('--carousel-end-space', value);
+        return true;
     }
 
     function scrollToInitialFocus() {
@@ -249,7 +278,11 @@ export async function init(rootElement, dotNetRef) {
     });
     embla.on('reInit', function () {
         updateArrows();
-        updateLoopBack();
+        // Embla does not see a padding change by itself. The next pass finds the same value and stops.
+        if (updateLoopBack()) {
+            embla.reInit();
+            return;
+        }
         reportVisibleSlides(rootElement, embla, dotNetRef);
     });
     embla.on('select', function () {

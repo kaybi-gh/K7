@@ -19,7 +19,7 @@
 else if (Genres.Count > 0)
 {
     <section class="discover-genre-row" data-testid="discover-genres">
-        <Carousel Title="@Title" ShowLoopBack="false">
+        <Carousel Title="@Title">
             @foreach (var genre in Genres)
             {
                 <CarouselItem @key="genre.Id">
