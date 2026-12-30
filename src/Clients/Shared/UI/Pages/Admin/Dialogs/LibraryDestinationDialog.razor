@@ -28,7 +28,7 @@
         else if (Unreachable)
         {
             <div class="library-destination-dialog__error">
-                <K7Alert Severity="K7Severity.Warning" Variant="outlined">
+                <K7Alert Severity="K7Severity.Warning">
                     <span data-testid="destination-unreachable">@string.Format(L["Unreachable"], Selected.Name, _options?.Error ?? L["UnknownError"])</span>
                 </K7Alert>
                 <K7Button Variant="outlined" Size="sm" StartIcon="@Phosphor.ArrowsClockwise" OnClick="ReadAsync">@L["Retry"]</K7Button>
@@ -109,7 +109,7 @@
 
         @if (Problem is { } problem)
         {
-            <K7Alert Severity="K7Severity.Warning" Variant="outlined">
+            <K7Alert Severity="K7Severity.Warning">
                 <span data-testid="destination-problem">@problem</span>
             </K7Alert>
         }

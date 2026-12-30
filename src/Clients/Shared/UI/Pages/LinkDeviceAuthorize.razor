@@ -15,11 +15,11 @@
 
         @if (_approved)
         {
-            <div class="link-device__alert link-device__alert--success">@L["DeviceAuthorized"]</div>
+            <K7Alert Severity="K7Severity.Success">@L["DeviceAuthorized"]</K7Alert>
         }
         else if (!string.IsNullOrEmpty(_error))
         {
-            <div class="link-device__alert link-device__alert--error">@GetErrorMessage()</div>
+            <K7Alert Severity="K7Severity.Error">@GetErrorMessage()</K7Alert>
         }
 
         @if (!_approved)

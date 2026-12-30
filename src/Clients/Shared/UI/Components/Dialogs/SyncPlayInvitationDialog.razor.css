@@ -30,15 +30,3 @@
     font-size: var(--text-sm);
     color: var(--color-text-secondary);
 }
-
-.syncplay-invitation-error {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    margin-top: 0.75rem;
-    padding: 0.5rem 0.75rem;
-    border-radius: var(--radius-sm);
-    background: color-mix(in srgb, var(--color-error) 12%, transparent);
-    color: var(--color-error);
-    font-size: var(--text-sm);
-}

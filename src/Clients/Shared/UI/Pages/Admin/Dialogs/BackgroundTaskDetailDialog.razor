@@ -4,7 +4,7 @@
 <div class="k7-dialog-content">
         @if (BackgroundTask.ErrorDetails is not null)
         {
-            <K7Alert Severity="K7Severity.Error" Class="mb-3" NoIcon="false">
+            <K7Alert Severity="K7Severity.Error" Class="mb-3">
                 <p class="text-sm" Style="white-space: pre-wrap; word-break: break-word; max-height: 200px; overflow-y: auto;">@BackgroundTask.ErrorDetails</p>
             </K7Alert>
         }

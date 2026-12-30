@@ -17,11 +17,6 @@
     font-style: italic;
 }
 
-.peer-settings__warning {
-    font-size: var(--text-sm);
-    color: var(--color-warning);
-}
-
 .federation-social-policy {
     display: flex;
     flex-direction: column;

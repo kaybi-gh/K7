@@ -151,13 +151,13 @@
                             <div>
                                 @if (_result is { Success: true })
                                 {
-                                    <K7Alert Severity="K7Severity.Success" Variant="outlined">
+                                    <K7Alert Severity="K7Severity.Success">
                                         <span data-testid="media-service-result">@SuccessMessage(kindName)</span>
                                     </K7Alert>
                                 }
                                 else if (_result is not null)
                                 {
-                                    <K7Alert Severity="K7Severity.Error" Variant="outlined">
+                                    <K7Alert Severity="K7Severity.Error">
                                         <span data-testid="media-service-result">@string.Format(L["TestFailed"], _result.Error ?? L["UnknownError"])</span>
                                     </K7Alert>
                                 }
@@ -227,7 +227,7 @@
                                              HelperText="@L["WebhookHeaderHint"]"
                                              Value="@WebhookHeader"
                                              ReadOnly="true" />
-                                <K7Alert Severity="K7Severity.Info" Variant="outlined">@string.Format(L["SamePathNote"], kindName)</K7Alert>
+                                <K7Alert Severity="K7Severity.Info">@string.Format(L["SamePathNote"], kindName)</K7Alert>
                             </div>
                         }
                     </div>

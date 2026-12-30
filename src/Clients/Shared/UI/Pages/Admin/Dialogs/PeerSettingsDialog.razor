@@ -85,7 +85,7 @@
         <div class="peer-settings__social">
         @if (!_socialPolicy.Enabled)
         {
-            <span class="peer-settings__warning">@L["SocialDisabledGlobally"]</span>
+            <K7Alert Severity="K7Severity.Warning">@L["SocialDisabledGlobally"]</K7Alert>
         }
         <div class="federation-social-policy @(!_socialPolicy.Enabled ? "federation-social-policy--disabled" : null)">
             <div class="federation-social-policy__header">

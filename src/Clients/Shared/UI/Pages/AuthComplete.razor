@@ -11,13 +11,13 @@
         {
             <K7Icon Name="x-circle" IconSize="@K7IconSize.Lg" Color="error" />
             <h2 class="auth-complete__title">@_title</h2>
-            <div class="auth-complete__alert auth-complete__alert--error">@_message</div>
+            <K7Alert Severity="K7Severity.Error">@_message</K7Alert>
         }
         else
         {
             <K7Icon Name="check-circle" IconSize="@K7IconSize.Lg" Color="success" />
             <h2 class="auth-complete__title">@_title</h2>
-            <div class="auth-complete__alert auth-complete__alert--success">@_message</div>
+            <K7Alert Severity="K7Severity.Success">@_message</K7Alert>
         }
         @if (_launchUri is not null)
         {

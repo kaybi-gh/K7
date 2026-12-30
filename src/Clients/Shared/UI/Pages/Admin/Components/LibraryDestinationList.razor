@@ -8,7 +8,7 @@
 <div class="library-destinations" data-testid="@($"destinations-{TestId}")">
     @if (Candidates.Count == 0)
     {
-        <K7Alert Severity="K7Severity.Info" Variant="outlined">
+        <K7Alert Severity="K7Severity.Info">
             <span data-testid="@($"destinations-{TestId}-no-service")">@L["NoService"]</span>
         </K7Alert>
         <div class="library-destinations__link">
@@ -20,7 +20,7 @@
         @foreach (var service in UnreachableServices)
         {
             <div class="library-destinations__alert">
-                <K7Alert Severity="K7Severity.Warning" Variant="outlined">
+                <K7Alert Severity="K7Severity.Warning">
                     <span data-testid="@($"destinations-{TestId}-unreachable")">@string.Format(L["ServiceUnreachable"], service.Name)</span>
                 </K7Alert>
                 <K7Button Variant="outlined" Size="sm" StartIcon="@Phosphor.ArrowsClockwise" OnClick="@(() => ReadAsync(service))">@L["Retry"]</K7Button>
@@ -29,7 +29,7 @@
 
         @if (OfType.Count > 0 && !OfType.Any(l => l.Destination is not null))
         {
-            <K7Alert Severity="K7Severity.Info" Variant="outlined">
+            <K7Alert Severity="K7Severity.Info">
                 <span data-testid="@($"destinations-{TestId}-none-linked")">@L["NoneLinked"]</span>
             </K7Alert>
         }

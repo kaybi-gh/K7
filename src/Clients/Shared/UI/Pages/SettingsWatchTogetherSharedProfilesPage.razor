@@ -29,7 +29,7 @@
             </K7Button>
         </div>
         <div class="shared-profiles-callout">
-            <K7Alert Severity="K7Severity.Info" Variant="outlined" NoIcon="true">
+            <K7Alert Severity="K7Severity.Info">
                 @(DeviceService.GetClientType() == ClientType.Web ? L["GroupsDescriptionWeb"] : L["GroupsDescription"])
             </K7Alert>
         </div>

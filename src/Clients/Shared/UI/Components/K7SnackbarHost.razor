@@ -4,9 +4,8 @@
 <div class="k7-snackbar-host" aria-live="polite" aria-atomic="false">
     @foreach (var msg in _messages)
     {
-        <div class="k7-toast k7-toast--@msg.Severity.ToString().ToLower()" @key="msg.Id" role="alert">
-            <span class="k7-toast-accent" aria-hidden="true"></span>
-            <K7Icon Icon="@GetIcon(msg.Severity)" />
+        <div class="k7-toast k7-toast--@msg.Severity.ToString().ToLowerInvariant()" @key="msg.Id" role="alert">
+            <K7Icon Icon="@SeverityIcon.For(msg.Severity)" />
             <span class="k7-toast-msg">@msg.Message</span>
             <K7IconButton Icon="@Phosphor.X" Class="k7-toast-close" aria-label="Dismiss" OnClick="() => Remove(msg)" />
         </div>

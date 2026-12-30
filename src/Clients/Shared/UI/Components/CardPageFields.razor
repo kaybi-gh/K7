@@ -15,7 +15,7 @@
     @* The default of the server says nothing about what an account sees, and My space has no library. *@
     @if (!Admin && Page == CardPage.Explore)
     {
-        <K7Alert Severity="K7Severity.Info" Variant="outlined" Icon="@Phosphor.Info">
+        <K7Alert Severity="K7Severity.Info">
             @L["VisibleContentNote"]
             <a class="card-page-fields__link focusable" href="@VisibleContentSplit.LibrariesPath" data-zone-link>@L["VisibleContentLink"]</a>
         </K7Alert>

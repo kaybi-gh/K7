@@ -28,23 +28,6 @@
     color: var(--color-text);
 }
 
-.auth-complete__alert {
-    width: 100%;
-    padding: var(--space-3);
-    border-radius: var(--radius-md, 8px);
-    font-size: var(--text-sm);
-}
-
-.auth-complete__alert--success {
-    background: color-mix(in srgb, var(--color-success) 15%, transparent);
-    color: var(--color-success);
-}
-
-.auth-complete__alert--error {
-    background: color-mix(in srgb, var(--color-error) 15%, transparent);
-    color: var(--color-error);
-}
-
 .auth-complete__launch {
     display: none;
 }

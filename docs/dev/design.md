@@ -274,6 +274,9 @@ controls across a wide screen:
 - `.k7-dialog-paper` has a `--color-border-subtle` outline. Its header and its footer are told apart by the faded
   hairline of the lists (a gradient, not a border), and so are the rows and the sections inside: no line in a
   dialog uses `--color-border`.
+- `K7Alert` (callout) and the snackbar share one look, a tinted background with the icon of the tone, info in
+  `--color-info`. They differ by what they are for: a callout stays in the page beside what it is about, a snackbar
+  tells what just happened and goes away. The error of a field goes under the field, without a callout.
 - Dialogs use the same rows as pages: a form dialog is a list of `K7SettingRow`s (label and
   hint on the left, control on the right, `Stacked` for multi-line text, editors and lists,
   `Required` to keep the asterisk the field's own label used to show). A dialog that picks

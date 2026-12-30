@@ -186,32 +186,41 @@
 .k7-skeleton-blocks > .k7-skeleton { height: 320px; border-radius: var(--radius-lg); }
 .k7-skeleton-blocks > .k7-skeleton:first-child { grid-column: 1 / -1; height: 200px; }
 
-/* ── Alert ───────────────────────────────────────────────────────────────────── */
-.k7-alert {
+/* ── Callouts and snackbars ──────────────────────────────────────────────────── */
+/* One look for both: a callout stays in the page, a snackbar floats over it and goes away. */
+.k7-alert,
+.k7-toast {
+  --tone: var(--color-text-muted);
+  box-sizing: border-box;
   display: flex;
-  align-items: flex-start;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
+  gap: var(--space-2);
+  border: 1px solid color-mix(in srgb, var(--tone) 28%, transparent);
   border-radius: var(--radius-md);
+  color: var(--color-text);
   font-size: var(--text-sm);
-  border-left: 4px solid;
+  line-height: 1.25rem;
 }
-.k7-alert--info { background: color-mix(in srgb, var(--color-info, #3b82f6) 15%, transparent); border-color: var(--color-info, #3b82f6); color: var(--color-text); }
-.k7-alert--success { background: color-mix(in srgb, var(--color-success) 15%, transparent); border-color: var(--color-success); color: var(--color-text); }
-.k7-alert--warning { background: color-mix(in srgb, var(--color-warning) 15%, transparent); border-color: var(--color-warning); color: var(--color-text); }
-.k7-alert--error { background: color-mix(in srgb, var(--color-error) 15%, transparent); border-color: var(--color-error); color: var(--color-text); }
-.k7-alert--normal { background: var(--color-surface-2); border-color: var(--color-text-muted); color: var(--color-text); }
-.k7-alert--outlined {
-  background: transparent;
-  border: 1px solid var(--color-border);
-  border-left-width: 4px;
+.k7-alert--info, .k7-toast--info { --tone: var(--color-info); }
+.k7-alert--success, .k7-toast--success { --tone: var(--color-success); }
+.k7-alert--warning, .k7-toast--warning { --tone: var(--color-warning); }
+.k7-alert--error, .k7-toast--error { --tone: var(--color-error); }
+/* 40px on one line, like the controls of a toolbar. */
+.k7-alert {
+  align-items: flex-start;
+  padding: 9px var(--space-3);
+  text-align: left;
+  background: color-mix(in srgb, var(--tone) 15%, transparent);
 }
-.k7-alert--outlined.k7-alert--info { border-left-color: var(--color-info, #3b82f6); }
-.k7-alert--outlined.k7-alert--success { border-left-color: var(--color-success); }
-.k7-alert--outlined.k7-alert--warning { border-left-color: var(--color-warning); }
-.k7-alert--outlined.k7-alert--error { border-left-color: var(--color-error); }
-.k7-alert--outlined.k7-alert--normal { border-left-color: var(--color-text-muted); }
+.k7-alert > .k7-icon,
+.k7-toast > .k7-icon {
+  flex-shrink: 0;
+  color: var(--tone);
+  font-family: "K7-Toolbar-Icons", "Phosphor" !important;
+  font-size: 1.25rem;
+  line-height: 1.25rem;
+}
+.k7-alert__body { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.k7-alert__body p { margin: 0; }
 
 /* ── Chip ────────────────────────────────────────────────────────────────────── */
 .k7-chip {
@@ -979,41 +988,19 @@ input.k7-range[data-sn-editing="true"] { outline: none !important; box-shadow: n
 }
 @keyframes k7-toast-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
 .k7-toast {
-  display: flex;
   align-items: center;
-  gap: var(--space-3);
-  padding: 0 var(--space-4) 0 0;
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-lg);
-  font-size: var(--text-sm);
-  color: var(--color-text);
-  border: 1px solid var(--color-border-subtle);
-  overflow: hidden;
-  pointer-events: all;
-  animation: k7-toast-in 0.2s ease;
   width: 100%;
   min-height: 48px;
+  padding: 0 var(--space-1) 0 var(--space-3);
+  /* Opaque: the page must not show through the text. */
+  background: color-mix(in srgb, var(--tone) 15%, var(--color-surface));
+  box-shadow: var(--shadow-lg);
+  pointer-events: all;
+  animation: k7-toast-in 0.2s ease;
 }
-.k7-toast-accent {
-  width: 4px;
-  align-self: stretch;
-  flex-shrink: 0;
-}
-.k7-toast i.ph {
-  font-size: var(--text-lg);
-  flex-shrink: 0;
-}
-.k7-toast--info    .k7-toast-accent { background: var(--color-info); }
-.k7-toast--info    i.ph             { color: var(--color-info); }
-.k7-toast--success .k7-toast-accent { background: var(--color-success); }
-.k7-toast--success i.ph             { color: var(--color-success); }
-.k7-toast--warning .k7-toast-accent { background: var(--color-warning); }
-.k7-toast--warning i.ph             { color: var(--color-warning); }
-.k7-toast--error   .k7-toast-accent { background: var(--color-error); }
-.k7-toast--error   i.ph             { color: var(--color-error); }
 .k7-toast-msg { flex: 1; padding: var(--space-3) 0; }
-.k7-toast-close { background: none; border: none; cursor: pointer; color: var(--color-text-muted); font-size: var(--text-base); padding: 0; display: flex; flex-shrink: 0; }
+.k7-toast-close { color: var(--color-text-secondary); }
+.k7-toast-close .k7-icon { font-size: 1rem; }
 .k7-toast-close:hover { color: var(--color-text); }
 
 /* ── Tabs ────────────────────────────────────────────────────────────────────── */

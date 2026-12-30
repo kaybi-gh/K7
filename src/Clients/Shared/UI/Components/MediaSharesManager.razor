@@ -35,7 +35,7 @@
         }
         else if (_availability is { Enabled: false })
         {
-            <K7Alert Severity="K7Severity.Warning" Icon="@Phosphor.WarningCircle" Class="mb-3">@L["DisabledNotice"]</K7Alert>
+            <K7Alert Severity="K7Severity.Warning" Class="mb-3">@L["DisabledNotice"]</K7Alert>
         }
         <K7EmptyState Icon="@Phosphor.ShareNetwork" Title="@L["Empty"]" Subtitle="@L["EmptyDescription"]" />
     }
@@ -68,7 +68,7 @@
                     }
                     else if (_availability is { Enabled: false })
                     {
-                        <K7Alert Severity="K7Severity.Warning" Icon="@Phosphor.WarningCircle">@L["DisabledNotice"]</K7Alert>
+                        <K7Alert Severity="K7Severity.Warning">@L["DisabledNotice"]</K7Alert>
                     }
                 </div>
             </Header>

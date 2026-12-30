@@ -35,15 +35,6 @@ public partial class K7SnackbarHost : IDisposable
         InvokeAsync(StateHasChanged);
     }
 
-    private static string GetIcon(K7Severity severity) => severity switch
-    {
-        K7Severity.Success => Phosphor.CheckCircle,
-        K7Severity.Error => Phosphor.WarningCircle,
-        K7Severity.Warning => Phosphor.Warning,
-        K7Severity.Info => Phosphor.Info,
-        _ => Phosphor.Bell
-    };
-
     public void Dispose()
     {
         SnackbarService.OnAdd -= OnAdd;

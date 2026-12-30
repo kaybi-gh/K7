@@ -19,7 +19,7 @@ else
         <div class="settings-form-page__body pa-4 d-flex flex-col gap-6">
             @if (_authInfo is not null)
             {
-                <K7Alert Severity="K7Severity.Info" Variant="outlined">
+                <K7Alert Severity="K7Severity.Info">
                     @L["ConfigInfo"]
                     @L["ConfigInfoDocsBefore"]<a class="auth-config-docs"
                        href="https://github.com/kaybi-gh/K7/blob/main/docs/admin/configuration.md#authentication"
@@ -54,7 +54,7 @@ else
 
                     @if (!_authInfo.LocalSignInEnabled && _authInfo.OidcEnabled)
                     {
-                        <K7Alert Severity="K7Severity.Warning" Variant="outlined">
+                        <K7Alert Severity="K7Severity.Warning">
                             @L["LocalSigninDisabledWarning"]
                         </K7Alert>
                     }

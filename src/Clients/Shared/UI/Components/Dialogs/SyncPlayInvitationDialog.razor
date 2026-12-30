@@ -36,10 +36,7 @@
     }
     @if (_failed)
     {
-        <div class="syncplay-invitation-error">
-            <K7Icon Icon="@Phosphor.WarningCircle"  IconSize="@K7IconSize.Sm" />
-            <span>@L["JoinFailed"]</span>
-        </div>
+        <K7Alert Severity="K7Severity.Error">@L["JoinFailed"]</K7Alert>
     }
 </div>
 <div class="k7-dialog-actions">

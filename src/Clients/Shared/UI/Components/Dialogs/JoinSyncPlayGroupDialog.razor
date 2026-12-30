@@ -11,7 +11,7 @@
     </div>
     @if (_error is not null)
     {
-        <div class="k7-dialog-error mt-2">@_error</div>
+        <K7Alert Severity="K7Severity.Error">@_error</K7Alert>
     }
 </div>
 <div class="k7-dialog-actions">

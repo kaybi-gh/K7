@@ -3,7 +3,7 @@
 @* A freshly issued share link. It is shown once: the server only keeps a hash of it. *@
 <div class="k7-dialog-content">
     <div class="share-link-dialog">
-        <K7Alert Severity="K7Severity.Warning" Icon="@Phosphor.WarningCircle">@L["LinkWarning"]</K7Alert>
+        <K7Alert Severity="K7Severity.Warning">@L["LinkWarning"]</K7Alert>
         <div class="share-link-dialog__row">
             <code class="share-link-dialog__link">@Link</code>
             <K7Button OnClick="CopyLink" Variant="outlined" StartIcon="@Phosphor.Clipboard">

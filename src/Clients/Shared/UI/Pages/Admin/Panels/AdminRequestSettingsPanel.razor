@@ -122,7 +122,7 @@ else
                         default:
                             <div>
                                 @* A request starts from the page of a title, which is part of Discover. *@
-                                <K7Alert Severity="K7Severity.Info" Variant="outlined">
+                                <K7Alert Severity="K7Severity.Info">
                                     <span data-testid="requests-start-in-discover">
                                         @L["RequestsStartInDiscover"]
                                         <a class="request-settings__link focusable" href="@DiscoverSettingsPath">@L["DiscoverSettingsLink"]</a>
@@ -188,7 +188,7 @@ else
     // The quotas and the rights live elsewhere too: each account may have its own, set in its sheet.
     private RenderFragment PerAccountCallout(string textKey, string testId) => __builder =>
     {
-        <K7Alert Severity="K7Severity.Info" Variant="outlined">
+        <K7Alert Severity="K7Severity.Info">
             <span data-testid="@testId">
                 @L[textKey]
                 <a class="request-settings__link focusable" href="@UsersPath">@L["UsersLink"]</a>
