@@ -665,7 +665,13 @@ public class TMDbSerieMetadataProvider : ISerieMetadataProvider, ISearchableMeta
             var uri = _tmdbClient.GetImageUrl("original", bestBackdrop.FilePath, true);
             if (uri is not null)
             {
-                pictures.Add(new MetadataPicture { OriginalRemoteUri = uri, Type = MetadataPictureType.Backdrop });
+                pictures.Add(new MetadataPicture
+                {
+                    OriginalRemoteUri = uri,
+                    Type = MetadataPictureType.Backdrop,
+                    OriginalWidth = bestBackdrop.Width > 0 ? bestBackdrop.Width : null,
+                    OriginalHeight = bestBackdrop.Height > 0 ? bestBackdrop.Height : null
+                });
             }
         }
 

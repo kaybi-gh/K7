@@ -56,4 +56,20 @@ public class Serie() : BaseMedia(MediaType.Serie)
         if (metadata.Pictures?.Count > 0)
             ApplyMetadataPictures(metadata.Pictures);
     }
+
+    /// <summary>
+    /// Takes the backdrop of a second provider, and nothing else of its pictures. A lock is kept, and
+    /// so is the backdrop in place when the new one is known to be under Full HD.
+    /// </summary>
+    public void ApplySupplementalBackdrop(IEnumerable<MetadataPicture>? pictures)
+    {
+        var backdrop = pictures?.FirstOrDefault(picture => picture.Type == MetadataPictureType.Backdrop);
+        if (backdrop is null)
+            return;
+
+        if (backdrop.OriginalWidth is < 1920 && Pictures.Any(picture => picture.Type == MetadataPictureType.Backdrop))
+            return;
+
+        ApplyMetadataPictures([backdrop]);
+    }
 }

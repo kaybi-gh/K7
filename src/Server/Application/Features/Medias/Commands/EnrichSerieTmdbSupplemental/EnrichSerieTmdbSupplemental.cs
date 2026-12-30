@@ -22,6 +22,12 @@ public record EnrichSerieTmdbSupplementalCommand : IRequest
     public required Guid MediaId { get; init; }
     public required string Language { get; init; }
     public required string FallbackLanguage { get; init; }
+
+    /// <summary>
+    /// Take the backdrop of TMDb over the one of TheTVDB, which seldom has any in 4K. For libraries
+    /// in auto mode, where TheTVDB was chosen for its numbering and not for its pictures.
+    /// </summary>
+    public bool PreferTmdbBackdrop { get; init; }
 }
 
 public class EnrichSerieTmdbSupplementalCommandHandler(
@@ -50,6 +56,7 @@ public class EnrichSerieTmdbSupplementalCommandHandler(
             .Include(s => s.PersonRoles)
                 .ThenInclude(pr => pr.PortraitPicture)
             .Include(s => s.Ratings)
+            .Include(s => s.Pictures)
             .FirstOrDefaultAsync(s => s.Id == request.MediaId, cancellationToken);
         Guard.Against.NotFound(request.MediaId, serie);
 
@@ -77,6 +84,9 @@ public class EnrichSerieTmdbSupplementalCommandHandler(
         SupplementalEpisodeMetadataResolver.MergeMetadataProviderRatings(
             serie,
             supplementalSerieMetadata?.Ratings);
+
+        if (request.PreferTmdbBackdrop)
+            serie.ApplySupplementalBackdrop(supplementalSerieMetadata?.Pictures);
 
         // TheTVDB often knows no TMDb id: keep the one TMDb answered with, so the series is
         // found again in lists read at TMDb (Discover, Trakt, requests).

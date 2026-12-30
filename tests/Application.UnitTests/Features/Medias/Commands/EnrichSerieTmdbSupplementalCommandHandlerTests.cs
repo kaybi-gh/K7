@@ -214,6 +214,92 @@ public class EnrichSerieTmdbSupplementalCommandHandlerTests
             Arg.Any<string?>());
     }
 
+    [TestCase(true, 3840, false, "https://image.tmdb.org/new.jpg")]
+    [TestCase(false, 3840, false, "https://artworks.thetvdb.com/old.jpg")]
+    [TestCase(true, 1280, false, "https://artworks.thetvdb.com/old.jpg")]
+    [TestCase(true, 3840, true, "https://artworks.thetvdb.com/old.jpg")]
+    public async Task Handle_ShouldTakeOnlyTheBackdropOfTmdb_WhenPreferredLargeAndUnlocked(
+        bool prefer, int width, bool locked, string expectedBackdrop)
+    {
+        var serie = new Serie { Title = "One Piece" };
+        serie.ExternalIds.Add(new ExternalId { ProviderName = "tmdb", Value = "37854" });
+        serie.Pictures.Add(Picture(MetadataPictureType.Backdrop, "https://artworks.thetvdb.com/old.jpg"));
+        serie.Pictures.Add(Picture(MetadataPictureType.Poster, "https://artworks.thetvdb.com/poster.jpg"));
+        if (locked)
+            serie.LockField("Pictures:Backdrop");
+        _context.Medias.Add(serie);
+        await _context.SaveChangesAsync();
+        _context.ChangeTracker.Clear();
+        _tmdbProvider.FetchSerieMetadataAsync(
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                Arg.Any<CancellationToken>(),
+                Arg.Any<string?>())
+            .Returns(new ExternalSerieMetadata
+            {
+                Title = "One Piece",
+                Pictures =
+                [
+                    Picture(MetadataPictureType.Backdrop, "https://image.tmdb.org/new.jpg", width),
+                    Picture(MetadataPictureType.Poster, "https://image.tmdb.org/poster.jpg")
+                ]
+            });
+
+        await _handler.Handle(new EnrichSerieTmdbSupplementalCommand
+        {
+            MediaId = serie.Id,
+            Language = "fr",
+            FallbackLanguage = "en",
+            PreferTmdbBackdrop = prefer
+        }, CancellationToken.None);
+
+        _context.ChangeTracker.Clear();
+        var stored = await _context.Medias.OfType<Serie>().Include(s => s.Pictures).SingleAsync(s => s.Id == serie.Id);
+        stored.Pictures.Select(p => (p.Type, p.OriginalRemoteUri!.AbsoluteUri)).Should().BeEquivalentTo([
+            (MetadataPictureType.Backdrop, expectedBackdrop),
+            (MetadataPictureType.Poster, "https://artworks.thetvdb.com/poster.jpg")]);
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task Handle_ShouldKeepTheTvdbBackdrop_WhenTmdbHasNoneOrDoesNotAnswer(bool answers)
+    {
+        var serie = new Serie { Title = "One Piece" };
+        serie.ExternalIds.Add(new ExternalId { ProviderName = "tmdb", Value = "37854" });
+        serie.Pictures.Add(Picture(MetadataPictureType.Backdrop, "https://artworks.thetvdb.com/old.jpg"));
+        _context.Medias.Add(serie);
+        await _context.SaveChangesAsync();
+        _context.ChangeTracker.Clear();
+        _tmdbProvider.FetchSerieMetadataAsync(
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                Arg.Any<CancellationToken>(),
+                Arg.Any<string?>())
+            .Returns(_ => answers
+                ? Task.FromResult(new ExternalSerieMetadata { Title = "One Piece" })
+                : Task.FromException<ExternalSerieMetadata>(new HttpRequestException("TMDb is down")));
+
+        await _handler.Handle(new EnrichSerieTmdbSupplementalCommand
+        {
+            MediaId = serie.Id,
+            Language = "fr",
+            FallbackLanguage = "en",
+            PreferTmdbBackdrop = true
+        }, CancellationToken.None);
+
+        _context.ChangeTracker.Clear();
+        var stored = await _context.Medias.OfType<Serie>().Include(s => s.Pictures).SingleAsync(s => s.Id == serie.Id);
+        stored.Pictures.Should().ContainSingle()
+            .Which.OriginalRemoteUri!.AbsoluteUri.Should().Be("https://artworks.thetvdb.com/old.jpg");
+    }
+
+    private static MetadataPicture Picture(MetadataPictureType type, string uri, int? width = null) => new()
+    {
+        Type = type,
+        OriginalRemoteUri = new Uri(uri),
+        OriginalWidth = width
+    };
+
     [TestCase(null)]
     [TestCase("tt5332206")]
     public async Task Handle_ShouldKeepTheTmdbNumber_WhenTheSerieHasNoValidTmdbId(string? storedTmdbId)

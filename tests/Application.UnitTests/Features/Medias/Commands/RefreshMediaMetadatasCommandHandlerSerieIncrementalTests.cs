@@ -1,3 +1,5 @@
+using K7.Server.Application.Features.BackgroundTasks.Commands.CreateBackgroundTask;
+using K7.Server.Application.Features.Medias.Commands.EnrichSerieTmdbSupplemental;
 using K7.Server.Application.Features.Medias.Commands.RefreshMediaMetadatas;
 using K7.Server.Application.Features.Medias.Services;
 using K7.Server.Application.Features.MetadataPictures.Services;
@@ -45,6 +47,7 @@ public class RefreshMediaMetadatasCommandHandlerSerieIncrementalTests
 
         var services = new ServiceCollection();
         services.AddKeyedSingleton("tmdb", _serieProvider);
+        services.AddKeyedSingleton("tvdb", _serieProvider);
         _serviceProviderRoot = services.BuildServiceProvider();
         _sender = Substitute.For<ISender>();
 
@@ -66,6 +69,75 @@ public class RefreshMediaMetadatasCommandHandlerSerieIncrementalTests
         _serviceProviderRoot.Dispose();
         _context.Dispose();
         _connection.Dispose();
+    }
+
+    [TestCase("auto", "https://image.tmdb.org/t/p/original/4k.jpg", true)]
+    [TestCase("tvdb", "https://artworks.thetvdb.com/hd.jpg", false)]
+    public async Task Handle_ShouldKeepTheTmdbBackdropOnlyInAuto_WhenTheNumberingIsTvdb(
+        string libraryMode, string expectedBackdrop, bool expectedPreference)
+    {
+        var group = new LibraryGroup { Id = Guid.NewGuid(), Title = "Series", MediaType = LibraryMediaType.Serie };
+        var library = new Library
+        {
+            Id = Guid.NewGuid(),
+            LibraryGroupId = group.Id,
+            LibraryGroup = group,
+            MediaType = LibraryMediaType.Serie,
+            Title = "Anime",
+            MetadataProviderName = libraryMode,
+            MetadataLanguage = "fr",
+            MetadataFallbackLanguage = "en"
+        };
+        var serie = new Serie { Title = "One Piece", NumberingProviderName = "tvdb" };
+        serie.ExternalIds.Add(new ExternalId { ProviderName = "tvdb", Value = "81797" });
+        serie.Pictures.Add(new MetadataPicture
+        {
+            Type = MetadataPictureType.Backdrop,
+            OriginalRemoteUri = new Uri("https://image.tmdb.org/t/p/original/4k.jpg")
+        });
+        _context.Libraries.Add(library);
+        _context.Medias.Add(serie);
+        _context.IndexedFiles.Add(new IndexedFile
+        {
+            LibraryId = library.Id,
+            MediaId = serie.Id,
+            Path = "/anime/one-piece.mkv",
+            Name = "one-piece",
+            Extension = ".mkv",
+            Hash = 1,
+            Size = 1
+        });
+        await _context.SaveChangesAsync();
+        _serieProvider.FetchSerieMetadataAsync(
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                Arg.Any<CancellationToken>(),
+                Arg.Any<string?>())
+            .Returns(new ExternalSerieMetadata
+            {
+                Title = "One Piece",
+                Pictures = new List<MetadataPicture>
+                {
+                    new() { Type = MetadataPictureType.Backdrop, OriginalRemoteUri = new Uri("https://artworks.thetvdb.com/hd.jpg") }
+                }
+            });
+
+        await _handler.Handle(new RefreshMediaMetadatasCommand
+        {
+            MediaId = serie.Id,
+            MetadataProviderExternalId = "81797",
+            MetadataProviderName = "tvdb",
+            Language = "fr",
+            FallbackLanguage = "en"
+        }, CancellationToken.None);
+
+        serie.Pictures.Should().ContainSingle(p => p.Type == MetadataPictureType.Backdrop)
+            .Which.OriginalRemoteUri!.AbsoluteUri.Should().Be(expectedBackdrop);
+        await _sender.Received(1).Send(
+            Arg.Is<CreateBackgroundTaskCommand>(c =>
+                c.Request is EnrichSerieTmdbSupplementalCommand
+                && ((EnrichSerieTmdbSupplementalCommand)c.Request).PreferTmdbBackdrop == expectedPreference),
+            Arg.Any<CancellationToken>());
     }
 
     [Test]

@@ -618,6 +618,17 @@ public class RefreshMediaMetadatasCommandHandler : IRequestHandler<RefreshMediaM
         if (request.Incremental)
             SerieEpisodeEnrichmentHelper.RemoveExistingPictureTypes(serie, serieMetadata.Pictures);
 
+        // The TMDb pass that follows picks the backdrop. Putting the one of TheTVDB back in between
+        // would download both again at each refresh.
+        var preferTmdbBackdrop = string.Equals(providerKey, MetadataProviderNames.Tvdb, StringComparison.OrdinalIgnoreCase)
+            && SerieMetadataProviderCascade.IsAuto(
+                (await MediaLibraryLinkageHelper.FindLibraryAsync(_context, serie, cancellationToken))?.MetadataProviderName);
+        if (preferTmdbBackdrop && HasTmdbBackdrop(serie))
+        {
+            foreach (var backdrop in serieMetadata.Pictures.Where(p => p.Type == MetadataPictureType.Backdrop).ToList())
+                serieMetadata.Pictures.Remove(backdrop);
+        }
+
         serie.ApplyMetadata(serieMetadata);
         await _metadataTagSyncService.ApplyTagsAsync(
             serie,
@@ -965,7 +976,7 @@ public class RefreshMediaMetadatasCommandHandler : IRequestHandler<RefreshMediaM
         if (!request.Incremental
             && string.Equals(providerKey, "tvdb", StringComparison.OrdinalIgnoreCase))
         {
-            await QueueEnrichSerieTmdbSupplementalAsync(serie, request, cancellationToken);
+            await QueueEnrichSerieTmdbSupplementalAsync(serie, request, preferTmdbBackdrop, cancellationToken);
         }
     }
 
@@ -1407,9 +1418,15 @@ public class RefreshMediaMetadatasCommandHandler : IRequestHandler<RefreshMediaM
         return roles.Count == 0 ? null : string.Join(", ", roles);
     }
 
+    private static bool HasTmdbBackdrop(Serie serie) =>
+        serie.Pictures.Any(picture =>
+            picture.Type == MetadataPictureType.Backdrop
+            && MetadataProviderHostMapper.FromUri(picture.OriginalRemoteUri) == MetadataProviderNames.Tmdb);
+
     private async Task QueueEnrichSerieTmdbSupplementalAsync(
         Serie serie,
         RefreshMediaMetadatasCommand request,
+        bool preferTmdbBackdrop,
         CancellationToken cancellationToken)
     {
         await _context.SaveChangesAsync(cancellationToken);
@@ -1420,7 +1437,8 @@ public class RefreshMediaMetadatasCommandHandler : IRequestHandler<RefreshMediaM
             {
                 MediaId = serie.Id,
                 Language = request.Language,
-                FallbackLanguage = request.FallbackLanguage
+                FallbackLanguage = request.FallbackLanguage,
+                PreferTmdbBackdrop = preferTmdbBackdrop
             },
             TargetEntityId = serie.Id,
             TargetEntityTypeName = nameof(BaseMedia),
