@@ -237,7 +237,7 @@ public partial class SettingsDevicePage
         var confirmed = await DialogService.ShowMessageBoxAsync(
             L["ClearAllPreferencesTitle"],
             L["ClearAllPreferencesMessage"],
-            yesText: L["ClearAllPreferences"],
+            yesText: L["ClearAllPreferences"], danger: true,
             cancelText: S["Cancel"],
             maxWidth: K7DialogMaxWidth.Small);
 

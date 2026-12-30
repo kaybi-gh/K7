@@ -3,7 +3,7 @@
 @using K7.Clients.Shared.Models
 @inject IStringLocalizer<LeaveSharedProfileDialog> L
 
-<div class="d-flex flex-col gap-4">
+<div class="k7-dialog-content">
     <p>@L["Prompt"]</p>
     <K7SettingRow Label="@L["NewHost"]">
         <K7Select TValue="Guid" @bind-Value="_newHostUserId" ToStringFunc="@FormatMember">

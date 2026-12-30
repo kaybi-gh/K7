@@ -15,12 +15,13 @@
 <div class="k7-dialog-actions">
     @if (!string.IsNullOrEmpty(CancelText))
     {
-        <K7Button OnClick="@(() => Dialog.Close(CancelResult is not null ? K7DialogResult.Ok(CancelResult) : K7DialogResult.Cancel()))">@CancelText</K7Button>
+        <K7Button data-initial-focus="@(StartsOnCancel ? "true" : null)"
+                  OnClick="@(() => Dialog.Close(CancelResult is not null ? K7DialogResult.Ok(CancelResult) : K7DialogResult.Cancel()))">@CancelText</K7Button>
     }
     @if (!string.IsNullOrEmpty(NoText))
     {
         <K7Button OnClick="@(() => Dialog.Close(K7DialogResult.Ok<bool?>(false)))">@NoText</K7Button>
     }
-    <K7Button Color="primary" Variant="filled" data-initial-focus
+    <K7Button Color="@(Danger ? "error" : "primary")" Variant="filled" data-initial-focus="@(StartsOnCancel ? null : "true")"
               OnClick="@(() => Dialog.Close(K7DialogResult.Ok<bool?>(true)))">@YesText</K7Button>
 </div>

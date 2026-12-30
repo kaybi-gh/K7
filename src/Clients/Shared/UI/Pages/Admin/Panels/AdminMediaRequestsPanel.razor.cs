@@ -491,7 +491,7 @@ public partial class AdminMediaRequestsPanel
         var confirmed = await DialogService.ShowMessageBoxAsync(
             L["DeleteTitle"],
             string.Format(L["DeleteMessage"], request.Title),
-            yesText: S["Delete"],
+            yesText: S["Delete"], danger: true,
             cancelText: S["Cancel"]);
 
         if (confirmed is not true)
@@ -535,7 +535,7 @@ public partial class AdminMediaRequestsPanel
         var confirmed = await DialogService.ShowMessageBoxAsync(
             L["DeleteIssueTitle"],
             string.Format(L["DeleteIssueMessage"], issue.Title),
-            yesText: S["Delete"],
+            yesText: S["Delete"], danger: true,
             cancelText: S["Cancel"]);
 
         if (confirmed is not true)

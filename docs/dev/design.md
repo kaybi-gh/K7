@@ -274,6 +274,10 @@ controls across a wide screen:
 - `.k7-dialog-paper` has a `--color-border-subtle` outline. Its header and its footer are told apart by the faded
   hairline of the lists (a gradient, not a border), and so are the rows and the sections inside: no line in a
   dialog uses `--color-border`.
+- In the footer of a dialog only the main action is filled: `Color="primary"`, or `Color="error"` when it deletes.
+  A button without a color (Cancel, Close) has no frame. A dialog starts on `data-initial-focus`, else on its first
+  control, else on its buttons; a touch screen stays on the cross, so that the keyboard does not open. A confirmation
+  that deletes passes `danger: true` to `ShowMessageBoxAsync`: red action, and it starts on Cancel.
 - `K7Alert` (callout) and the snackbar share one look, a tinted background with the icon of the tone, info in
   `--color-info`. They differ by what they are for: a callout stays in the page beside what it is about, a snackbar
   tells what just happened and goes away. The error of a field goes under the field, without a callout.

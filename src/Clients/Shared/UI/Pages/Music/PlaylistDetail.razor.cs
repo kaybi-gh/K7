@@ -278,7 +278,7 @@ public partial class PlaylistDetail
         var result = await DialogService.ShowMessageBoxAsync(
             L["DeleteDialogTitle"],
             $"{S["Delete"]} \u00ab {_playlist?.Title} \u00bb ?",
-            yesText: S["Delete"], cancelText: S["Cancel"]);
+            yesText: S["Delete"], danger: true, cancelText: S["Cancel"]);
 
         if (result == true)
         {

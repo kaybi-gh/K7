@@ -868,7 +868,7 @@ public partial class SettingsAccountPage
         var confirmed = await DialogService.ShowMessageBoxAsync(
             L["DeleteAccountTitle"],
             L["DeleteAccountConfirm"],
-            yesText: S["Confirm"], cancelText: S["Cancel"]);
+            yesText: S["Confirm"], danger: true, cancelText: S["Cancel"]);
 
         if (confirmed != true) return;
 

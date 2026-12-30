@@ -26,7 +26,8 @@ public static class K7DialogServiceExtensions
         string? noText = null,
         string? cancelText = null,
         string? icon = null,
-        K7DialogMaxWidth maxWidth = K7DialogMaxWidth.ExtraSmall)
+        K7DialogMaxWidth maxWidth = K7DialogMaxWidth.ExtraSmall,
+        bool danger = false)
     {
         var parameters = new K7DialogParameters();
         parameters["Message"] = message;
@@ -34,6 +35,7 @@ public static class K7DialogServiceExtensions
         parameters["NoText"] = noText;
         parameters["CancelText"] = cancelText;
         parameters["Icon"] = icon;
+        parameters["Danger"] = danger;
 
         var options = new K7DialogOptions { MaxWidth = maxWidth, FullWidth = true };
         var dialog = await service.ShowAsync<K7MessageBoxDialog>(title, parameters, options);

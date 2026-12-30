@@ -460,7 +460,7 @@ public partial class AdminLibrariesPanel
         var confirmed = await DialogService.ShowMessageBoxAsync(
             L["DeleteDialogTitle"],
             string.Format(L["DeleteDialogMessage"], library.Title),
-            yesText: L["DeleteConfirm"],
+            yesText: L["DeleteConfirm"], danger: true,
             cancelText: S["Cancel"]);
 
         if (confirmed is not true)

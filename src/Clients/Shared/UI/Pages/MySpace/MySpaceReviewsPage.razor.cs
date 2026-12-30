@@ -157,7 +157,7 @@ public partial class MySpaceReviewsPage
         var confirmed = await DialogService.ShowMessageBoxAsync(
             L["DeleteConfirmTitle"],
             string.Format(L["DeleteConfirmMessage"], mediaTitle),
-            yesText: S["Delete"],
+            yesText: S["Delete"], danger: true,
             cancelText: S["Cancel"]);
 
         if (confirmed != true)

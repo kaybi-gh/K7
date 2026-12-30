@@ -164,8 +164,19 @@ var SpatialNav = (function () {
         return null;
     }
 
-    // Where a layer starts: what it asks for with data-initial-focus, else its first control (the
-    // cross of a dialog).
+    // Where a dialog starts: its first control, or its buttons when that control is further down
+    // than what shows. A touch screen stays on the cross: a focused field opens the keyboard.
+    function dialogStartOf(dialog) {
+        if (!document.documentElement.classList.contains('platform-tv')
+            && window.matchMedia('(pointer: coarse)').matches) return null;
+        var content = dialog.querySelector('.k7-dialog-content');
+        var first = content && getFocusables(content)[0];
+        if (first && first.getBoundingClientRect().top < content.getBoundingClientRect().bottom) return first;
+        var actions = dialog.querySelector('.k7-dialog-actions');
+        return (actions && getFocusables(actions)[0]) || null;
+    }
+
+    // Where a layer starts: what it asks for with data-initial-focus, else its first control.
     function initialFocusOf(container) {
         var initial = container.querySelector('[data-initial-focus]');
         if (initial) {
@@ -174,7 +185,8 @@ var SpatialNav = (function () {
                 ? (container.querySelector(selector) || initial)
                 : initial;
         }
-        return getFocusables(container)[0] || null;
+        return (container.classList.contains('k7-dialog-backdrop') && dialogStartOf(container))
+            || getFocusables(container)[0] || null;
     }
 
     function autoFocusLayer(layer) {

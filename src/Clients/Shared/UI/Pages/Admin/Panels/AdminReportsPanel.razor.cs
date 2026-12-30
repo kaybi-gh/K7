@@ -265,7 +265,7 @@ public partial class AdminReportsPanel
         var confirmed = await DialogService.ShowMessageBoxAsync(
             HasActiveFilter ? L["DeleteResults"] : L["DeleteAll"],
             string.Format(HasActiveFilter ? L["DeleteResultsConfirm"] : L["DeleteAllConfirm"], _totalCount),
-            yesText: S["Delete"],
+            yesText: S["Delete"], danger: true,
             cancelText: S["Cancel"]);
         if (confirmed is not true)
             return;

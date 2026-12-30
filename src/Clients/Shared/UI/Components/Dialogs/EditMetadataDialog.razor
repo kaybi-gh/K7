@@ -423,7 +423,7 @@
     @if (_activeTab != ImagesTab || !_showImagesTab)
     {
         <K7Button Variant="text" OnClick="Cancel">@L["Cancel"]</K7Button>
-        <K7Button Variant="filled" OnClick="Submit" Disabled="@_isSubmitting">@L["Save"]</K7Button>
+        <K7Button Color="primary" Variant="filled" OnClick="Submit" Disabled="@_isSubmitting">@L["Save"]</K7Button>
     }
     else
     {

@@ -110,7 +110,7 @@ public partial class AdminLibraryGroupsPanel
         var confirmed = await DialogService.ShowMessageBoxAsync(
             L["DeleteConfirmTitle"],
             string.Format(L["DeleteConfirmMessage"], group.Title),
-            yesText: S["Delete"],
+            yesText: S["Delete"], danger: true,
             noText: S["Cancel"]);
 
         if (confirmed == true)

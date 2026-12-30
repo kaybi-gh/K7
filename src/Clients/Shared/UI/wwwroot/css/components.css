@@ -892,12 +892,26 @@ input.k7-range[data-sn-editing="true"] { outline: none !important; box-shadow: n
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: var(--space-4) var(--space-5);
+  padding: var(--space-3) var(--space-5);
   background: linear-gradient(to right, transparent, var(--color-border-subtle) 10%, var(--color-border-subtle) 90%, transparent) bottom / 100% 1px no-repeat;
   gap: var(--space-3);
   flex-shrink: 0;
 }
 .k7-dialog-title { font-size: var(--text-lg); font-weight: 600; margin: 0; flex: 1; }
+/* The cross and what sits beside it: the frame of the toolbar buttons. */
+.k7-dialog-header :is(.k7-icon-btn, .syncplay-dialog-tab-btn) {
+  box-sizing: border-box;
+  min-width: 40px;
+  height: 40px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  color: var(--color-text-secondary);
+  font-size: 1.25rem;
+}
+.k7-dialog-header .syncplay-dialog-tab-btn.active { color: var(--color-accent-text); }
+@media (hover: hover) {
+  .k7-dialog-header :is(.k7-icon-btn, .syncplay-dialog-tab-btn:not(.active)):hover { color: var(--color-text); }
+}
 /* The steps belong with the content below them: the header already draws the separator. */
 .k7-dialog-stepper-bar {
   flex-shrink: 0;
@@ -923,6 +937,26 @@ input.k7-range[data-sn-editing="true"] { outline: none !important; box-shadow: n
   padding: var(--space-3) var(--space-5);
   background: linear-gradient(to right, transparent, var(--color-border-subtle) 10%, var(--color-border-subtle) 90%, transparent) top / 100% 1px no-repeat;
   flex-shrink: 0;
+}
+.k7-dialog-actions .k7-btn {
+  box-sizing: border-box;
+  min-height: 40px;
+  margin-inline: 0;
+}
+/* Cancel and the other buttons without a color stay quiet: only the main action, or a
+   deletion, is filled. */
+.k7-dialog-actions .k7-btn--filled:not(.k7-btn--primary, .k7-btn--error, .k7-btn--success),
+.k7-dialog-actions .k7-btn--text:not(.k7-btn--primary, .k7-btn--error, .k7-btn--warning) {
+  background: transparent;
+  color: var(--color-text-secondary);
+}
+@media (hover: hover) {
+  .k7-dialog-actions .k7-btn--filled:not(.k7-btn--primary, .k7-btn--error, .k7-btn--success):hover:not(:disabled),
+  .k7-dialog-actions .k7-btn--text:not(.k7-btn--primary, .k7-btn--error, .k7-btn--warning):hover:not(:disabled) {
+    background: var(--color-surface-hover);
+    color: var(--color-text);
+    filter: none;
+  }
 }
 /* SyncPlay dialog header: view tabs and actions. Global on purpose: the dialog host renders
    the header, outside the dialog's own scoped styles. Same size, shape and hover as the icon
@@ -970,6 +1004,8 @@ input.k7-range[data-sn-editing="true"] { outline: none !important; box-shadow: n
   .k7-dialog-stepper-bar { padding: var(--space-3) var(--space-4) 0; }
   .k7-dialog-content { padding: var(--space-4); }
   .k7-dialog-actions { padding: var(--space-3) var(--space-4); flex-wrap: wrap; }
+  /* The buttons share the width, easy to reach with a thumb. */
+  .k7-dialog-actions > .k7-btn { flex: 1 1 0; min-width: max-content; }
 }
 
 /* ── Snackbar / Toast ────────────────────────────────────────────────────────── */

@@ -281,7 +281,7 @@ public partial class AdminNotificationsPanel
         var result = await DialogService.ShowMessageBoxAsync(
             L["DeleteSelectedTitle"],
             string.Format(L["DeleteSelectedMessage"], count),
-            yesText: S["Delete"],
+            yesText: S["Delete"], danger: true,
             cancelText: S["Cancel"]);
 
         if (result != true)

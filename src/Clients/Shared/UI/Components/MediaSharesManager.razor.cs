@@ -202,7 +202,7 @@ public partial class MediaSharesManager
         var confirmed = await DialogService.ShowMessageBoxAsync(
             L["RevokeConfirmTitle"],
             string.Format(L["RevokeConfirmMessage"], share.MediaTitle),
-            yesText: L["ActionRevoke"],
+            yesText: L["ActionRevoke"], danger: true,
             noText: S["Cancel"]);
 
         if (confirmed != true)
@@ -225,7 +225,7 @@ public partial class MediaSharesManager
         var confirmed = await DialogService.ShowMessageBoxAsync(
             L["DeleteConfirmTitle"],
             string.Format(L["DeleteConfirmMessage"], share.MediaTitle),
-            yesText: S["Delete"],
+            yesText: S["Delete"], danger: true,
             noText: S["Cancel"]);
 
         if (confirmed != true)

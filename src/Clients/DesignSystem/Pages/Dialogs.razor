@@ -261,6 +261,7 @@
         p.Add(x => x.YesText, "Delete");
         p.Add(x => x.NoText, "No");
         p.Add(x => x.CancelText, "Cancel");
+        p.Add(x => x.Danger, true);
         var reference = await DialogService.ShowAsync<K7MessageBoxDialog>("Confirm deletion", p);
         var result = await reference.Result;
         if (!result.Canceled && result.Data is bool confirmed)

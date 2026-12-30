@@ -494,7 +494,7 @@ public partial class AdminPlaybackHistoryPanel : IAsyncDisposable
         var confirmed = await DialogService.ShowMessageBoxAsync(
             L["DeleteTitle"],
             string.Format(item.SharedProfileId is null ? L["DeleteConfirm"] : L["DeleteSharedConfirm"], title),
-            yesText: S["Delete"],
+            yesText: S["Delete"], danger: true,
             cancelText: S["Cancel"]);
 
         if (confirmed != true)
@@ -522,7 +522,7 @@ public partial class AdminPlaybackHistoryPanel : IAsyncDisposable
         var confirmed = await DialogService.ShowMessageBoxAsync(
             L["DeleteSelectedTitle"],
             string.Format(L["DeleteSelectedConfirm"], items.Count),
-            yesText: S["Delete"],
+            yesText: S["Delete"], danger: true,
             cancelText: S["Cancel"]);
 
         if (confirmed != true)

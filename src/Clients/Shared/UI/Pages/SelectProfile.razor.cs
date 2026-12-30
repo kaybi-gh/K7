@@ -988,7 +988,7 @@ public partial class SelectProfile : IAsyncDisposable
             var confirmed = await DialogService.ShowMessageBoxAsync(
                 L["RemoveUserTitle"],
                 string.Format(L["RemoveUserConfirm"], name),
-                yesText: L["RemoveProfile"],
+                yesText: L["RemoveProfile"], danger: true,
                 cancelText: S["Cancel"]);
             if (confirmed != true)
                 return;
@@ -1003,7 +1003,7 @@ public partial class SelectProfile : IAsyncDisposable
             var confirmed = await DialogService.ShowMessageBoxAsync(
                 L["RemoveGroupTitle"],
                 string.Format(L["RemoveGroupConfirm"], group.Name),
-                yesText: L["RemoveProfile"],
+                yesText: L["RemoveProfile"], danger: true,
                 cancelText: S["Cancel"]);
             if (confirmed != true)
                 return;

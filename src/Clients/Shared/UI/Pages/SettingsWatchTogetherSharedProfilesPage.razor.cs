@@ -175,7 +175,7 @@ public partial class SettingsWatchTogetherSharedProfilesPage
                 var confirmed = await DialogService.ShowMessageBoxAsync(
                     L["LeaveTitle"],
                     L["LeaveDeletesGroup"],
-                    yesText: L["Leave"],
+                    yesText: L["Leave"], danger: true,
                     cancelText: S["Cancel"]);
                 if (confirmed != true)
                     return;
@@ -203,7 +203,7 @@ public partial class SettingsWatchTogetherSharedProfilesPage
                 var confirmed = await DialogService.ShowMessageBoxAsync(
                     L["LeaveTitle"],
                     string.Format(L["LeaveConfirm"], group.Name),
-                    yesText: L["Leave"],
+                    yesText: L["Leave"], danger: true,
                     cancelText: S["Cancel"]);
                 if (confirmed != true)
                     return;

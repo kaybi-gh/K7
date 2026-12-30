@@ -599,7 +599,7 @@ public partial class AdminBackgroundTasksPanel : IDisposable
         var confirmed = await DialogService.ShowMessageBoxAsync(
             L["DeleteTitle"],
             string.Format(L["DeleteMessage"], GetTaskTypeLabel(task.Name)),
-            yesText: L["DeleteConfirm"],
+            yesText: L["DeleteConfirm"], danger: true,
             cancelText: S["Cancel"]);
 
         if (confirmed is not true)

@@ -12,4 +12,9 @@ public partial class K7MessageBoxDialog
     [Parameter] public string? NoText { get; set; }
     [Parameter] public string? CancelText { get; set; }
     [Parameter] public object? CancelResult { get; set; }
+
+    /// <summary>What is confirmed deletes something: the button is red and the dialog starts on Cancel.</summary>
+    [Parameter] public bool Danger { get; set; }
+
+    private bool StartsOnCancel => Danger && !string.IsNullOrEmpty(CancelText);
 }

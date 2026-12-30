@@ -61,7 +61,7 @@
     </div>
     <div class="k7-dialog-actions">
         <K7Button OnClick="Cancel">@L["Cancel"]</K7Button>
-        <K7Button Color="warning" Variant="filled" OnClick="Submit"
+        <K7Button Color="error" Variant="filled" OnClick="Submit"
                    Disabled="@(!_targetUserId.HasValue || _isSubmitting)">
             @if (_isSubmitting)
             {

@@ -615,7 +615,7 @@ public partial class CollectionDetailPage
         var result = await DialogService.ShowMessageBoxAsync(
             L["DeleteConfirmTitle"],
             L["DeleteConfirmMessage"],
-            yesText: S["Delete"], cancelText: S["Cancel"]);
+            yesText: S["Delete"], danger: true, cancelText: S["Cancel"]);
 
         if (result != true) return;
 

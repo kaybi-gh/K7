@@ -82,7 +82,7 @@ public partial class CustomThemeList
         var confirmed = await DialogService.ShowMessageBoxAsync(
             L["DeleteThemeTitle"],
             string.Format(L[Server ? "DeleteServerThemeMessage" : "DeleteThemeMessage"], theme.Name),
-            yesText: S["Delete"],
+            yesText: S["Delete"], danger: true,
             cancelText: S["Cancel"]);
         if (confirmed is true)
             await OnDeleted.InvokeAsync(theme);

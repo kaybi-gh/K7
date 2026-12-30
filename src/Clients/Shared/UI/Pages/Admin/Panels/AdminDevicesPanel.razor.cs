@@ -150,7 +150,7 @@ public partial class AdminDevicesPanel
         var result = await DialogService.ShowMessageBoxAsync(
             L["DeleteDeviceTitle"],
             L["DeleteDeviceConfirmation"],
-            yesText: L["Delete"],
+            yesText: L["Delete"], danger: true,
             cancelText: L["Cancel"]);
 
         if (result is not true)
@@ -178,7 +178,7 @@ public partial class AdminDevicesPanel
         var result = await DialogService.ShowMessageBoxAsync(
             L["DeleteSelectedTitle"],
             string.Format(L["DeleteSelectedMessage"], count),
-            yesText: S["Delete"],
+            yesText: S["Delete"], danger: true,
             cancelText: S["Cancel"]);
 
         if (result != true)

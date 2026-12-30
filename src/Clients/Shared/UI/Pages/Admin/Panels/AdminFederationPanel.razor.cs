@@ -348,7 +348,7 @@ public partial class AdminFederationPanel : IDisposable
         var confirmed = await DialogService.ShowMessageBoxAsync(
             L["DeleteTitle"],
             string.Format(L["DeleteMessage"], peer.BaseUrl),
-            yesText: L["DeleteConfirm"],
+            yesText: L["DeleteConfirm"], danger: true,
             cancelText: L["Cancel"]);
 
         if (confirmed is not true)
@@ -371,7 +371,7 @@ public partial class AdminFederationPanel : IDisposable
         var confirmed = await DialogService.ShowMessageBoxAsync(
             L["RevokeTitle"],
             string.Format(L["RevokeMessage"], peer.BaseUrl),
-            yesText: L["RevokeConfirm"],
+            yesText: L["RevokeConfirm"], danger: true,
             cancelText: L["Cancel"]);
 
         if (confirmed is not true)

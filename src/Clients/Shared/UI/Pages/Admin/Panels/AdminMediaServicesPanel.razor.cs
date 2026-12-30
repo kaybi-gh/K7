@@ -280,7 +280,7 @@ public partial class AdminMediaServicesPanel
             uses.Count == 0
                 ? string.Format(L["DeleteMessage"], service.Name)
                 : string.Format(L["DeleteMessageUsed"], service.Name, string.Join(", ", uses)),
-            yesText: L["Delete"],
+            yesText: L["Delete"], danger: true,
             cancelText: S["Cancel"]);
         if (confirmed is not true)
             return;
