@@ -184,13 +184,40 @@
     max-width: 100%;
 }
 
+/* The film or the episode on two lines at most, then the year or the series and the number. */
 .video-player-media-title {
-    font-size: var(--text-lg);
-    font-weight: 600;
-    color: white;
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
     flex: 1;
     min-width: 0;
+    max-width: 56rem;
+    color: white;
+    line-height: 1.25;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+
+.video-player-media-title__main {
+    display: -webkit-box;
+    overflow: hidden;
+    font-size: var(--text-lg);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+}
+
+.video-player-media-title--long .video-player-media-title__main {
+    font-size: var(--text-base);
+}
+
+.video-player-media-title__detail {
+    overflow: hidden;
+    font-size: var(--text-sm);
+    opacity: 0.75;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
     .controls-bar.bottom {

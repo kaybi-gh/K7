@@ -165,7 +165,7 @@ public sealed partial class NativeVideoPlayerOverlay
 
         var showLogo = _logoImage.Source is not null;
         _logoImage.IsVisible = showLogo;
-        _titleLabel.IsVisible = !showLogo;
+        _titleBlock.IsVisible = !showLogo;
         if (!showLogo)
             return;
 

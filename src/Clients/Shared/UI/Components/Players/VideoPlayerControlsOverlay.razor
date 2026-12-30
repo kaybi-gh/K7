@@ -52,7 +52,14 @@
             }
             else if (!string.IsNullOrWhiteSpace(PlayerService.Source?.Title))
             {
-                <span class="video-player-media-title truncate">@PlayerService.Source.Title</span>
+                var title = VideoPlayerTitleHelper.Split(PlayerService.Source.Title);
+                <div class="video-player-media-title @(title.IsLong ? "video-player-media-title--long" : null)">
+                    <span class="video-player-media-title__main">@title.Main</span>
+                    @if (title.Detail is not null)
+                    {
+                        <span class="video-player-media-title__detail">@title.Detail</span>
+                    }
+                </div>
             }
         </div>
     </div>

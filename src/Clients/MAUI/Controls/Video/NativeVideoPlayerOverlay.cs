@@ -80,7 +80,12 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
     private bool _centerControlsEnabled;
     private HorizontalStackLayout? _bottomLeft;
     private HorizontalStackLayout? _bottomRight;
+    private const double TitleFontSize = 18;
+    private const double LongTitleFontSize = 16;
+    private string? _shownTitle;
     private readonly Label _titleLabel = new();
+    private readonly Label _titleDetailLabel = new();
+    private readonly VerticalStackLayout _titleBlock = new() { Spacing = 2 };
     private readonly Label _timeLabel = new();
     private int _tvChromeFocusIndex;
     private bool _tvFocusOnSeekBar;
@@ -1296,15 +1301,36 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
         back.Clicked += (_, _) => ClosePlayer();
         _backButton = back;
         _titleLabel.TextColor = Colors.White;
-        _titleLabel.FontSize = 18;
+        _titleLabel.FontSize = TitleFontSize;
+        _titleLabel.MaxLines = 2;
         _titleLabel.LineBreakMode = LineBreakMode.TailTruncation;
-        _titleLabel.VerticalOptions = LayoutOptions.Center;
-        _titleLabel.Margin = new Thickness(12, 0, 0, 0);
-        Grid.SetColumn(_titleLabel, 1);
+        _titleDetailLabel.TextColor = Colors.White;
+        _titleDetailLabel.FontSize = 14;
+        _titleDetailLabel.Opacity = 0.75;
+        _titleDetailLabel.LineBreakMode = LineBreakMode.TailTruncation;
+        _titleBlock.VerticalOptions = LayoutOptions.Center;
+        _titleBlock.Margin = new Thickness(12, 0, 0, 0);
+        _titleBlock.Children.Add(_titleLabel);
+        _titleBlock.Children.Add(_titleDetailLabel);
+        Grid.SetColumn(_titleBlock, 1);
         _topBar.Children.Add(back);
-        _topBar.Children.Add(_titleLabel);
+        _topBar.Children.Add(_titleBlock);
         Grid.SetColumn(_logoImage, 1);
         _topBar.Children.Add(_logoImage);
+    }
+
+    // Same two lines as the web player.
+    private void ShowTitle(string? text)
+    {
+        if (text == _shownTitle)
+            return;
+
+        _shownTitle = text;
+        var title = VideoPlayerTitleHelper.Split(text);
+        _titleLabel.Text = title.Main;
+        _titleLabel.FontSize = title.IsLong ? LongTitleFontSize : TitleFontSize;
+        _titleDetailLabel.Text = title.Detail ?? string.Empty;
+        _titleDetailLabel.IsVisible = title.Detail is not null;
     }
 
     private void BuildBottomBar()
@@ -1902,7 +1928,7 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
                 DisposeSpriteBitmap();
             }
 
-            _titleLabel.Text = source.Title ?? string.Empty;
+            ShowTitle(source.Title);
             RefreshSkinArtwork();
             _ = RefreshSegmentsAsync();
             RefreshSeekChapters();
@@ -2035,7 +2061,7 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
         _fullscreenButton.Text = _player.IsFullScreen
             ? NativePlayerGlyphs.FullscreenExit
             : NativePlayerGlyphs.FullscreenEnter;
-        _titleLabel.Text = _player.Source?.Title ?? string.Empty;
+        ShowTitle(_player.Source?.Title);
         _syncPlayButton.IsVisible = _syncPlay?.IsInGroup == true;
         _castButton.IsVisible = HasAnyCastOrRemoteDevice();
         UpdateTimeLabel();
