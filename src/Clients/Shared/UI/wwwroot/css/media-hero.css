@@ -564,6 +564,20 @@ html[data-theme="default-light"] .media-hero-name {
         height: 97% !important;
     }
 
+    /* The seasons show whole under the title, their names included: the overview and the
+       margins give way. The placeholder follows the same rules. */
+    html.platform-tv .serie-page.serie-page .media-hero-main > .media-hero {
+        padding-bottom: var(--space-3);
+    }
+
+    html.platform-tv .serie-page.serie-page .media-hero-main > :is(.serie-seasons-area, .media-hero-skeleton__seasons) {
+        padding-bottom: var(--space-4);
+    }
+
+    html.platform-tv .serie-page.serie-page .media-hero-body p.serie-overview {
+        -webkit-line-clamp: 2;
+    }
+
     /* As many lines as the overview keeps at each size. */
     .media-pages--size-half .media-hero-skeleton__text-line:nth-child(n + 4),
     .media-pages--size-third .media-hero-skeleton__text-line:nth-child(n + 3) {
