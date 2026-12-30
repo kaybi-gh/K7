@@ -235,6 +235,8 @@ public partial class SerieSeason : IAsyncDisposable
             apiClient);
         _dominantColor = backdropPicture?.DominantColor;
         MediaBackdropMemory.Remember(SerieId, _backdropUrl, _dominantColor);
+        // The picture does not wait for the episodes.
+        StateHasChanged();
 
         _logoUrl = apiClient.GetAbsoluteUri(
             serie.Pictures?.FirstOrDefault(p => p.Type == MetadataPictureType.Logo)

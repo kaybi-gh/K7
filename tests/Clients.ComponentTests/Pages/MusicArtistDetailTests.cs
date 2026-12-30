@@ -130,6 +130,22 @@ public class MusicArtistDetailTests
     }
 
     [Test]
+    public void Page_ShouldShowThePictureAtOnce_WhenTheTracksAreStillLoading()
+    {
+        using var ctx = CreateContext();
+        SetArtist(Picture(MetadataPictureType.Backdrop, "fanart", "#445566"));
+        _medias.GetArtistTopTracksAsync(_artistId, Arg.Any<CancellationToken>())
+            .Returns(new TaskCompletionSource<IReadOnlyList<LiteMusicTrackDto>>().Task);
+
+        var cut = RenderPage(ctx);
+
+        cut.WaitForAssertion(() => cut.FindComponent<Stub<MediaPageBackdrop>>().Instance.Parameters.Get(backdrop => backdrop.ImageUrl)
+            .Should().StartWith("https://k7.test/pictures/fanart"));
+        cut.Find("[aria-busy=true]").Should().NotBeNull();
+        cut.FindAll(".media-hero-title").Should().BeEmpty();
+    }
+
+    [Test]
     public void Page_ShouldKeepThePortraitBehindIt_WhenTheServerHasNoWidePicture()
     {
         using var ctx = CreateContext();

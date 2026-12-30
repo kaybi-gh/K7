@@ -694,11 +694,7 @@ public partial class MediaCard : IDisposable
     }
 
     // Before anything awaits: the page of the media is built right after the click.
-    private void RememberBackdrop()
-    {
-        if (Model is { MediaType: MediaType.Movie or MediaType.Serie, SoftHeroBackdrop: false })
-            MediaBackdropMemory.Remember(Model.Id, Model.BackdropUrl, Model.BackdropColor);
-    }
+    private void RememberBackdrop() => MediaBackdropMemory.RememberCard(Model, Href);
 
     private Task NotifyFocusedAsync() =>
         OnFocused.HasDelegate ? OnFocused.InvokeAsync() : Task.CompletedTask;

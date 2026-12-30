@@ -1,3 +1,7 @@
+using System.Globalization;
+using K7.Clients.Shared.Models;
+using K7.Server.Domain.Enums;
+
 namespace K7.Clients.Shared.UI.Helpers;
 
 /// <summary>
@@ -24,6 +28,41 @@ internal static class MediaBackdropMemory
     {
         if (Guid.TryParse(serieId, out var id))
             Store(EpisodeKey(id, seasonNumber, episodeNumber), url, color);
+    }
+
+    /// <summary>The same, from the address of the page: a card of the home feed does not hold the numbers apart.</summary>
+    public static void RememberEpisodePage(string? href, string? url, string? color = null)
+    {
+        var parts = href?.Split('?', '#')[0].Split('/', StringSplitOptions.RemoveEmptyEntries);
+        if (parts is ["series", var serieId, "seasons", var season, "episodes", var episode]
+            && int.TryParse(season, CultureInfo.InvariantCulture, out var seasonNumber)
+            && int.TryParse(episode, CultureInfo.InvariantCulture, out var episodeNumber))
+            RememberEpisode(serieId, seasonNumber, episodeNumber, url, color);
+    }
+
+    /// <summary>What a card or the home banner knows of the page it opens.</summary>
+    public static void RememberCard(MediaCardViewModel card, string? href)
+    {
+        switch (card)
+        {
+            // Blurred on the page: the sharp picture must not show first.
+            case { SoftHeroBackdrop: true }:
+                break;
+            case { MediaType: MediaType.Movie or MediaType.Serie }:
+                Remember(card.Id, card.BackdropUrl, card.BackdropColor);
+                break;
+            // The page of a season shows the picture of its series.
+            case { MediaType: MediaType.SerieSeason } when Find(card.ParentId) is null:
+                Remember(card.ParentId, card.BackdropUrl, card.BackdropColor);
+                break;
+            case { MediaType: MediaType.SerieEpisode }:
+                RememberEpisodePage(href, card.BackdropUrl, card.BackdropColor);
+                break;
+            // Not an artist: its card only knows the portrait, and the page shows a wide picture when there is one.
+            case { MediaType: MediaType.MusicAlbum }:
+                Remember(card.Id, card.PictureUrl, card.BackdropColor);
+                break;
+        }
     }
 
     public static string? Find(string? mediaId) =>

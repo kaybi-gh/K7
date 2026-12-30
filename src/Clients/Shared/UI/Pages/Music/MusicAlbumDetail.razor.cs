@@ -83,7 +83,11 @@ public partial class MusicAlbumDetail : IDisposable
     private async Task LoadAlbumAsync(bool isBackgroundRefresh = false, bool isPicturesRefresh = false)
     {
         if (!isBackgroundRefresh && !isPicturesRefresh)
+        {
             _loading = true;
+            // The cover its card already showed, if any; never the one of another album.
+            (_coverUrl, _coverDominantColor) = (MediaBackdropMemory.Find(Id), MediaBackdropMemory.FindColor(Id));
+        }
 
         if (!isBackgroundRefresh && !isPicturesRefresh)
         {

@@ -113,6 +113,9 @@ public partial class MusicArtistDetail : IAsyncDisposable
         {
             _loading = true;
             _loadFailed = false;
+            // What an earlier visit showed; never the picture of another artist.
+            (_backdropUrl, _backdropHighResUrl) = (MediaBackdropMemory.Find(Id), null);
+            _dominantColor = MediaBackdropMemory.FindColor(Id);
         }
 
         // An address that names no artist is an artist the server does not have.
@@ -167,6 +170,11 @@ public partial class MusicArtistDetail : IAsyncDisposable
             _artistUserRating = GetUserRating(artist.Ratings);
 
             ApplyArtistPictures(artist, isPicturesRefresh ? DateTimeOffset.UtcNow : artist.LastMetadataRefreshedAt, isPicturesRefresh);
+            if (!isPicturesRefresh)
+                MediaBackdropMemory.Remember(Id, _backdropUrl, _dominantColor);
+
+            // The picture does not wait for the tracks and the similar artists.
+            StateHasChanged();
 
             if (isPicturesRefresh)
             {

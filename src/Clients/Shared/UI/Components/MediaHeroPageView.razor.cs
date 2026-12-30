@@ -21,6 +21,7 @@ public partial class MediaHeroPageView : IAsyncDisposable
 
     private ElementReference _scrollRoot;
     private bool _scrollInitialized;
+    private bool _scrollRootShared;
     private bool _initialFocusApplied;
 
     [Inject] private IK7DialogService DialogService { get; set; } = default!;
@@ -103,6 +104,7 @@ public partial class MediaHeroPageView : IAsyncDisposable
         {
             _scrollInitialized = false;
             _initialFocusApplied = false;
+            _scrollRootShared = false;
         }
     }
 
@@ -110,6 +112,14 @@ public partial class MediaHeroPageView : IAsyncDisposable
     {
         if (Loading || Missing)
             return;
+
+        // The element that scrolls is known once it is rendered: a second render hands it to the
+        // backdrop, which darkens as the page scrolls.
+        if (!_scrollRootShared)
+        {
+            _scrollRootShared = true;
+            StateHasChanged();
+        }
 
         if (HasBelowContent)
         {

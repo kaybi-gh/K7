@@ -112,9 +112,15 @@
         }
     </div>
 }
-else if (_loading)
+else if (_loading || _season is not null)
 {
-    <ListPageView Kind="MediaPageKind.Season" Loading="true">
+    <ListPageView Kind="MediaPageKind.Season"
+                  Loading="_loading"
+                  Class="season-page"
+                  BackdropUrl="@(_backdropHighResUrl ?? _backdropUrl)"
+                  DominantColor="@_dominantColor"
+                  Title="@SeasonName(SeasonNumber)"
+                  BarSubtitle="@_season?.SerieTitle">
         <LoadingContent>
             <div class="season-episodes">
                 @for (var i = 0; i < 6; i++)
@@ -132,18 +138,8 @@ else if (_loading)
                 }
             </div>
         </LoadingContent>
-    </ListPageView>
-}
-else if (_season is not null)
-{
-    <ListPageView Kind="MediaPageKind.Season"
-                  Class="season-page"
-                  BackdropUrl="@(_backdropHighResUrl ?? _backdropUrl)"
-                  DominantColor="@_dominantColor"
-                  Title="@SeasonName(SeasonNumber)"
-                  BarSubtitle="@_season.SerieTitle">
         <TitleContent>
-            <a class="season-serie focusable" href="@($"/series/{SerieId}")" aria-label="@_season.SerieTitle">
+            <a class="season-serie focusable" href="@($"/series/{SerieId}")" aria-label="@_season!.SerieTitle">
                 <K7Image Class="season-logo" ObjectFit="scale-down" Src="@_logoUrl" Alt="">
                     <FallbackContent>
                         <span class="season-serie-name">@_season.SerieTitle</span>
@@ -181,10 +177,10 @@ else if (_season is not null)
             @if (_canRate)
             {
                 <div class="list-page-rating list-page-wide-only">
-                    <RatingStars MediaId="_season.Id" Value="_seasonUserRating" ValueChanged="@(v => _seasonUserRating = v)" Size="md" />
+                    <RatingStars MediaId="_season!.Id" Value="_seasonUserRating" ValueChanged="@(v => _seasonUserRating = v)" Size="md" />
                 </div>
             }
-            @if (!string.IsNullOrEmpty(_season.Overview))
+            @if (!string.IsNullOrEmpty(_season!.Overview))
             {
                 <div class="season-overview overview-clickable focusable"
                      tabindex="0"
@@ -217,7 +213,7 @@ else if (_season is not null)
                         </ActivatorContent>
                         <ChildContent>
                             <div class="list-page-rating-sheet">
-                                <RatingStars MediaId="_season.Id" Value="_seasonUserRating" ValueChanged="@(v => _seasonUserRating = v)" Size="lg" />
+                                <RatingStars MediaId="_season!.Id" Value="_seasonUserRating" ValueChanged="@(v => _seasonUserRating = v)" Size="lg" />
                             </div>
                         </ChildContent>
                     </K7Menu>

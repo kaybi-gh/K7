@@ -13,30 +13,28 @@
 @* The page of an artist in the frame of the other media pages: a picture behind, a hero with
    what there is to do, then the albums, the members and the tracks under it. The appearance
    settings of its kind of page shape it like the page of a movie. *@
-@if (_loading)
-{
-    <MediaHeroPageView Loading="true" SkeletonOverviewLines="0" Class="artist-page" />
-}
-else if (_artist is not null)
+@if (_loading || _artist is not null)
 {
     <MediaHeroPageView Class="artist-page"
-                       Title="@_artist.Title"
+                       Loading="_loading"
+                       SkeletonOverviewLines="0"
+                       Title="@_artist?.Title"
                        PosterUrl="@_portraitUrl"
                        SquarePoster="true"
                        BackdropUrl="@_backdropUrl"
                        BackdropHighResUrl="@_backdropHighResUrl"
                        DominantColor="@_dominantColor"
-                       Overview="@_artist.Biography"
+                       Overview="@_artist?.Biography"
                        HasBelowContent="HasBelowContent">
         <Facts>
             <div class="movie-meta-chips">
                 @if (_canRate)
                 {
                     <div class="artist-user-rating" @onclick:stopPropagation="true">
-                        <RatingStars MediaId="_artist.Id" Value="_artistUserRating" Size="md" />
+                        <RatingStars MediaId="_artist!.Id" Value="_artistUserRating" Size="md" />
                     </div>
                 }
-                @if (!string.IsNullOrWhiteSpace(_artist.Country))
+                @if (!string.IsNullOrWhiteSpace(_artist!.Country))
                 {
                     <K7Chip Variant="outlined" Size="sm" Icon="@Phosphor.Globe" Text="@_artist.Country" />
                 }
@@ -70,11 +68,11 @@ else if (_artist is not null)
             <div class="media-hero-actions-secondary">
                 @if (_tracks.Count > 0)
                 {
-                    <DownloadAllButton Items="GetDownloadRequests()" Label="@_artist.Title" />
+                    <DownloadAllButton Items="GetDownloadRequests()" Label="@_artist!.Title" />
                 }
                 @if (_musicIntelligenceAvailable || _isAdmin || _canReportIssues)
                 {
-                    <MediaPageMenu MediaId="_artist.Id"
+                    <MediaPageMenu MediaId="_artist!.Id"
                                    MediaType="K7.Server.Domain.Enums.MediaType.MusicArtist"
                                    MediaTitle="@_artist.Title"
                                    IsAdmin="_isAdmin">

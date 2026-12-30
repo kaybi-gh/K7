@@ -5,13 +5,7 @@
 @* The frame of a media page with a hero: a picture behind, the name and what there is to do
    over it, then rows under it. The page of an artist of the catalog and the pages of the
    titles the server does not have both fill it. *@
-@if (Loading)
-{
-    <div class="movie-page @Class" aria-busy="true">
-        <MediaHeroSkeleton DetailLayout="true" ShowCast="false" OverviewLines="SkeletonOverviewLines" />
-    </div>
-}
-else if (Missing)
+@if (Missing && !Loading)
 {
     <div class="media-hero-missing page-scrollable" data-testid="media-hero-missing">
         <K7BackButton />
@@ -21,11 +15,22 @@ else if (Missing)
 else
 {
     <div class="movie-page @Class"
-         style="@DominantColorCss.ToVariableStyle("--media-dominant-color", DominantColor)">
-        <MediaPageBackdrop ImageUrl="@BackdropUrl"
-                           HighResImageUrl="@BackdropHighResUrl"
-                           DominantColor="@DominantColor"
-                           ScrollTarget="@_scrollRoot" />
+         style="@DominantColorCss.ToVariableStyle("--media-dominant-color", DominantColor)"
+         aria-busy="@(Loading ? "true" : null)">
+        @* Outside of the loading switch: the picture shows as soon as it is known, and stays when the details arrive. *@
+        @if (!Loading || !string.IsNullOrEmpty(BackdropUrl))
+        {
+            <MediaPageBackdrop ImageUrl="@BackdropUrl"
+                               HighResImageUrl="@BackdropHighResUrl"
+                               DominantColor="@DominantColor"
+                               ScrollTarget="@_scrollRoot" />
+        }
+        @if (Loading)
+        {
+            <MediaHeroSkeleton DetailLayout="true" ShowCast="false" OverviewLines="SkeletonOverviewLines" />
+        }
+        else
+        {
         @* Moving down from the actions with the keyboard or a remote brings what is under the
            hero into view, moving back up returns to it. *@
         <div @ref="_scrollRoot"
@@ -104,5 +109,6 @@ else
                 </MediaPageContent>
             }
         </div>
+        }
     </div>
 }

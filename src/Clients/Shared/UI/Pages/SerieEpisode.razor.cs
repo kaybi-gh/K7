@@ -166,7 +166,7 @@ public partial class SerieEpisode : IAsyncDisposable
                 return;
 
             _indexedFile = _episode.IndexedFiles?.FirstOrDefault();
-            UpdateStillFromEpisode(isPicturesRefresh ? DateTimeOffset.UtcNow : _episode.LastMetadataRefreshedAt);
+            UpdateStill(_episode.Pictures, isPicturesRefresh ? DateTimeOffset.UtcNow : null);
 
             if (isBackgroundRefresh)
                 Snackbar.Add(S["RefreshMetadataCompleted"], K7Severity.Success);
@@ -177,17 +177,18 @@ public partial class SerieEpisode : IAsyncDisposable
 
         _tvScrollInitialized = false;
         _initialFocusApplied = false;
-        (_canExclude, _isAdmin) = await MediaCardExcludeActions.LoadPermissionsAsync(FeatureAccess);
-        _canSetWatchState = await WatchStateActions.CanSetWatchStateAsync(FeatureAccess);
-        _canRate = await FeatureAccess.HasCapabilityAsync(Capability.CanRate);
-
         _loading = true;
         _episode = null;
-        // The picture its card already showed, if any; never the one of another episode.
+        // Before the first await: it is what the first render shows. The picture its card already
+        // showed, if any; never the one of another episode.
         _stillUrl = MediaBackdropMemory.FindEpisode(SerieId, SeasonNumber, EpisodeNumber);
         _useHdStillBackdrop = _stillUrl is not null;
         _dominantColor = MediaBackdropMemory.FindEpisodeColor(SerieId, SeasonNumber, EpisodeNumber);
         StateHasChanged();
+
+        (_canExclude, _isAdmin) = await MediaCardExcludeActions.LoadPermissionsAsync(FeatureAccess);
+        _canSetWatchState = await WatchStateActions.CanSetWatchStateAsync(FeatureAccess);
+        _canRate = await FeatureAccess.HasCapabilityAsync(Capability.CanRate);
 
         if (!Guid.TryParse(SerieId, out var serieId))
         {
@@ -241,6 +242,10 @@ public partial class SerieEpisode : IAsyncDisposable
             return;
         }
 
+        // The season already knows the picture: no wait for the details of the episode.
+        UpdateStill(liteEpisode.Pictures);
+        StateHasChanged();
+
         var media = await k7ServerService.GetMediaAsync(liteEpisode.Id);
         _episode = media as SerieEpisodeDto;
         if (_episode is null)
@@ -254,7 +259,7 @@ public partial class SerieEpisode : IAsyncDisposable
         _episodeUserRating = GetUserRating(_episode.Ratings);
         _pageTitle = $"{_episode.SerieTitle} - S{SeasonNumber:00}E{EpisodeNumber:00} - {_episode.Title}";
 
-        UpdateStillFromEpisode(_episode.LastMetadataRefreshedAt);
+        UpdateStill(_episode.Pictures);
         SetupMetadataRefreshWatcher(_episode.Id);
 
         var navigableEpisodes = episodes
@@ -285,13 +290,11 @@ public partial class SerieEpisode : IAsyncDisposable
             () => LoadEpisodeAsync(isPicturesRefresh: true));
     }
 
-    private void UpdateStillFromEpisode(DateTimeOffset? cacheVersion = null)
+    // No cache buster on the first paint: the picture of the card, already loaded, is reused.
+    private void UpdateStill(IReadOnlyList<MetadataPictureDto>? pictures, DateTimeOffset? cacheVersion = null)
     {
-        if (_episode is null)
-            return;
-
-        var still = _episode.Pictures?.FirstOrDefault(p => p.Type == MetadataPictureType.Still)
-                    ?? _episode.Pictures?.FirstOrDefault();
+        var still = pictures?.FirstOrDefault(p => p.Type == MetadataPictureType.Still)
+                    ?? pictures?.FirstOrDefault();
         _useHdStillBackdrop = MetadataPictureDisplayHelper.IsHdStill(still);
         var stillUri = apiClient.GetAbsoluteUri(
             still?.GetUri(MetadataPictureDisplayHelper.SizeFor(ImageDisplayRole.Hero))?.OriginalString)?.AbsoluteUri;
@@ -406,7 +409,7 @@ public partial class SerieEpisode : IAsyncDisposable
         {
             var media = await k7ServerService.GetMediaAsync(_episode.Id, bypassCache: true);
             _episode = media as SerieEpisodeDto;
-            UpdateStillFromEpisode(DateTimeOffset.UtcNow);
+            UpdateStill(_episode?.Pictures, DateTimeOffset.UtcNow);
         }
     }
 
@@ -536,7 +539,7 @@ public partial class SerieEpisode : IAsyncDisposable
         var media = await k7ServerService.GetMediaAsync(_episode.Id, bypassCache: true);
         _episode = media as SerieEpisodeDto;
         _indexedFile = _episode?.IndexedFiles?.FirstOrDefault();
-        UpdateStillFromEpisode(DateTimeOffset.UtcNow);
+        UpdateStill(_episode?.Pictures, DateTimeOffset.UtcNow);
         StateHasChanged();
     }
 
