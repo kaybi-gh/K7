@@ -1,5 +1,3 @@
-@page "/explore"
-@layout ExploreLayout
 @using K7.Clients.Shared.Helpers
 @using K7.Clients.Shared.Interfaces
 @using K7.Server.Domain.Enums
@@ -8,10 +6,9 @@
 @inject IStringLocalizer<ExplorePage> L
 @inject NavigationManager NavigationManager
 
-<PageTitle>@PageTitleText</PageTitle>
-
 @if (LibraryGroupId.HasValue)
 {
+    <PageTitle>@PageTitleText</PageTitle>
     @* Group feed content is hosted by FeedHubPageHost (keep-alive). *@
 }
 else if (_loading)

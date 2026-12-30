@@ -1,6 +1,7 @@
 using System.Text.Json;
 using K7.Clients.Shared.Helpers;
 using K7.Clients.Shared.Interfaces;
+using K7.Clients.Shared.Models;
 using K7.Clients.Shared.UI.Helpers;
 using K7.Clients.Shared.UI.Serialization;
 using K7.Shared;
@@ -20,8 +21,7 @@ namespace K7.Clients.Shared.UI.Pages;
 
 public partial class ExplorePage : IDisposable
 {
-    [SupplyParameterFromQuery(Name = "library-group")]
-    public Guid? LibraryGroupId { get; set; }
+    [Parameter] public Guid? LibraryGroupId { get; set; }
 
     /// <summary>Where the Discover card leads. Discover belongs to Explore.</summary>
     public const string DiscoverPath = "/discover";
@@ -32,6 +32,7 @@ public partial class ExplorePage : IDisposable
     [Inject] private IUserPreferencesService UserPreferencesService { get; set; } = default!;
     [Inject] private IMediaService MediaService { get; set; } = default!;
     [Inject] private IDiscoveryService DiscoveryService { get; set; } = default!;
+    [Inject] private IFeedHubHostService FeedHub { get; set; } = default!;
     [Inject] private ICardPagesHubEvents HubEvents { get; set; } = default!;
     [Inject] private IDeviceService DeviceService { get; set; } = default!;
     [Inject] private IDeviceStorageService DeviceStorage { get; set; } = default!;
@@ -48,6 +49,7 @@ public partial class ExplorePage : IDisposable
     private CardPageLayoutDto _layout = new();
     private Guid? _loadedGroupId;
     private string? _userId;
+    private bool _hubActive;
 
     private string PageTitleText => _activeGroup is not null
         ? $"{_activeGroup.Title} - {L["PageTitle"]}"
@@ -81,6 +83,8 @@ public partial class ExplorePage : IDisposable
     protected override async Task OnInitializedAsync()
     {
         HubEvents.CardPagesUpdated += OnCardPagesUpdated;
+        _hubActive = IsHubActive();
+        FeedHub.Changed += OnFeedHubChanged;
         _userId = await DeviceSnapshotUser.ReadAsync(DeviceStorage, AuthenticationState);
         if (ReadSnapshot(_userId) is { } snapshot)
         {
@@ -247,7 +251,45 @@ public partial class ExplorePage : IDisposable
         }
     }
 
-    public void Dispose() => HubEvents.CardPagesUpdated -= OnCardPagesUpdated;
+    public void Dispose()
+    {
+        HubEvents.CardPagesUpdated -= OnCardPagesUpdated;
+        FeedHub.Changed -= OnFeedHubChanged;
+    }
+
+    private bool IsHubActive() => FeedHub.IsHubRouteActive && FeedHub.ActiveKey == FeedHubKey.Explore;
+
+    // Kept mounted while another page is open (FeedHubPageHost): the cards show at once when it
+    // comes back, and what changed on the server in between corrects them.
+    private void OnFeedHubChanged()
+    {
+        var active = IsHubActive();
+        var becameActive = active && !_hubActive;
+        _hubActive = active;
+        if (becameActive)
+            InvokeAsync(RefreshAsync).FireAndForget();
+    }
+
+    private async Task RefreshAsync()
+    {
+        // Another account of this device has cards of its own.
+        var userId = await DeviceSnapshotUser.ReadAsync(DeviceStorage, AuthenticationState);
+        if (!string.Equals(userId, _userId, StringComparison.Ordinal))
+        {
+            _userId = userId;
+            _libraryGroups = [];
+            _titleCounts = [];
+            _showSocialDirectory = false;
+            _canDiscover = false;
+            _discoveryCard = null;
+            _layout = new CardPageLayoutDto();
+            _loading = true;
+            StateHasChanged();
+        }
+
+        await LoadAsync();
+        StateHasChanged();
+    }
 
     private void OnCardPagesUpdated() => InvokeAsync(async () =>
     {

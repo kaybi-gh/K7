@@ -3,6 +3,10 @@ namespace K7.Clients.Shared.Models;
 public enum FeedHubKind
 {
     Home,
+
+    /// <summary>The cards of Explore (<c>/explore</c>).</summary>
+    Explore,
+
     LibraryGroup,
     ExploreGroup,
 
@@ -23,6 +27,8 @@ public enum FeedHubKind
 public readonly record struct FeedHubKey(FeedHubKind Kind, Guid? GroupId = null)
 {
     public static FeedHubKey Home { get; } = new(FeedHubKind.Home);
+
+    public static FeedHubKey Explore { get; } = new(FeedHubKind.Explore);
 
     public static FeedHubKey Discover { get; } = new(FeedHubKind.Discover);
 

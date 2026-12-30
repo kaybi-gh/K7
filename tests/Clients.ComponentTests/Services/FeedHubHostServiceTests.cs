@@ -61,6 +61,21 @@ public class FeedHubHostServiceTests
     }
 
     [Test]
+    public void UpdateLocation_ShouldKeepTheCardsOfExplore_WhenMountLimitExceeded()
+    {
+        var sut = new FeedHubHostService();
+        sut.SetEnabled(true);
+        sut.SetMountLimit(1);
+
+        sut.UpdateLocation("https://k7.local/explore");
+        sut.ActiveKey.Should().Be(FeedHubKey.Explore);
+        sut.UpdateLocation($"https://k7.local/library-groups/{Guid.NewGuid()}");
+        sut.UpdateLocation($"https://k7.local/explore?library-group={Guid.NewGuid()}");
+
+        sut.MountedKeys.Should().HaveCount(2).And.Contain(FeedHubKey.Explore);
+    }
+
+    [Test]
     public void UpdateLocation_ShouldRefreshLruOrder_WhenRevisitingKey()
     {
         var sut = new FeedHubHostService();

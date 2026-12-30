@@ -1,0 +1,22 @@
+@page "/explore"
+@layout ExploreLayout
+@using K7.Clients.Shared.Interfaces
+@inject IFeedHubHostService FeedHub
+@inject IStringLocalizer<ExplorePage> L
+@inject NavigationManager Navigation
+
+@* The address of Explore. Its cards are kept mounted by FeedHubPageHost, like Home; this route
+   then only gives the title. The cards are drawn here while the host is off. *@
+@if (LibraryGroupId is null)
+{
+    <PageTitle>@L["PageTitle"]</PageTitle>
+}
+@if (LibraryGroupId is not null || !FeedHub.ShouldDelegateRoute(Navigation.Uri))
+{
+    <ExplorePage LibraryGroupId="LibraryGroupId" />
+}
+
+@code {
+    [SupplyParameterFromQuery(Name = "library-group")]
+    public Guid? LibraryGroupId { get; set; }
+}

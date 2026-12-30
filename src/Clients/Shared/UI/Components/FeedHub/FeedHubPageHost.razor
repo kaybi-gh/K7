@@ -21,6 +21,9 @@
                     case FeedHubKind.Home:
                         <HomeView />
                         break;
+                    case FeedHubKind.Explore:
+                        <ExplorePage />
+                        break;
                     case FeedHubKind.LibraryGroup when key.GroupId is { } libraryGroupId:
                         <LibraryGroupView Id="@libraryGroupId.ToString()" />
                         break;

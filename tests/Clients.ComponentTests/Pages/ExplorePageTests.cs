@@ -2,6 +2,7 @@ using System.Security.Claims;
 using System.Text.Json;
 using K7.Clients.ComponentTests.Discovery;
 using K7.Clients.Shared.Interfaces;
+using K7.Clients.Shared.Services;
 using K7.Clients.Shared.UI.Pages;
 using K7.Server.Domain.Enums;
 using K7.Shared;
@@ -31,6 +32,7 @@ public class ExplorePageTests
     private IDeviceStorageService _storage = null!;
     private IUserPreferencesService _preferences = null!;
     private ICardPagesHubEvents _hub = null!;
+    private FeedHubHostService _feedHub = null!;
     private const string UserId = "user-1";
 
     private BunitContext CreateContext(bool discover, params LibraryGroupDto[] groups)
@@ -47,6 +49,7 @@ public class ExplorePageTests
         social.GetSocialDiscoveryStateAsync(Arg.Any<CancellationToken>()).Returns(new SocialDiscoveryStateDto { ShowDirectory = true });
         var preferences = _preferences = Substitute.For<IUserPreferencesService>();
         ctx.Services.AddSingleton(Substitute.For<IDeviceService>());
+        ctx.Services.AddSingleton<IFeedHubHostService>(_feedHub = new FeedHubHostService());
         _hub = Substitute.For<ICardPagesHubEvents>();
         ctx.Services.AddSingleton(_hub);
         preferences.GetEffectiveGeneralPreferencesAsync(Arg.Any<CancellationToken>()).Returns(new GeneralPreferencesDto());
@@ -264,6 +267,23 @@ public class ExplorePageTests
             src => src.Should().Contain($"{first}?size=Medium"),
             src => src.Should().Contain($"{latest}?size=Medium")));
         cut.FindAll(".k7-category-card__watermark").Should().BeEmpty();
+    }
+
+    [Test]
+    public void Render_ShouldKeepTheCardsAndAskAgain_WhenThePageComesBack()
+    {
+        using var ctx = CreateContext(discover: false, Group("Films"));
+        _feedHub.SetEnabled(true);
+        _feedHub.UpdateLocation("https://k7.local/explore");
+        var cut = ctx.Render<ExplorePage>();
+        cut.WaitForAssertion(() => CardTitles(cut).Should().Contain("Films"));
+
+        _libraries.GetLibraryGroupsAsync(Arg.Any<CancellationToken>()).Returns([Group("Films"), Group("Series")]);
+        _feedHub.UpdateLocation("https://k7.local/my-space/history");
+        CardTitles(cut).Should().Contain("Films").And.NotContain("Series");
+        _feedHub.UpdateLocation("https://k7.local/explore");
+
+        cut.WaitForAssertion(() => CardTitles(cut).Should().Contain(["Films", "Series"]));
     }
 
     [Test]

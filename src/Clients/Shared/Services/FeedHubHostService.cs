@@ -143,7 +143,9 @@ public sealed class FeedHubHostService : IFeedHubHostService
             return true;
         }
 
-        return false;
+        // Its cards come back with their pictures already drawn.
+        key = FeedHubKey.Explore;
+        return true;
     }
 
     public void UpdateLocation(string uri)
@@ -210,7 +212,7 @@ public sealed class FeedHubHostService : IFeedHubHostService
         var removed = false;
         while (CountNonHomeUnlocked() > limit)
         {
-            var evictIndex = _mountedKeys.FindIndex(k => k.Kind != FeedHubKind.Home);
+            var evictIndex = _mountedKeys.FindIndex(k => !IsAlwaysKept(k));
             if (evictIndex < 0)
                 break;
 
@@ -222,7 +224,10 @@ public sealed class FeedHubHostService : IFeedHubHostService
     }
 
     private int CountNonHomeUnlocked() =>
-        _mountedKeys.Count(k => k.Kind != FeedHubKind.Home);
+        _mountedKeys.Count(k => !IsAlwaysKept(k));
+
+    // Home, and Explore, which is a few cards and the way into every library.
+    private static bool IsAlwaysKept(FeedHubKey key) => key.Kind is FeedHubKind.Home or FeedHubKind.Explore;
 
     private static bool TryGetQueryValue(string query, string key, out string? value)
     {
