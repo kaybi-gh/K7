@@ -51,6 +51,7 @@ public class TransparentBlazorWebViewHandler : BlazorWebViewHandler
             platformView.SetRendererPriorityPolicy(
                 global::Android.Webkit.RendererPriority.Important,
                 waivedWhenNotVisible: false);
+            TvAccessibilityTree.Attach(platformView);
         }
 
         if (platformView.Parent is global::Android.Views.View parentView)
