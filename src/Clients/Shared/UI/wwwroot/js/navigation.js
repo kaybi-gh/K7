@@ -2463,6 +2463,28 @@ var SpatialNav = (function () {
         return zones.index.contains(active) && toDetail;
     }
 
+    // The top menu stays on screen while the page scrolls under it: it would always be the closest
+    // target above. Up goes there only once nothing of the page is left above, seen or not.
+    function isMenuBeforePage(el) {
+        if (!_zoneUp || !el.closest('.app-nav')) return false;
+        var zones = getZoneContext();
+        var active = zones.active;
+        if (!active || active === document.body || !active.closest || active.closest('.app-nav')) return false;
+        if (zones.pageAbove === undefined) zones.pageAbove = hasPageAbove(active);
+        return zones.pageAbove;
+    }
+
+    // Read once per key press. The first controls of a page are its highest ones: the search
+    // stops at once unless the focus is already at the top.
+    function hasPageAbove(active) {
+        var line = active.getBoundingClientRect().top;
+        return Array.prototype.some.call(document.querySelectorAll(FOCUSABLE), function (el) {
+            if (el === active || el.disabled || el.offsetWidth === 0 || el.contains(active)) return false;
+            if (el.closest('.app-nav, .app-nav-popover, .k7-mini-player, .k7-back-to-top')) return false;
+            return el.getBoundingClientRect().bottom <= line + 1 && isReachable(el, null);
+        });
+    }
+
     function focusInZone(zone, target) {
         if (!target) return false;
         var section = zone.closest('[data-sn-section]');
@@ -3278,6 +3300,24 @@ var SpatialNav = (function () {
         if (key === ' ' && active && active.closest('.video-controls-overlay')) { e.preventDefault(); }
     }
 
+    function isReachable(el, layer) {
+        if (layer && layer.el && !layer.el.contains(el)) return false;
+        // The controls of a line are reached sideways (handleListRowNav). Going up
+        // from a tall card, its own menu would be the closest target, for ever.
+        var line = document.activeElement && document.activeElement.closest('.media-list-row');
+        if (line && line.contains(el)) return false;
+        // select-profile can stay painted over a page that was not unmounted
+        // after a TV activity recreate. Do not move onto that page.
+        if (!layer) {
+            var authRoot = getStandaloneAuthRoot();
+            if (authRoot && !authRoot.contains(el)) return false;
+        }
+        if (isInsideInactiveFeedHub(el)) return false;
+        if (isInClosedDetailsContent(el)) return false;
+        if (!layer && isZoneCrossing(el)) return false;
+        return window.getComputedStyle(el).visibility !== 'hidden';
+    }
+
     // Focus Guard - prevent focus from escaping the active layer
 
     var _guardingFocus = false;
@@ -3340,6 +3380,17 @@ var SpatialNav = (function () {
             }
         }
     }, true);
+
+    // Back up to the actions of a media page: its picture and its title come back with them,
+    // rather than the line of buttons alone at the edge of the screen.
+    function showTopOfDetail(el) {
+        var root = el.closest('[data-tv-scroll]');
+        if (!root || root.scrollTop <= 0 || !el.closest('[data-tv-scroll-zone="main"]')) return false;
+        var bottom = el.getBoundingClientRect().bottom - root.getBoundingClientRect().top + root.scrollTop;
+        if (bottom > root.clientHeight) return false;
+        root.scrollTo({ top: 0, behavior: 'smooth' });
+        return true;
+    }
 
     // A control of a settings page shows with its whole line: its name and its hint.
     function settingRowOf(el) {
@@ -3420,11 +3471,16 @@ var SpatialNav = (function () {
                 }
                 return;
             }
+            if (hasTvScroll && el.closest('.media-list-row')) {
+                window.K7.TvDetailScroll.showListRow(tvScrollRoot, el);
+                return;
+            }
             var focusScrollRoot = getFocusScrollRoot(el);
             if (focusScrollRoot && focusScrollRoot.classList.contains('page-scrollable')) {
                 scrollCardIntoTvView(focusScrollRoot, el);
                 return;
             }
+            if (showTopOfDetail(el)) return;
             settingRowOf(el).scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
         }, 10);
     }, true);
@@ -3986,21 +4042,8 @@ var SpatialNav = (function () {
                 // flush per element) only runs for candidates that passed everything else.
                 navigableFilter: function (el) {
                     var layer = peekLayer();
-                    if (layer && layer.el && !layer.el.contains(el)) return false;
-                    // The controls of a line are reached sideways (handleListRowNav). Going up
-                    // from a tall card, its own menu would be the closest target, for ever.
-                    var line = document.activeElement && document.activeElement.closest('.media-list-row');
-                    if (line && line.contains(el)) return false;
-                    // select-profile can stay painted over a page that was not unmounted
-                    // after a TV activity recreate. Do not move onto that page.
-                    if (!layer) {
-                        var authRoot = getStandaloneAuthRoot();
-                        if (authRoot && !authRoot.contains(el)) return false;
-                    }
-                    if (isInsideInactiveFeedHub(el)) return false;
-                    if (isInClosedDetailsContent(el)) return false;
-                    if (!layer && isZoneCrossing(el)) return false;
-                    return window.getComputedStyle(el).visibility !== 'hidden';
+                    if (!layer && isMenuBeforePage(el)) return false;
+                    return isReachable(el, layer);
                 }
             });
 
@@ -6466,6 +6509,20 @@ K7.TvDetailScroll = (function () {
             }
         }
 
+        // A list stands at the top of the view with its heading, like a carousel, and only moves on
+        // for a line that would not fit under it.
+        function showListRow(el) {
+            var main = getZone(inst.root, 'main');
+            var block = el.closest('section') || el;
+            if (!main || inst.pendingTop === 0) return;
+            var margin = 24;
+            var origin = inst.root.scrollTop - inst.root.getBoundingClientRect().top;
+            var top = Math.max(belowOffset(inst.root, main), block.getBoundingClientRect().top + origin - margin);
+            var bottom = el.getBoundingClientRect().bottom + origin + margin;
+            smoothTo(Math.round(Math.max(top, bottom - inst.root.clientHeight)));
+        }
+
+        inst.showListRow = showListRow;
         inst.onScroll = onScroll;
         inst.clearPending = clearPending;
         inst.scrollToMain = scrollToMain;
@@ -6615,6 +6672,10 @@ K7.TvDetailScroll = (function () {
         scrollToMain: function (root, instant) {
             var inst = root ? _instances.get(root) : null;
             if (inst) inst.scrollToMain(!!instant);
+        },
+        showListRow: function (root, el) {
+            var inst = isElement(root) ? _instances.get(root) : null;
+            if (inst) inst.showListRow(el);
         },
         // Coming back to a page left from below the hero: no animation, and nothing pins the hero.
         restoreBelow: function (root, top) {
