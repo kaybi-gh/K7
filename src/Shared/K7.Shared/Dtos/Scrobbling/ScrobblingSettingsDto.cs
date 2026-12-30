@@ -3,6 +3,11 @@ namespace K7.Shared.Dtos.Scrobbling;
 public sealed record ScrobblingSettingsDto
 {
     public bool Enabled { get; init; } = true;
+    /// <summary>
+    /// Lets the webhooks of every account reach the local network of the server.
+    /// Off, only those of the administrators do.
+    /// </summary>
+    public bool AllowUserLocalWebhooks { get; init; }
     public string LastFmApiKey { get; init; } = "";
     public string LastFmApiSecret { get; init; } = "";
     public string LastFmApiHost { get; init; } = "https://ws.audioscrobbler.com/2.0/";
@@ -117,4 +122,18 @@ public sealed record ScrobbleTestResultDto
 {
     public required bool Success { get; init; }
     public string? Error { get; init; }
+    /// <summary>One of <see cref="ScrobbleErrorCodes"/> when the client has its own words for the failure.</summary>
+    public string? ErrorCode { get; init; }
+}
+
+public static class ScrobbleErrorCodes
+{
+    /// <summary>The webhook targets the local network of the server, which the account may not reach.</summary>
+    public const string LocalNetworkRefused = "LocalNetworkRefused";
+
+    /// <summary>The webhook targets an address no account may reach.</summary>
+    public const string AddressRefused = "AddressRefused";
+
+    /// <summary>The service did not answer.</summary>
+    public const string Unreachable = "Unreachable";
 }

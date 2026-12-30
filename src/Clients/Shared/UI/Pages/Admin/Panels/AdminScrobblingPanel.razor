@@ -34,6 +34,10 @@ else if (_settings is not null)
                 </K7Alert>
             }
 
+            <K7SettingRow SettingId="AdminScrobblingPanel.AllowUserLocalWebhooks" Label="@L["AllowUserLocalWebhooks"]" Hint="@L["AllowUserLocalWebhooksHint"]">
+                <K7Switch AriaLabel="@L["AllowUserLocalWebhooks"]" Value="_settings.AllowUserLocalWebhooks" ValueChanged="OnAllowUserLocalWebhooksChanged" />
+            </K7SettingRow>
+
             <K7ExpansionPanel Dense="true">
                 <TitleContent>@L["LastFmSectionTitle"]</TitleContent>
                 <ChildContent>

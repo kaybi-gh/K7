@@ -50,8 +50,8 @@ public class CreateUserScrobblerAccountCommandHandler(
             ScrobblerProvider.ListenBrainz => JsonSerializer.Serialize(new { token = request.Token }),
             ScrobblerProvider.Webhook => JsonSerializer.Serialize(new
             {
-                url = request.Url,
-                method = request.Method ?? "POST",
+                url = request.Url?.Trim(),
+                method = ScrobbleWebhookTarget.ParseMethod(request.Method)?.Method,
                 presetId = request.PresetId,
                 events = ScrobbleWebhookEvents.ForStorage(request.WebhookEvents),
                 playTemplate = request.PlayTemplate,

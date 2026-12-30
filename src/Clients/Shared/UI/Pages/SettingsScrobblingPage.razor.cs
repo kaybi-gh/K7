@@ -181,13 +181,21 @@ public partial class SettingsScrobblingPage
             if (result.Success)
                 Snackbar.Add(L["TestOk"], K7Severity.Success);
             else
-                Snackbar.Add(string.Format(L["TestFailedWithError"], result.Error ?? L["TestFail"]), K7Severity.Error);
+                Snackbar.Add(string.Format(L["TestFailedWithError"], DescribeTestError(result)), K7Severity.Error);
         }
         catch (Exception ex)
         {
             Snackbar.Add(ex.Message, K7Severity.Error);
         }
     }
+
+    private string DescribeTestError(ScrobbleTestResultDto result) => result.ErrorCode switch
+    {
+        ScrobbleErrorCodes.LocalNetworkRefused => L["TestLocalNetworkRefused"],
+        ScrobbleErrorCodes.AddressRefused => L["TestAddressRefused"],
+        ScrobbleErrorCodes.Unreachable => L["TestUnreachable"],
+        _ => result.Error ?? L["TestFail"]
+    };
 
     private async Task ConfirmDeleteAsync(UserScrobblerAccountDto account)
     {

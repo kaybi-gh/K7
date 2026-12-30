@@ -17,6 +17,8 @@ Each person links their own account, but these two services first need a key for
 
 The Last.fm key also shows similar artists on the artist pages. The other services need nothing from you. **Enable scrobbling** turns everything off at once for the server.
 
+Your own webhooks can reach a service on the server's network, such as `http://yamtrack:8000`. For the other accounts, turn on **User webhooks to the local network**. Only do it if you trust them: they can then send requests to any service on that network.
+
 ## AudioMuse AI
 
 [AudioMuse AI](https://github.com/NeptuneHub/AudioMuse-AI) listens to your music and finds tracks that sound alike. It runs next to K7, on your own machine.

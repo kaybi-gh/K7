@@ -29515,6 +29515,12 @@
               "null",
               "string"
             ]
+          },
+          "errorCode": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -29593,6 +29599,9 @@
         "type": "object",
         "properties": {
           "enabled": {
+            "type": "boolean"
+          },
+          "allowUserLocalWebhooks": {
             "type": "boolean"
           },
           "lastFmApiKey": {

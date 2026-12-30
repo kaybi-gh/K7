@@ -33,3 +33,5 @@ A linked Trakt account adds its recommendations to the [suggestions](recommendat
 
 - Last.fm and Trakt need a key created by the administrator for the server.
 - The administrator can turn scrobbling off for the server or for an account.
+- A webhook reaches the internet. Only those of administrators also reach the local network of the server, unless the administrator allows it for everyone.
+- A webhook is sent by POST or PUT, and redirects are not followed.

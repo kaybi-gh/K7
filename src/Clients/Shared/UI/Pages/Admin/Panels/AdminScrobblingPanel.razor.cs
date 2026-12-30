@@ -55,6 +55,9 @@ public partial class AdminScrobblingPanel
         _settings = _settings with { Enabled = enabled };
     }
 
+    private void OnAllowUserLocalWebhooksChanged(bool value) =>
+        UpdateSettings(s => s with { AllowUserLocalWebhooks = value });
+
     private void OnLastFmApiKeyChanged(string value) =>
         UpdateSettings(s => s with { LastFmApiKey = value });
 

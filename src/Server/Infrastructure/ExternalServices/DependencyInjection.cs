@@ -79,22 +79,26 @@ public static class DependencyInjection
                 client.Timeout = TimeSpan.FromSeconds(20);
             })
             .ConfigureAdditionalHttpMessageHandlers((handlers, _) => handlers.Clear())
-            .AddStandardResilienceHandler(options =>
+            .AddStandardResilienceHandler(ConfigureScrobbleResilience);
+
+        // The address of a webhook is typed by a user: these clients check where they connect.
+        // One circuit per host, so a service that is down does not stop the webhooks of the others.
+        foreach (var (name, allowLocalNetwork) in new[]
             {
-                options.AttemptTimeout.Timeout = TimeSpan.FromSeconds(5);
-                options.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(12);
-                options.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(30);
-                options.CircuitBreaker.MinimumThroughput = 4;
-                options.CircuitBreaker.BreakDuration = TimeSpan.FromSeconds(45);
-                // 429 is handled per destination (Retry-After). Do not open the shared
-                // scrobble circuit on rate limits (would block Last.fm/Trakt/webhooks too).
-                options.CircuitBreaker.ShouldHandle = args =>
-                    ValueTask.FromResult(IsScrobbleCircuitFailure(args.Outcome));
-                // Resilience options require MaxRetryAttempts >= 1; disable retries via ShouldHandle.
-                options.Retry.MaxRetryAttempts = 1;
-                options.Retry.ShouldHandle = _ => ValueTask.FromResult(false);
-                options.Retry.Delay = TimeSpan.FromMilliseconds(400);
-            });
+                (ScrobbleWebhookHttp.PublicClient, false),
+                (ScrobbleWebhookHttp.LocalClient, true)
+            })
+        {
+            services.AddHttpClient(name, client =>
+                {
+                    client.DefaultRequestHeaders.UserAgent.ParseAdd($"K7/{scrobbleVersion}");
+                    client.Timeout = TimeSpan.FromSeconds(20);
+                })
+                .ConfigurePrimaryHttpMessageHandler(() => ScrobbleWebhookHttp.CreateHandler(allowLocalNetwork))
+                .ConfigureAdditionalHttpMessageHandlers((handlers, _) => handlers.Clear())
+                .AddStandardResilienceHandler(ConfigureScrobbleResilience)
+                .SelectPipelineByAuthority();
+        }
 
         // Radarr and Sonarr. No retry: adding a title is not idempotent, and a failed request
         // is shown to the administrator, who can approve it again.
@@ -117,6 +121,23 @@ public static class DependencyInjection
         services.AddScoped<IScrobbleDestination, WebhookScrobbleDestination>();
 
         return services;
+    }
+
+    private static void ConfigureScrobbleResilience(HttpStandardResilienceOptions options)
+    {
+        options.AttemptTimeout.Timeout = TimeSpan.FromSeconds(5);
+        options.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(12);
+        options.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(30);
+        options.CircuitBreaker.MinimumThroughput = 4;
+        options.CircuitBreaker.BreakDuration = TimeSpan.FromSeconds(45);
+        // 429 is handled per destination (Retry-After). Do not open the shared
+        // scrobble circuit on rate limits (would block Last.fm/Trakt/webhooks too).
+        options.CircuitBreaker.ShouldHandle = args =>
+            ValueTask.FromResult(IsScrobbleCircuitFailure(args.Outcome));
+        // Resilience options require MaxRetryAttempts >= 1; disable retries via ShouldHandle.
+        options.Retry.MaxRetryAttempts = 1;
+        options.Retry.ShouldHandle = _ => ValueTask.FromResult(false);
+        options.Retry.Delay = TimeSpan.FromMilliseconds(400);
     }
 
     private static HttpClientHandler CreatePeerHttpHandler() => new()

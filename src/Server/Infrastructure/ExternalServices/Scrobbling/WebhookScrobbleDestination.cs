@@ -5,17 +5,17 @@ using K7.Server.Application.Features.Scrobbling.Services;
 using K7.Server.Domain.Entities.Notifications;
 using K7.Server.Domain.Enums;
 using K7.Shared.Dtos.Scrobbling;
+using Microsoft.Extensions.Logging;
 
 namespace K7.Server.Infrastructure.ExternalServices.Scrobbling;
 
 public sealed class WebhookScrobbleDestination(
     IHttpClientFactory httpClientFactory,
-    NotificationPayloadRenderer renderer) : IScrobbleDestination
+    NotificationPayloadRenderer renderer,
+    ScrobblingAccess access,
+    ILogger<WebhookScrobbleDestination> logger) : IScrobbleDestination
 {
     public ScrobblerProvider Provider => ScrobblerProvider.Webhook;
-
-    private HttpClient CreateClient() =>
-        httpClientFactory.CreateClient(K7.Server.Application.DependencyInjection.ScrobbleHttpClient);
 
     public Task<ScrobbleSendResult> TestAsync(
         UserScrobblerAccount account,
@@ -47,6 +47,12 @@ public sealed class WebhookScrobbleDestination(
         if (config is null || string.IsNullOrWhiteSpace(config.Url))
             return ScrobbleSendResult.Fail("Webhook URL is missing.");
 
+        // Checked again here: accounts saved before these rules are still in the database.
+        if (ScrobbleWebhookTarget.ParseUrl(config.Url) is not { } url)
+            return ScrobbleSendResult.Fail(ScrobbleWebhookTarget.InvalidUrlMessage);
+        if (ScrobbleWebhookTarget.ParseMethod(config.Method) is not { } method)
+            return ScrobbleSendResult.Fail(ScrobbleWebhookTarget.InvalidMethodMessage);
+
         var eventKey = ScrobbleWebhookEvents.ForPlaybackState(
             payload.State, payload.IsCompleted, payload.IsProgressTick);
         if (!ScrobbleWebhookEvents.IsEnabled(config.Events, eventKey))
@@ -54,7 +60,7 @@ public sealed class WebhookScrobbleDestination(
 
         var preset = ScrobbleWebhookPresets.Find(config.PresetId);
         if (IsBetaSeries(preset, config.PresetId))
-            return await SendBetaSeriesAsync(config, payload, eventKey, cancellationToken);
+            return await SendBetaSeriesAsync(account, url, payload, eventKey, cancellationToken);
 
         if (IsJellyfinVideoPreset(preset)
             && payload.MediaType == MediaType.SerieEpisode
@@ -79,25 +85,17 @@ public sealed class WebhookScrobbleDestination(
             return ScrobbleSendResult.Fail($"Webhook template render failed: {ex.Message}");
         }
 
-        try
+        using var request = new HttpRequestMessage(method, url)
         {
-            var client = CreateClient();
-            using var request = new HttpRequestMessage(new HttpMethod(config.Method ?? "POST"), config.Url)
-            {
-                Content = new StringContent(body, Encoding.UTF8, "application/json")
-            };
+            Content = new StringContent(body, Encoding.UTF8, "application/json")
+        };
 
-            using var response = await client.SendAsync(request, cancellationToken);
-            return await ScrobbleHttp.FromResponseAsync(response, cancellationToken);
-        }
-        catch (Exception ex)
-        {
-            return ScrobbleSendResult.Fail(ex.Message);
-        }
+        return await SendRequestAsync(account, request, cancellationToken);
     }
 
     private async Task<ScrobbleSendResult> SendBetaSeriesAsync(
-        WebhookConfig config,
+        UserScrobblerAccount account,
+        Uri url,
         ScrobblePayload payload,
         string? eventKey,
         CancellationToken cancellationToken)
@@ -118,23 +116,50 @@ public sealed class WebhookScrobbleDestination(
         // Match Jellyfin Generic Form: form field "payload" = inner Plex JSON (not application/json body).
         var innerJson = ScrobblePlexGuids.BuildFormPayloadJson(payload, plexEvent);
 
+        using var request = new HttpRequestMessage(HttpMethod.Post, url)
+        {
+            Content = new FormUrlEncodedContent(
+            [
+                new KeyValuePair<string, string>("payload", innerJson)
+            ])
+        };
+
+        return await SendRequestAsync(account, request, cancellationToken);
+    }
+
+    /// <summary>
+    /// Reports the status only. The body and the transport error describe a server the user may
+    /// not see from their own device, so they stay out of the result.
+    /// </summary>
+    private async Task<ScrobbleSendResult> SendRequestAsync(
+        UserScrobblerAccount account,
+        HttpRequestMessage request,
+        CancellationToken cancellationToken)
+    {
+        var allowLocalNetwork = await access.CanReachLocalNetworkAsync(account.UserId, cancellationToken);
+        var client = httpClientFactory.CreateClient(
+            allowLocalNetwork ? ScrobbleWebhookHttp.LocalClient : ScrobbleWebhookHttp.PublicClient);
+
         try
         {
-            var client = CreateClient();
-            using var request = new HttpRequestMessage(HttpMethod.Post, config.Url)
-            {
-                Content = new FormUrlEncodedContent(
-                [
-                    new KeyValuePair<string, string>("payload", innerJson)
-                ])
-            };
-
-            using var response = await client.SendAsync(request, cancellationToken);
-            return await ScrobbleHttp.FromResponseAsync(response, cancellationToken);
+            using var response = await client.SendAsync(
+                request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+            return response.IsSuccessStatusCode
+                ? ScrobbleSendResult.Ok()
+                : ScrobbleSendResult.Fail($"HTTP {(int)response.StatusCode}");
         }
-        catch (Exception ex)
+        catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
         {
-            return ScrobbleSendResult.Fail(ex.Message);
+            logger.LogDebug(ex, "Scrobble webhook of account {AccountId} failed", account.Id);
+
+            if (OutboundAddressRefusedException.Find(ex) is { } refused)
+            {
+                return ScrobbleSendResult.Fail(
+                    refused.Message,
+                    refused.IsLocal ? ScrobbleErrorCodes.LocalNetworkRefused : ScrobbleErrorCodes.AddressRefused);
+            }
+
+            return ScrobbleSendResult.Fail("The service did not answer.", ScrobbleErrorCodes.Unreachable);
         }
     }
 

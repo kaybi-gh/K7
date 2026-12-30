@@ -1,4 +1,4 @@
-<!-- english: 78f0df28 -->
+<!-- english: 4e342394 -->
 
 # Scrobbling
 
@@ -35,3 +35,5 @@ Un compte Trakt relié ajoute ses recommandations aux [suggestions](recommendati
 
 - Last.fm et Trakt demandent une clé créée par l'administrateur pour le serveur.
 - L'administrateur peut couper le scrobbling pour le serveur ou pour un compte.
+- Un webhook joint Internet. Seuls ceux des administrateurs joignent aussi le réseau local du serveur, sauf si l'administrateur l'autorise pour tous.
+- Un webhook part en POST ou en PUT, et les redirections ne sont pas suivies.

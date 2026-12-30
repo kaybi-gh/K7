@@ -6,6 +6,8 @@
   <data name="Description" xml:space="preserve"><value>Enable scrobbling and register this server's OAuth applications. Each user then connects their own account in Settings.</value></data>
   <data name="Enabled" xml:space="preserve"><value>Enable scrobbling</value></data>
   <data name="DisabledWarning" xml:space="preserve"><value>Scrobbling is disabled. User accounts stay saved but nothing is sent.</value></data>
+  <data name="AllowUserLocalWebhooks" xml:space="preserve"><value>User webhooks to the local network</value></data>
+  <data name="AllowUserLocalWebhooksHint" xml:space="preserve"><value>Lets the webhooks of every account reach services on the server's network, such as a local Yamtrack. Otherwise only those of administrators can.</value></data>
   <data name="LastFmSectionTitle" xml:space="preserve"><value>Last.fm / Libre.fm</value></data>
   <data name="LastFmSectionHint" xml:space="preserve"><value>K7 application keys from last.fm/api/account/create. Users connect with their own Last.fm account afterward.</value></data>
   <data name="OpenLastFmApi" xml:space="preserve"><value>Open last.fm/api/account/create</value></data>

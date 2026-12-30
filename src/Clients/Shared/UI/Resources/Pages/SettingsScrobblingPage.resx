@@ -14,6 +14,9 @@
   <data name="TestOk" xml:space="preserve"><value>Test réussi</value></data>
   <data name="TestFail" xml:space="preserve"><value>Test échoué</value></data>
   <data name="TestFailedWithError" xml:space="preserve"><value>Test échoué : {0}</value></data>
+  <data name="TestLocalNetworkRefused" xml:space="preserve"><value>Cette adresse est sur le réseau local du serveur. Un administrateur peut l'autoriser dans Administration > Intégrations > Scrobbling.</value></data>
+  <data name="TestAddressRefused" xml:space="preserve"><value>Cette adresse n'est pas autorisée.</value></data>
+  <data name="TestUnreachable" xml:space="preserve"><value>Le service n'a pas répondu.</value></data>
   <data name="ProviderLastFm" xml:space="preserve"><value>Last.fm</value></data>
   <data name="ProviderListenBrainz" xml:space="preserve"><value>ListenBrainz</value></data>
   <data name="ProviderTrakt" xml:space="preserve"><value>Trakt</value></data>

@@ -40,4 +40,5 @@ The ready-made presets, such as Yamtrack or Ryot, fill in these messages for you
 - With a [shared profile](watch-together.md), every member gets the playback on their own accounts.
 - Music played offline is sent when the device is back online.
 - Linking Trakt also adds its recommendations to yours, for the titles the server has.
+- If your Yamtrack or another service runs on the same network as the server, the administrator may have to allow it first.
 - If the page is missing, the administrator turned scrobbling off for the server or for your account.

@@ -1,4 +1,4 @@
-<!-- english: 36ff602c -->
+<!-- english: 107c9b5e -->
 
 # Expérience par défaut
 
@@ -33,6 +33,7 @@ Une valeur par défaut s'applique aux nouveaux comptes, et aux comptes qui n'ont
 | Serveurs liés | Désactivés |
 | Compte invité | Désactivé |
 | Scrobbling | Activé |
+| Webhooks des utilisateurs vers le réseau local | Désactivé |
 
 ## Thèmes du serveur
 

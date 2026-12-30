@@ -40,7 +40,8 @@ public class TestUserScrobblerAccountCommandHandler(
             return new ScrobbleTestResultDto
             {
                 Success = result.Success,
-                Error = result.Error
+                Error = result.Error,
+                ErrorCode = result.ErrorCode
             };
         }
         catch (Exception ex)

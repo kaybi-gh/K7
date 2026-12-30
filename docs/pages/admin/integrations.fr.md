@@ -1,4 +1,4 @@
-<!-- english: 8a5c9f77 -->
+<!-- english: 202dc5a9 -->
 
 # Connecter d'autres services
 
@@ -18,6 +18,8 @@ Chaque personne relie son propre compte, mais ces deux services demandent d'abor
 | **Trakt** | [trakt.tv/oauth/applications](https://trakt.tv/oauth/applications) | Client ID et secret |
 
 La clé Last.fm affiche aussi les artistes similaires sur les pages des artistes. Les autres services ne demandent rien de votre part. **Activer le scrobbling** coupe tout d'un coup pour le serveur.
+
+Vos propres webhooks peuvent joindre un service du réseau du serveur, comme `http://yamtrack:8000`. Pour les autres comptes, activez **Webhooks des utilisateurs vers le réseau local**. Ne le faites que si vous leur faites confiance : ils peuvent alors envoyer des requêtes à tous les services de ce réseau.
 
 ## AudioMuse AI
 

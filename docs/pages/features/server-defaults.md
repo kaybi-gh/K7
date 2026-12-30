@@ -31,6 +31,7 @@ A default value applies to new accounts, and to accounts that have not changed t
 | Linked servers | Off |
 | Guest account | Off |
 | Scrobbling | On |
+| User webhooks to the local network | Off |
 
 ## Themes of the server
 

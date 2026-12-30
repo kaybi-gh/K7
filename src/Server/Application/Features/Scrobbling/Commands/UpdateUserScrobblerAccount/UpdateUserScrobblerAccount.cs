@@ -70,7 +70,7 @@ public class UpdateUserScrobblerAccountCommandHandler(
             if (request.Url is not null)
                 root["url"] = request.Url.Trim();
             if (request.Method is not null)
-                root["method"] = string.IsNullOrWhiteSpace(request.Method) ? "POST" : request.Method.Trim();
+                root["method"] = ScrobbleWebhookTarget.ParseMethod(request.Method)?.Method;
             if (request.PresetId is not null)
                 root["presetId"] = request.PresetId;
             if (request.WebhookEvents is not null)

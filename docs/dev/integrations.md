@@ -49,6 +49,20 @@ A HTTP 2xx only means the remote accepted the POST. Missing external ids are sti
 Custom webhooks can subscribe to Play, Pause, Stop, Progress (position about every 10s while playing), and Watched/Listened (completion). Use `{{{Name}}}` for raw JSON numbers.
 On a shared profile, K7 fans out each scrobble to every member's own accounts (each member needs `CanScrobble` and an enabled destination). Offline music stores the active profile and fans out when the journal syncs. OpenSubsonic `scrobble` and `reportPlayback` stay on the user who owns the app password. App passwords have no shared profile.
 
+### Where a webhook may connect
+
+The address of a scrobble webhook is typed by a user, so the server checks it (`OutboundAddress`, `ScrobbleWebhookHttp`). The check runs in the connection callback, on the resolved IP address: a host name or a DNS answer that changes cannot get around it.
+
+| Address | Administrator | Other accounts |
+|---|---|---|
+| Public | Yes | Yes |
+| Local: loopback, private, CGNAT, unique local | Yes | Only with `AllowUserLocalWebhooks` (off by default) |
+| Blocked: link-local and cloud metadata, multicast, reserved | No | No |
+
+- The role and the setting are read at each send (`ScrobblingAccess`), so a change applies to the existing webhooks.
+- HTTP or HTTPS, by POST or PUT. Redirects are not followed and proxy environment variables are ignored.
+- A failed test reports the HTTP status or an error code (`ScrobbleErrorCodes`), never the response body or the transport error, which goes to the Debug log.
+
 Capability `CanScrobble` is on for User and Admin, not Guest. Adding or testing an account answers 403 without it, or when scrobbling is off for the server.
 
 ## Music intelligence (AudioMuse AI)

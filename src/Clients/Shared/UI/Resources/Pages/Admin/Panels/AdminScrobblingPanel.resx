@@ -6,6 +6,8 @@
   <data name="Description" xml:space="preserve"><value>Activez le scrobbling et enregistrez les applications OAuth du serveur. Chaque utilisateur connecte ensuite son propre compte dans Paramètres.</value></data>
   <data name="Enabled" xml:space="preserve"><value>Activer le scrobbling</value></data>
   <data name="DisabledWarning" xml:space="preserve"><value>Le scrobbling est désactivé. Les comptes utilisateur restent enregistrés mais aucun envoi n'est effectué.</value></data>
+  <data name="AllowUserLocalWebhooks" xml:space="preserve"><value>Webhooks des utilisateurs vers le réseau local</value></data>
+  <data name="AllowUserLocalWebhooksHint" xml:space="preserve"><value>Laisse les webhooks de tous les comptes joindre les services du réseau du serveur, comme un Yamtrack local. Sinon, seuls ceux des administrateurs le peuvent.</value></data>
   <data name="LastFmSectionTitle" xml:space="preserve"><value>Last.fm / Libre.fm</value></data>
   <data name="LastFmSectionHint" xml:space="preserve"><value>Clés de l'application K7. Créez-les sur last.fm/api/account/create. Les utilisateurs se connectent ensuite avec leur compte.</value></data>
   <data name="OpenLastFmApi" xml:space="preserve"><value>Ouvrir last.fm/api/account/create</value></data>

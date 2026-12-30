@@ -1,4 +1,4 @@
-<!-- english: 1de5fa36 -->
+<!-- english: 14b68040 -->
 
 # Suivre vos lectures ailleurs
 
@@ -42,4 +42,5 @@ Les modèles tout prêts, comme Yamtrack ou Ryot, remplissent ces messages pour 
 - Avec un [profil partagé](watch-together.md), chaque membre reçoit la lecture sur ses propres comptes.
 - La musique écoutée hors ligne est envoyée au retour de la connexion.
 - Relier Trakt ajoute aussi ses recommandations aux vôtres, pour les titres présents sur le serveur.
+- Si votre Yamtrack ou un autre service tourne sur le même réseau que le serveur, l'administrateur doit peut-être l'autoriser d'abord.
 - Si la page est absente, l'administrateur a coupé le scrobbling pour le serveur ou pour votre compte.

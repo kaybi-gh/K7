@@ -23,11 +23,11 @@ public interface IScrobbleDestination
         SendAsync(account, configJson, ScrobblePayload.CreateTestSample(account.UserId), cancellationToken);
 }
 
-public sealed record ScrobbleSendResult(bool Success, string? Error = null)
+public sealed record ScrobbleSendResult(bool Success, string? Error = null, string? ErrorCode = null)
 {
     public static ScrobbleSendResult Ok() => new(true);
 
-    public static ScrobbleSendResult Fail(string error) => new(false, error);
+    public static ScrobbleSendResult Fail(string error, string? errorCode = null) => new(false, error, errorCode);
 }
 
 public sealed record ScrobblePayload

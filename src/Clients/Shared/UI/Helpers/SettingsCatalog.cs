@@ -140,7 +140,7 @@ public static class SettingsCatalog
         .. AppearanceRows("/admin/interface"),
         .. Rows("/admin/transcoding", typeof(AdminTranscodingPanel), "EncoderMode", "EnableHdrTonemap", "MaxConcurrentTranscodes", "TranscodeTempQuotaMb", "EncoderThrottleBufferSegments", "HardwareEncoders"),
         .. Rows("/admin/federation", typeof(AdminFederationPanel), "FederationToggle", "InvitationsToggle", "SocialPolicyEnabled"),
-        .. Rows("/admin/scrobbling", typeof(AdminScrobblingPanel), "Enabled"),
+        .. Rows("/admin/scrobbling", typeof(AdminScrobblingPanel), "Enabled", "AllowUserLocalWebhooks"),
         .. Rows("/admin/music-intelligence", typeof(AdminMusicIntelligencePanel), "Enabled", "InstantPlaylistEnabled", "AutoAnalysisEnabled", "AutoAnalysisDelay", "FullAnalysisInterval"),
 
         .. InheritedSettingTexts.All.Select(setting => new SettingsCatalogSetting(setting.Id, setting.Label, Page(setting.Href))),
