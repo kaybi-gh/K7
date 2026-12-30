@@ -43,10 +43,7 @@
             }
         </div>
 
-        @if (ShowCast)
-        {
-            @CastRow
-        }
+        @BelowHero
     }
     else
     {
@@ -91,10 +88,7 @@
             </div>
         </div>
 
-        @if (ShowCast)
-        {
-            @CastRow
-        }
+        @BelowHero
     }
 </div>
 
@@ -106,6 +100,15 @@
         <K7Skeleton Class="media-hero-skeleton__chip" />
         <K7Skeleton Class="media-hero-skeleton__chip media-hero-skeleton__chip--wide" />
         <K7Skeleton Shape="text" Class="media-hero-skeleton__meta-item media-hero-skeleton__meta-item--wide" />
+    </div>;
+
+    // Always there, like the block of the sections on the page: its background hides the artwork
+    // under a hero that does not fill the screen.
+    private RenderFragment BelowHero => @<div class="media-hero-skeleton__below">
+        @if (ShowCast)
+        {
+            @CastRow
+        }
     </div>;
 
     private static readonly RenderFragment CastRow = @<Carousel Skeleton="true" Title="">

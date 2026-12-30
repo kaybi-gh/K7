@@ -46,6 +46,19 @@ public class MediaHeroSkeletonTests
         cut.FindAll(".media-hero-skeleton__text-line").Should().HaveCount(lines);
     }
 
+    [TestCase(true)]
+    [TestCase(false)]
+    public void Render_ShouldKeepTheBlockUnderTheHero_WhenNoRowIsShown(bool detailLayout)
+    {
+        using var ctx = new BunitContext();
+
+        var cut = ctx.Render<MediaHeroSkeleton>(p => p
+            .Add(c => c.DetailLayout, detailLayout)
+            .Add(c => c.ShowCast, false));
+
+        cut.FindAll(".media-hero-main + .media-hero-skeleton__below").Should().ContainSingle();
+    }
+
     [TestCase(true, 1)]
     [TestCase(false, 0)]
     public void Render_ShouldHoldTheRoomOfTheSeasons_WhenShowSeasons(bool showSeasons, int expected)

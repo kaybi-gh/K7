@@ -472,7 +472,8 @@ html[data-theme="default-light"] .media-hero-name {
     /* The scrims of the backdrop only darken its sides: over a light picture the overview, wider
        than them, could not be read. This one stands behind the title block, wherever the page
        puts it (at the bottom, or on top of the seasons on a TV), and leaves the rest alone. In the
-       color of the page, tinted by the artwork, like on a phone. Not on
+       color of the page, tinted by the artwork, like on a phone, and like the bottom scrim of the
+       backdrop: it is densest in the corner, where it melts into that one. Not on
        the page of a person, whose backdrop has stronger scrims of its own. */
     :is(.movie-page, .serie-page, .episode-page) .media-hero-main > .media-hero {
         position: relative;
@@ -488,10 +489,10 @@ html[data-theme="default-light"] .media-hero-name {
         height: min(100% + 5rem, 46rem);
         pointer-events: none;
         background: radial-gradient(
-            ellipse 100% 74% at 0% 68%,
-            color-mix(in srgb, var(--media-wash-color) 80%, transparent) 0%,
-            color-mix(in srgb, var(--media-wash-color) 70%, transparent) 44%,
-            color-mix(in srgb, var(--media-wash-color) 32%, transparent) 74%,
+            ellipse 100% 100% at 0% 100%,
+            color-mix(in srgb, var(--media-wash-color) 72%, transparent) 0%,
+            color-mix(in srgb, var(--media-wash-color) 60%, transparent) 44%,
+            color-mix(in srgb, var(--media-wash-color) 26%, transparent) 74%,
             transparent 100%
         );
         -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 48%, #000 78%, transparent 100%);
@@ -503,8 +504,8 @@ html[data-theme="default-light"] .media-hero-name {
     :is(.movie-page, .serie-page, .episode-page) .media-hero-main > .media-hero:not(:has(~ :not(.media-hero-scroll-hint)))::before {
         bottom: 0;
         height: min(100%, 46rem);
-        -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 48%, #000 84%, transparent 100%);
-        mask-image: linear-gradient(to bottom, transparent 0%, #000 48%, #000 84%, transparent 100%);
+        -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 52%, #000 88%, transparent 100%);
+        mask-image: linear-gradient(to bottom, transparent 0%, #000 52%, #000 88%, transparent 100%);
     }
 
     /* On an edge it stops with the artwork: the bottom of the card, or the line of the cut. Only
@@ -653,6 +654,23 @@ html[data-theme="default-light"] .media-hero-name {
         flex: 1 0 auto;
     }
 
+    /* The same block while the page loads. */
+    .media-hero-skeleton__below {
+        position: relative;
+        z-index: 1;
+        flex: 1 1 0;
+        min-height: 0;
+        box-sizing: border-box;
+        overflow: hidden;
+        padding-top: calc(var(--space-6) + 1px);
+        background: var(--media-wash-color);
+    }
+
+    .media-pages--hero-cut .media-hero-skeleton__below {
+        border-top: 1px solid var(--color-border-subtle);
+        padding-top: var(--space-6);
+    }
+
     /* ---------- Faded backdrop (the default style) at a smaller size ---------- */
 
     /* The backdrop stays put behind the page while it scrolls: masking it is enough, the page
@@ -665,6 +683,44 @@ html[data-theme="default-light"] .media-hero-name {
     .media-pages--size-third:not(.media-pages--hero-cut, .media-pages--hero-banner) :has(> .media-page-backdrop):has(.media-hero-main) > .media-page-backdrop {
         -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 14%, rgba(0, 0, 0, 0.5) 30%, transparent 46%) !important;
         mask-image: linear-gradient(to bottom, #000 0%, #000 14%, rgba(0, 0, 0, 0.5) 30%, transparent 46%) !important;
+    }
+
+    /* ---------- One fade from the artwork to the sections (the default style) ---------- */
+
+    /* It belongs to the hero and scrolls with it, and ends on the color the sections start with.
+       A fade on the backdrop, which does not move, left the artwork bare between the hero and the
+       first section as soon as the page scrolled. */
+    .app-shell:not(.media-pages--hero-cut, .media-pages--hero-banner) :is(.movie-page, .serie-page, .episode-page, .person-page) .media-hero-main {
+        position: relative;
+        isolation: isolate;
+    }
+
+    .app-shell:not(.media-pages--hero-cut, .media-pages--hero-banner) :is(.movie-page, .serie-page, .episode-page, .person-page) .media-hero-main::after {
+        content: "";
+        position: absolute;
+        /* One pixel more at the bottom: no seam before the sections. */
+        inset: 0 0 -1px;
+        z-index: -1;
+        pointer-events: none;
+        background: linear-gradient(
+            to top,
+            var(--media-wash-color) 0%,
+            color-mix(in srgb, var(--media-wash-color) 88%, transparent) 6%,
+            color-mix(in srgb, var(--media-wash-color) 70%, transparent) 15%,
+            color-mix(in srgb, var(--media-wash-color) 46%, transparent) 30%,
+            color-mix(in srgb, var(--media-wash-color) 23%, transparent) 46%,
+            color-mix(in srgb, var(--media-wash-color) 8%, transparent) 61%,
+            transparent 76%
+        );
+    }
+
+    .app-shell:not(.media-pages--hero-cut, .media-pages--hero-banner) :is(.movie-page, .serie-page, .episode-page, .person-page):has(.media-hero-main) .media-page-content:not(.media-page-content--full-wash) {
+        --media-content-fade-height: 0px;
+        background: var(--media-content-top-color);
+    }
+
+    .app-shell:not(.media-pages--hero-cut, .media-pages--hero-banner) :is(.movie-page, .serie-page, .episode-page, .person-page):has(.media-hero-main) > .media-page-backdrop .media-page-backdrop__scrim-bottom {
+        display: none;
     }
 
     /* ---------- Backdrop cut on a clean edge ---------- */

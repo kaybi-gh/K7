@@ -128,16 +128,20 @@ html.platform-tv .media-page-backdrop__scrim-bottom {
     transform: translateZ(0);
 }
 
+/* In the color of the page, like the veil behind the title block (media-hero.css) and the sections
+   that follow: in black, that veil was a colored stain over a light picture, next to a fade of its own. */
 .media-page-backdrop__scrim-bottom {
     position: absolute;
     inset: 0;
     z-index: 1;
     background: linear-gradient(
         to top,
-        color-mix(in srgb, var(--media-scrim) 62%, transparent) 0%,
-        color-mix(in srgb, var(--media-scrim) 30%, transparent) 24%,
-        color-mix(in srgb, var(--media-scrim) 10%, transparent) 44%,
-        transparent 72%
+        color-mix(in srgb, var(--media-wash-color, var(--color-bg)) 90%, transparent) 0%,
+        color-mix(in srgb, var(--media-wash-color, var(--color-bg)) 70%, transparent) 13%,
+        color-mix(in srgb, var(--media-wash-color, var(--color-bg)) 46%, transparent) 29%,
+        color-mix(in srgb, var(--media-wash-color, var(--color-bg)) 23%, transparent) 45%,
+        color-mix(in srgb, var(--media-wash-color, var(--color-bg)) 8%, transparent) 60%,
+        transparent 76%
     );
     transform: translateZ(0);
 }
@@ -176,10 +180,12 @@ html.platform-tv .media-page-backdrop__scrim-bottom {
 .media-page-backdrop--soft-still .media-page-backdrop__scrim-bottom {
     background: linear-gradient(
         to top,
-        color-mix(in srgb, var(--media-scrim) 80%, transparent) 0%,
-        color-mix(in srgb, var(--media-scrim) 52%, transparent) 28%,
-        color-mix(in srgb, var(--media-scrim) 26%, transparent) 50%,
-        transparent 78%
+        color-mix(in srgb, var(--media-wash-color, var(--color-bg)) 94%, transparent) 0%,
+        color-mix(in srgb, var(--media-wash-color, var(--color-bg)) 76%, transparent) 16%,
+        color-mix(in srgb, var(--media-wash-color, var(--color-bg)) 54%, transparent) 32%,
+        color-mix(in srgb, var(--media-wash-color, var(--color-bg)) 30%, transparent) 50%,
+        color-mix(in srgb, var(--media-wash-color, var(--color-bg)) 11%, transparent) 65%,
+        transparent 80%
     );
 }
 
