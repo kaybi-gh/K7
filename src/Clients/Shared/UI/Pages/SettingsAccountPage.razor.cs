@@ -37,7 +37,6 @@ public partial class SettingsAccountPage
     // Profile
     private string? _displayName;
     private string? _originalDisplayName;
-    private string? _profileSuccess;
     private string? _profileError;
 
     // Email
@@ -45,19 +44,16 @@ public partial class SettingsAccountPage
     private string? _newEmail;
     private string? _emailPassword;
     private string? _emailError;
-    private string? _emailSuccess;
 
     // Password
     private bool _hasPassword;
     private bool _canRemovePassword;
     private bool _localSignInEnabled = true;
     private string? _passwordError;
-    private string? _passwordSuccess;
 
     // PIN
     private bool _hasPin;
     private string? _pinError;
-    private string? _pinSuccess;
 
     // Two-Factor
     private bool _twoFactorEnabled;
@@ -66,7 +62,6 @@ public partial class SettingsAccountPage
     private string? _verifyCode;
     private List<string> _recoveryCodes = [];
     private string? _twoFactorError;
-    private string? _twoFactorSuccess;
     private string? _qrRenderedUri;
 
     // Login Methods
@@ -519,14 +514,13 @@ public partial class SettingsAccountPage
     private async Task SaveDisplayName()
     {
         _profileError = null;
-        _profileSuccess = null;
 
         try
         {
             await UserService.UpdateProfileAsync(new UpdateProfileRequest { DisplayName = _displayName });
             _originalDisplayName = _displayName;
             _avatarLetter = GetLetter(_displayName, null);
-            _profileSuccess = L["ProfileSaved"];
+            Snackbar.Add(L["ProfileSaved"], K7Severity.Success);
         }
         catch (Exception ex)
         {
@@ -538,7 +532,6 @@ public partial class SettingsAccountPage
     private async Task SaveEmail()
     {
         _emailError = null;
-        _emailSuccess = null;
 
         if (string.IsNullOrWhiteSpace(_emailPassword))
         {
@@ -554,7 +547,7 @@ public partial class SettingsAccountPage
             _email = string.IsNullOrEmpty(email) ? null : email;
             _newEmail = _email ?? "";
             _emailPassword = null;
-            _emailSuccess = L["EmailSaved"];
+            Snackbar.Add(L["EmailSaved"], K7Severity.Success);
         }
         catch (Exception ex)
         {
@@ -566,7 +559,6 @@ public partial class SettingsAccountPage
     private async Task OpenPasswordDialog()
     {
         _passwordError = null;
-        _passwordSuccess = null;
 
         var parameters = new K7DialogParameters<ChangePasswordDialog>
         {
@@ -595,13 +587,13 @@ public partial class SettingsAccountPage
                         CurrentPassword = dialogResult.CurrentPassword!,
                         NewPassword = dialogResult.NewPassword!
                     });
-                    _passwordSuccess = L["PasswordChanged"];
+                    Snackbar.Add(L["PasswordChanged"], K7Severity.Success);
                     break;
 
                 case PasswordAction.Set:
                     await UserService.SetPasswordAsync(new SetPasswordRequest { NewPassword = dialogResult.NewPassword! });
                     _hasPassword = true;
-                    _passwordSuccess = L["PasswordSet"];
+                    Snackbar.Add(L["PasswordSet"], K7Severity.Success);
                     break;
 
                 case PasswordAction.Remove:
@@ -609,7 +601,7 @@ public partial class SettingsAccountPage
                     if (passwordForRemoval is null) return;
                     await UserService.RemovePasswordAsync(new RemovePasswordRequest { CurrentPassword = passwordForRemoval });
                     _hasPassword = false;
-                    _passwordSuccess = L["PasswordRemoved"];
+                    Snackbar.Add(L["PasswordRemoved"], K7Severity.Success);
                     break;
             }
 
@@ -635,7 +627,7 @@ public partial class SettingsAccountPage
     // PIN
     private async Task SetPin()
     {
-        ClearPinMessages();
+        ClearPinError();
         var pin = await ShowPinDialog(L["SetPinDialogTitle"]);
         if (pin is null) return;
 
@@ -653,7 +645,7 @@ public partial class SettingsAccountPage
 
     private async Task ChangePin()
     {
-        ClearPinMessages();
+        ClearPinError();
         var newPin = await ShowPinDialog(L["NewPinDialogTitle"]);
         if (newPin is null) return;
 
@@ -671,7 +663,7 @@ public partial class SettingsAccountPage
 
     private async Task RemovePin()
     {
-        ClearPinMessages();
+        ClearPinError();
         var confirmed = await DialogService.ShowMessageBoxAsync(
             L["RemovePinDialogTitle"],
             L["RemovePinConfirm"],
@@ -698,7 +690,7 @@ public partial class SettingsAccountPage
                 LocalUserService.SetPin(_identityUserId, pin);
 
             _hasPin = pin is not null;
-            _pinSuccess = pin is not null ? L["PinSetSuccess"] : L["PinRemovedSuccess"];
+            Snackbar.Add(pin is not null ? L["PinSetSuccess"] : L["PinRemovedSuccess"], K7Severity.Success);
         }
         catch (Exception ex)
         {
@@ -719,10 +711,9 @@ public partial class SettingsAccountPage
         return result.Data as string;
     }
 
-    private void ClearPinMessages()
+    private void ClearPinError()
     {
         _pinError = null;
-        _pinSuccess = null;
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -736,7 +727,7 @@ public partial class SettingsAccountPage
 
     private async Task BeginTwoFactorSetupAsync()
     {
-        ClearTwoFactorMessages();
+        ClearTwoFactorError();
         _recoveryCodes = [];
         try
         {
@@ -754,12 +745,12 @@ public partial class SettingsAccountPage
         _twoFactorSetup = null;
         _verifyCode = null;
         _qrRenderedUri = null;
-        ClearTwoFactorMessages();
+        ClearTwoFactorError();
     }
 
     private async Task VerifyTwoFactorSetupAsync()
     {
-        ClearTwoFactorMessages();
+        ClearTwoFactorError();
         if (string.IsNullOrWhiteSpace(_verifyCode))
         {
             _twoFactorError = L["VerificationCodeRequired"];
@@ -774,7 +765,7 @@ public partial class SettingsAccountPage
             _qrRenderedUri = null;
             _recoveryCodes = result.RecoveryCodes.ToList();
             _twoFactorEnabled = true;
-            _twoFactorSuccess = L["TwoFactorEnabledSuccess"];
+            Snackbar.Add(L["TwoFactorEnabledSuccess"], K7Severity.Success);
             await LoadLoginMethodsAsync();
         }
         catch (Exception ex)
@@ -785,7 +776,7 @@ public partial class SettingsAccountPage
 
     private async Task GenerateRecoveryCodesAsync()
     {
-        ClearTwoFactorMessages();
+        ClearTwoFactorError();
         var confirmed = await DialogService.ShowMessageBoxAsync(
             L["RegenerateRecoveryCodesTitle"],
             L["RegenerateRecoveryCodesConfirm"],
@@ -797,7 +788,7 @@ public partial class SettingsAccountPage
         {
             var result = await UserService.GenerateTwoFactorRecoveryCodesAsync();
             _recoveryCodes = result.RecoveryCodes.ToList();
-            _twoFactorSuccess = L["RecoveryCodesGenerated"];
+            Snackbar.Add(L["RecoveryCodesGenerated"], K7Severity.Success);
             await LoadLoginMethodsAsync();
         }
         catch (Exception ex)
@@ -808,7 +799,7 @@ public partial class SettingsAccountPage
 
     private async Task DisableTwoFactorAsync()
     {
-        ClearTwoFactorMessages();
+        ClearTwoFactorError();
         var confirmed = await DialogService.ShowMessageBoxAsync(
             L["DisableTwoFactorTitle"],
             L["DisableTwoFactorConfirm"],
@@ -822,7 +813,7 @@ public partial class SettingsAccountPage
             _twoFactorEnabled = false;
             _recoveryCodesLeft = 0;
             _recoveryCodes = [];
-            _twoFactorSuccess = L["TwoFactorDisabledSuccess"];
+            Snackbar.Add(L["TwoFactorDisabledSuccess"], K7Severity.Success);
             await LoadLoginMethodsAsync();
         }
         catch (Exception ex)
@@ -831,10 +822,9 @@ public partial class SettingsAccountPage
         }
     }
 
-    private void ClearTwoFactorMessages()
+    private void ClearTwoFactorError()
     {
         _twoFactorError = null;
-        _twoFactorSuccess = null;
     }
 
     // Login Methods

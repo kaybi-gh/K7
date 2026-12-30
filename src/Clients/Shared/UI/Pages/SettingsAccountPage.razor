@@ -72,10 +72,6 @@
                                     <K7Button Variant="outlined" OnClick="SaveDisplayName">@S["Save"]</K7Button>
                                 }
                             </K7SettingRow>
-                            @if (_profileSuccess is not null)
-                            {
-                                <K7Alert Severity="K7Severity.Success" Class="mt-2">@_profileSuccess</K7Alert>
-                            }
                             @if (_profileError is not null)
                             {
                                 <K7Alert Severity="K7Severity.Error" Class="mt-2">@_profileError</K7Alert>
@@ -96,10 +92,6 @@
                                 @if (_emailError is not null)
                                 {
                                     <K7Alert Severity="K7Severity.Error" Class="mt-2">@_emailError</K7Alert>
-                                }
-                                @if (_emailSuccess is not null)
-                                {
-                                    <K7Alert Severity="K7Severity.Success" Class="mt-2">@_emailSuccess</K7Alert>
                                 }
                             }
                         </div>
@@ -122,10 +114,6 @@
                             @if (_passwordError is not null)
                             {
                                 <K7Alert Severity="K7Severity.Error" Class="mt-2">@_passwordError</K7Alert>
-                            }
-                            @if (_passwordSuccess is not null)
-                            {
-                                <K7Alert Severity="K7Severity.Success" Class="mt-2">@_passwordSuccess</K7Alert>
                             }
 
                             @if (_hasPassword)
@@ -173,10 +161,6 @@
                                 {
                                     <K7Alert Severity="K7Severity.Error" Class="mt-2">@_twoFactorError</K7Alert>
                                 }
-                                @if (_twoFactorSuccess is not null)
-                                {
-                                    <K7Alert Severity="K7Severity.Success" Class="mt-2">@_twoFactorSuccess</K7Alert>
-                                }
                             }
 
                             <K7SettingRow SettingId="SettingsAccountPage.Pin" Label="@L["Pin"]" Hint="@(_hasPin ? L["PinSet"] : L["PinNotSet"])">
@@ -193,10 +177,6 @@
                             @if (_pinError is not null)
                             {
                                 <K7Alert Severity="K7Severity.Error" Class="mt-2">@_pinError</K7Alert>
-                            }
-                            @if (_pinSuccess is not null)
-                            {
-                                <K7Alert Severity="K7Severity.Success" Class="mt-2">@_pinSuccess</K7Alert>
                             }
                         </div>
                         break;
