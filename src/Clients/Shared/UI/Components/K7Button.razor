@@ -27,6 +27,8 @@ else
             type="@Type"
             disabled="@Disabled"
             aria-label="@ResolvedAriaLabel"
+            aria-haspopup="@(MenuOpen is null ? null : "menu")"
+            aria-expanded="@(MenuOpen is { } open ? (open ? "true" : "false") : null)"
             @onclick="OnClick"
             @attributes="AdditionalAttributes">
         @if (!string.IsNullOrEmpty(StartIcon))

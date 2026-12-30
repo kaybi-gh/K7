@@ -143,7 +143,7 @@
             @if (GridEnabled && GridTemplate is not null && GridItemAspectRatio is not null)
             {
                 <div class="browse-view-surface @(IsGridSurface ? "is-active" : "is-inactive") @(IsGallery ? "browse-view-surface--gallery" : null)"
-                     aria-hidden="@(!IsGridSurface)"
+                     aria-hidden="@(IsGridSurface ? null : "true")"
                      inert="@(!IsGridSurface ? "" : null)">
                     @if (UseProvider)
                     {
@@ -206,7 +206,7 @@
             @if (ListTemplate is not null)
             {
                 <div class="browse-view-surface @(IsMode(BrowseViewMode.List) ? "is-active" : "is-inactive")"
-                     aria-hidden="@(!IsMode(BrowseViewMode.List))"
+                     aria-hidden="@(IsMode(BrowseViewMode.List) ? null : "true")"
                      inert="@(!IsMode(BrowseViewMode.List) ? "" : null)">
                     @if (UseProvider)
                     {
@@ -234,7 +234,7 @@
             @if (TableContent is not null || (TableHeaderContent is not null && TableRowTemplate is not null))
             {
                 <div class="browse-view-surface @(IsMode(BrowseViewMode.Table) ? "is-active" : "is-inactive")"
-                     aria-hidden="@(!IsMode(BrowseViewMode.Table))"
+                     aria-hidden="@(IsMode(BrowseViewMode.Table) ? null : "true")"
                      inert="@(!IsMode(BrowseViewMode.Table) ? "" : null)">
                     @if (TableContent is not null)
                     {

@@ -9,7 +9,7 @@
         }
         else
         {
-            <div class="k7-img-fallback" aria-hidden="@(!string.IsNullOrEmpty(Alt))">
+            <div class="k7-img-fallback" aria-hidden="@(string.IsNullOrEmpty(Alt) ? null : "true")">
                 <K7Icon Icon="@FallbackIcon" Class="k7-img-fallback-icon" />
             </div>
         }

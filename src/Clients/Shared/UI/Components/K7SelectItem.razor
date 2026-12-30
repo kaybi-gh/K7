@@ -5,7 +5,7 @@
 <button type="button"
         class="k7-select-option focusable @(_isSelected ? "k7-select-option--selected" : "") @(Disabled ? "k7-select-option--disabled" : "")"
         role="option"
-        aria-selected="@_isSelected"
+        aria-selected="@(_isSelected ? "true" : "false")"
         aria-disabled="@(Disabled ? "true" : null)"
         disabled="@Disabled"
         @onclick="OnClick"

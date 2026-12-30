@@ -6,6 +6,9 @@ namespace K7.Clients.Shared.UI.Components;
 
 public partial class K7Menu : IAsyncDisposable
 {
+    /// <summary>Name of the value the buttons of the activator read: whether the menu they open is open.</summary>
+    internal const string OpenCascade = "K7MenuOpen";
+
     [Inject] private ISpatialNavService SpatialNav { get; set; } = default!;
     [Inject] private IJSRuntime JS { get; set; } = default!;
 

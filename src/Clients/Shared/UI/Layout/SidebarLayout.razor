@@ -19,7 +19,7 @@
                 <button type="button"
                         class="page-sidebar-collapse-toggle focusable"
                         aria-label="@(IsCollapsed ? L["ExpandSidebar"] : L["CollapseSidebar"])"
-                        aria-expanded="@(!IsCollapsed)"
+                        aria-expanded="@(IsCollapsed ? "false" : "true")"
                         @onclick="ToggleDesktopCollapse"
                         @onclick:stopPropagation="true">
                     <K7Icon Icon="@(IsCollapsed ? Phosphor.CaretRight : Phosphor.CaretLeft)" />

@@ -13,7 +13,7 @@
             @onclick="Toggle"
             @onclick:stopPropagation="true"
             aria-haspopup="dialog"
-            aria-expanded="@_open">
+            aria-expanded="@(_open ? "true" : "false")">
         <K7Icon Icon="@Phosphor.CalendarBlank" />
         <span class="k7-date-picker-label">@DisplayLabel</span>
         <K7Icon Icon="@Phosphor.CaretDown" Class="k7-date-picker-caret" />

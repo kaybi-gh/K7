@@ -5,7 +5,8 @@
         Open="_menuOpen"
         OpenChanged="OnMenuOpenChanged">
     <ActivatorContent>
-        <div class="k7-filter-menu__activator focusable" tabindex="0" role="button" aria-label="@L["Filters"]">
+        <div class="k7-filter-menu__activator focusable" tabindex="0" role="button" aria-label="@L["Filters"]"
+             aria-haspopup="menu" aria-expanded="@(_menuOpen ? "true" : "false")">
             <span class="k7-filter-menu__icon">
                 <K7Icon Icon="@Phosphor.Funnel" IconSize="@K7IconSize.Sm" />
             </span>

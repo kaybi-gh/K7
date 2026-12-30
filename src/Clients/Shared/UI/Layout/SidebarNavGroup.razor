@@ -6,7 +6,7 @@
              tabindex="0"
              role="button"
              aria-label="@Title"
-             aria-expanded="@_flyoutOpen"
+             aria-expanded="@(_flyoutOpen ? "true" : "false")"
              aria-haspopup="menu"
              @onclick="OnTriggerActivateAsync">
             @if (Icon is not null)

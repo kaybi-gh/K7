@@ -31,7 +31,7 @@
                         tabindex="@(Disabled ? -1 : 0)"
                         data-sn-activatable="@(!Disabled ? true : null)"
                         data-sn-editing="@(grabbing ? "true" : null)"
-                        aria-pressed="@grabbing"
+                        aria-pressed="@(grabbing ? "true" : "false")"
                         aria-label="@(grabbing ? L["Grabbing"] : L["Reorder"])"
                         title="@(grabbing ? L["GrabbingHint"] : L["ReorderHint"])"
                         @onkeydown="@(e => OnHandleKeyDownAsync(e, index))">

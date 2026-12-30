@@ -87,7 +87,7 @@ public class K7SelectTests
         cut.Render(p => p.Add(x => x.Values, [2]));
 
         // Assert
-        cut.FindAll("[role=option]").Select(option => option.GetAttribute("aria-selected") is not null)
+        cut.FindAll("[role=option]").Select(option => option.GetAttribute("aria-selected") == "true")
             .Should().Equal(false, true);
         cut.FindAll(".ph-check").Should().ContainSingle();
     }

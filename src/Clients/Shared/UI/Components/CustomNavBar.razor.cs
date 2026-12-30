@@ -27,6 +27,7 @@ public partial class CustomNavBar : IAsyncDisposable
     private IJSObjectReference? _module;
     private DotNetObjectReference<CustomNavBar>? _dotnetRef;
     private bool _attached;
+    private bool _moreOpen;
     private bool _overflowMeasured;
     private string? _measuredKey;
     private bool _disposed;

@@ -9,7 +9,7 @@
         <button type="button"
                 class="k7-tab focusable @(isActive ? "k7-tab--active" : "")"
                 role="tab"
-                aria-selected="@isActive"
+                aria-selected="@(isActive ? "true" : "false")"
                 @onclick="() => OnTabClicked(t.Value)">
             @if (t.Icon is not null)
             {

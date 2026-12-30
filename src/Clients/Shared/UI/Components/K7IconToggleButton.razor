@@ -4,4 +4,4 @@
                   Class="@(Value ? $"{Class} {ActiveClass}" : Class)"
                   Size="@Size" OnClick="Toggle" @attributes="AdditionalAttributes" Disabled="@Disabled"
                   aria-label="@(Value ? ActiveAriaLabel ?? AriaLabel : AriaLabel)"
-                  aria-pressed="@Value" />
+                  aria-pressed="@(Value ? "true" : "false")" />

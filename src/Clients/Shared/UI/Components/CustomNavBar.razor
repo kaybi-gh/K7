@@ -51,11 +51,13 @@
             </div>
             @if (HasOverflow)
             {
-                <K7Menu Class="custom-nav-bar__more">
+                <K7Menu Class="custom-nav-bar__more" @bind-Open="_moreOpen">
                     <ActivatorContent>
                         <button type="button"
                                 class="custom-nav-bar__item custom-nav-bar__more-btn focusable @(OverflowHasActive ? "active" : "")"
                                 aria-label="@NavL["More"]"
+                                aria-haspopup="menu"
+                                aria-expanded="@(_moreOpen ? "true" : "false")"
                                 title="@NavL["More"]">
                             <span class="custom-nav-bar__icon"><K7Icon Icon="@Phosphor.DotsThree" IconSize="K7IconSize.Sm" /></span>
                         </button>

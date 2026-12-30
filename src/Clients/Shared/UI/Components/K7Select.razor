@@ -30,7 +30,7 @@
                 disabled="@Disabled"
                 aria-haspopup="listbox"
                 aria-label="@(string.IsNullOrEmpty(AriaLabel) ? null : AriaLabel)"
-                aria-expanded="@_open"
+                aria-expanded="@(_open ? "true" : "false")"
                 @ref="_button"
                 @onclick="Toggle"
                 @onclick:stopPropagation="true">

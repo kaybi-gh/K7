@@ -13,7 +13,10 @@
 <div class="k7-menu @(_open ? "k7-menu--open" : "") @(Disabled ? "k7-menu--disabled" : "") @Class" @ref="_root">
     <div class="k7-menu-activator" @onclick:stopPropagation="true">
         <div class="k7-menu-activator-inner" @onclick="Toggle" aria-disabled="@(Disabled ? "true" : null)">
-            @ActivatorContent
+            @* The button that opens the menu says so itself, and whether it is open. *@
+            <CascadingValue Name="@OpenCascade" TValue="bool?" Value="_open">
+                @ActivatorContent
+            </CascadingValue>
         </div>
     </div>
     <div class="k7-menu-dropdown @(_open ? "k7-menu-dropdown--open" : "") @(_dropdownPlaced ? "k7-menu-dropdown--placed" : "")" role="menu" @ref="_dropdown" @onclick:stopPropagation="true"

@@ -4,6 +4,9 @@ namespace K7.Clients.Shared.UI.Components;
 
 public partial class K7Button
 {
+    /// <summary>Set inside the activator of a <see cref="K7Menu"/>: screen readers announce the menu and its state.</summary>
+    [CascadingParameter(Name = K7Menu.OpenCascade)] private bool? MenuOpen { get; set; }
+
     [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter] public string Variant { get; set; } = "filled";
     [Parameter] public string Color { get; set; } = "";
