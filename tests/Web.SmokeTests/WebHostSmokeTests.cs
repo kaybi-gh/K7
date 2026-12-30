@@ -1,3 +1,5 @@
+using K7.Server.Application.Common.Interfaces;
+using K7.Server.Domain.Settings;
 using K7.Server.Application;
 using K7.Server.Web.Infrastructure;
 using K7.Tests.Helpers.Smoke;
@@ -40,6 +42,29 @@ public class WebHostSmokeTests
         var response = await client.GetAsync(HealthProbePaths.Readiness);
 
         response.IsSuccessStatusCode.Should().BeTrue();
+    }
+
+    [TestCase("/no-such-page", "text/html", true)]
+    [TestCase("/movies/no/such/page", "text/html", true)]
+    [TestCase("/api/no-such-endpoint", "text/html", false)]
+    [TestCase("/no-such-file.js", "*/*", false)]
+    public async Task UnknownAddress_ShouldShowThePageOfTheApp_OnlyWhenABrowserOpensAPage(string path, string accept, bool page)
+    {
+        using (var scope = _factory.Services.CreateScope())
+            await scope.ServiceProvider.GetRequiredService<IServerSettingsService>().SetAsync(ServerSettingKeys.SetupCompleted, true);
+
+        var client = _factory.CreateClient(new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+        using var request = new HttpRequestMessage(HttpMethod.Get, path);
+        request.Headers.Add("Accept", accept);
+
+        var response = await client.SendAsync(request);
+
+        ((int)response.StatusCode).Should().Be(page ? 200 : 404);
+        var body = await response.Content.ReadAsStringAsync();
+        body.Contains("/welcome").Should().Be(page, "the answer was: {0}", body[..Math.Min(1500, body.Length)]);
     }
 
     [Test]

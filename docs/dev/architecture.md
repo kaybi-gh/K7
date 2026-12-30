@@ -28,7 +28,7 @@ Pipeline behaviors, in the order of `AddApplicationServices`: UnhandledException
 
 Response compression: `ResponseCompressionExtensions` applies Brotli/gzip (fastest level) to `application/json` reads under `/api/` (`GET`, `HEAD`, `QUERY`). Writes and credential-bearing routes (API keys, app passwords, authentication, ephemeral tokens) stay uncompressed. Socket-based MAUI heads set `AutomaticDecompression`.
 
-Exceptions map via `CustomExceptionHandler` (`ValidationException` 400, `ForbiddenAccessException` 403, `NotFoundException` 404). Handlers throw typed exceptions; no `Result<T>` wrapper.
+Exceptions map via `CustomExceptionHandler` (`ValidationException` 400, `ForbiddenAccessException` 403, `NotFoundException` 404). Handlers throw typed exceptions; no `Result<T>` wrapper. An unknown address opened in a browser answers with the "page not found" page (`UseNotFoundPage`); API, streams and assets keep a bare 404.
 
 Paged lists: a list route that gains filters or paging sends the total in the `X-Total-Count` header (`PagingHeaders`). Its presence tells a client that the server knows the filters. Without it (older server), the client reads everything and filters itself, as `DeviceListLoader` and `DeviceListFilter` do. Array routes keep an array body, so older clients still work: `PagedArray` on the server answers a page only when `pageNumber` or `pageSize` is given, and `K7ServerService.GetArrayPageAsync` reads it. A page with a list and a sheet inherits `PagedSheetPage`, which handles the address, the remembered filters, the loading on scroll and the selection. Keep the server and client filters in step.
 

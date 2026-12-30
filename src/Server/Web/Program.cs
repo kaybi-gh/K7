@@ -107,6 +107,8 @@ try
 
     app.MapStaticAssets();
 
+    app.UseNotFoundPage();
+
     app.UseSetupRequired();
 
     // Before UseCors: a Cast receiver fetches the stream from its own origin with an ephemeral token.
