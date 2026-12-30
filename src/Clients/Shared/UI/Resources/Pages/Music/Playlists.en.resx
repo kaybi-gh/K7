@@ -30,5 +30,6 @@
   <data name="DynamicPlaylist" xml:space="preserve"><value>Dynamic playlist</value></data>
   <data name="None" xml:space="preserve"><value>No playlists</value></data>
   <data name="EmptyHint" xml:space="preserve"><value>Create your first playlist to organize your tracks.</value></data>
+  <data name="NewPlaylistTitle" xml:space="preserve"><value>New playlist</value></data>
 </root>
 

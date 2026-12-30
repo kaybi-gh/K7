@@ -53,4 +53,5 @@
   <data name="DeleteSelectedSuccess" xml:space="preserve"><value>{0} playlist(s) supprimée(s)</value></data>
   <data name="DeleteSelectedError" xml:space="preserve"><value>Impossible de supprimer les playlists sélectionnées</value></data>
   <data name="DeleteSelectedPartial" xml:space="preserve"><value>{0} supprimée(s), {1} en échec</value></data>
+  <data name="NewPlaylistTitle" xml:space="preserve"><value>Nouvelle playlist</value></data>
 </root>

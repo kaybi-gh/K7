@@ -1,9 +1,10 @@
-﻿<div class="k7-dialog-content">
-        <span>
-            Voulez-vous vraiment supprimer <strong>@DisplayName</strong> ? Cette action est irréversible.
-        </span>
-    </div>
-    <div class="k7-dialog-actions">
-        <K7Button OnClick="Cancel" data-initial-focus>Annuler</K7Button>
-        <K7Button Color="error" Variant="filled" OnClick="Confirm">Supprimer</K7Button>
-    </div>
+﻿@inject IStringLocalizer<ConfirmDeleteUserDialog> L
+@inject IStringLocalizer<SharedResource> S
+
+<div class="k7-dialog-content">
+    <span>@_message[0]<strong>@DisplayName</strong>@_message[^1]</span>
+</div>
+<div class="k7-dialog-actions">
+    <K7Button OnClick="Cancel" data-initial-focus>@S["Cancel"]</K7Button>
+    <K7Button Color="error" Variant="filled" OnClick="Confirm">@S["Delete"]</K7Button>
+</div>

@@ -360,7 +360,7 @@ public partial class MySpacePlaylistsPage : IAsyncDisposable
     private async Task OpenCreatePlaylistDialog()
     {
         var options = new K7DialogOptions { MaxWidth = K7DialogMaxWidth.Small, FullWidth = true, CloseOnEscapeKey = true };
-        var dialog = await DialogService.ShowAsync<CreatePlaylistDialog>("Nouvelle playlist", null, options);
+        var dialog = await DialogService.ShowAsync<CreatePlaylistDialog>(L["NewPlaylistTitle"], null, options);
         var result = await dialog.Result;
 
         if (result is { Canceled: false })
