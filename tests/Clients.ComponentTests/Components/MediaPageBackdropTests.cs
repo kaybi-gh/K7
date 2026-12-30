@@ -49,7 +49,7 @@ public class MediaPageBackdropTests
     {
         using var ctx = new BunitContext();
         ctx.JSInterop.Mode = JSRuntimeMode.Loose;
-        ctx.JSInterop.SetupModule(ModulePath).Setup<int>("viewportCssWidth");
+        ctx.JSInterop.SetupModule(ModulePath).Setup<int>("viewportPictureWidth");
 
         var cut = ctx.Render<MediaPageBackdrop>(p => p
             .Add(x => x.ImageUrl, "https://img.test/a.jpg")
@@ -106,7 +106,7 @@ public class MediaPageBackdropTests
     {
         var module = ctx.JSInterop.SetupModule(ModulePath);
         module.Mode = JSRuntimeMode.Loose;
-        module.Setup<int>("viewportCssWidth").SetResult(1920);
+        module.Setup<int>("viewportPictureWidth").SetResult(1920);
         return module;
     }
 
@@ -114,5 +114,5 @@ public class MediaPageBackdropTests
         cut.FindAll(".media-page-backdrop__image").FirstOrDefault()?.GetAttribute("src");
 
     private static int PickCount(BunitJSModuleInterop module) =>
-        module.Invocations["viewportCssWidth"].Count;
+        module.Invocations["viewportPictureWidth"].Count;
 }

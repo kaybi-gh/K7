@@ -14,7 +14,7 @@ public partial class MediaPageBackdrop : IAsyncDisposable
     public string? ImageUrl { get; set; }
 
     /// <summary>
-    /// Optional full-resolution backdrop. Used when viewport CSS width exceeds the hero budget.
+    /// Optional full-resolution backdrop. Used when the window shows more pixels than the hero budget.
     /// </summary>
     [Parameter]
     public string? HighResImageUrl { get; set; }
@@ -86,12 +86,12 @@ public partial class MediaPageBackdrop : IAsyncDisposable
     private DebouncedActionRunner? _focusedLayerSettleRunner;
     private DotNetObjectReference<MediaPageBackdrop>? _dotNetRef;
     private volatile bool _disposed;
-    // CSS viewport width from the last pick. A media page then picks its backdrop in the
+    // Viewport width from the last pick. A media page then picks its backdrop in the
     // first render, so the image request leaves with the page instead of after three interop
     // round trips that each waited behind the page build (seconds on a TV box). Unknown on the
     // first media page of a session: the capped image leaves at once, a wider window then
     // replaces it with the original.
-    private static int? _lastViewportCssWidth;
+    private static int? _lastViewportPictureWidth;
 
     private string KnownImageClass => (_opensOnKnownImage, _opensOnScreenImage) switch
     {
@@ -115,11 +115,11 @@ public partial class MediaPageBackdrop : IAsyncDisposable
         var inputs = (ImageUrl, HighResImageUrl, SecondaryImageUrl, SecondaryHighResImageUrl);
         if (!_hasResolvedInputs || inputs != _resolvedInputs)
         {
-            var width = _lastViewportCssWidth ?? 0;
+            var width = _lastViewportPictureWidth ?? 0;
             _resolvedImageUrl = PickHeroImageUrl(ImageUrl, HighResImageUrl, width);
             _resolvedSecondaryImageUrl = PickHeroImageUrl(SecondaryImageUrl, SecondaryHighResImageUrl, width);
             _resolvedInputs = inputs;
-            _hasResolvedInputs = _lastViewportCssWidth is not null;
+            _hasResolvedInputs = _lastViewportPictureWidth is not null;
             if (_opensOnKnownImage is null)
             {
                 _opensOnKnownImage = MediaBackdropMemory.Contains(ImageUrl);
@@ -281,11 +281,11 @@ public partial class MediaPageBackdrop : IAsyncDisposable
 
         try
         {
-            var width = await _module.InvokeAsync<int>("viewportCssWidth");
+            var width = await _module.InvokeAsync<int>("viewportPictureWidth");
             if (_disposed)
                 return;
 
-            _lastViewportCssWidth = width;
+            _lastViewportPictureWidth = width;
             var primary = PickHeroImageUrl(ImageUrl, HighResImageUrl, width);
             var secondary = PickHeroImageUrl(SecondaryImageUrl, SecondaryHighResImageUrl, width);
 
@@ -317,9 +317,9 @@ public partial class MediaPageBackdrop : IAsyncDisposable
         }
     }
 
-    // CSS pixels only: a 1080p TV with DPR 1.5 or 2 keeps the capped image (already fetched
-    // on Home) instead of decoding a 4K original on the UI thread.
-    internal static string? PickHeroImageUrl(string? cappedUrl, string? highResUrl, int viewportCssWidth)
+    // The script counts the density of computer and tablet screens only: a 1080p TV with DPR 1.5 or 2
+    // keeps the capped image (already fetched on Home) instead of decoding a 4K original on the UI thread.
+    internal static string? PickHeroImageUrl(string? cappedUrl, string? highResUrl, int viewportPictureWidth)
     {
         if (string.IsNullOrEmpty(cappedUrl))
             return string.IsNullOrEmpty(highResUrl) ? null : highResUrl;
@@ -327,7 +327,7 @@ public partial class MediaPageBackdrop : IAsyncDisposable
         if (string.IsNullOrEmpty(highResUrl) || highResUrl == cappedUrl)
             return cappedUrl;
 
-        return viewportCssWidth > MetadataPictureDisplayHelper.HeroBackdropPixelBudget ? highResUrl : cappedUrl;
+        return viewportPictureWidth > MetadataPictureDisplayHelper.HeroBackdropPixelBudget ? highResUrl : cappedUrl;
     }
 
     private async Task SwapFocusedLayerAsync(string? url, bool soft)

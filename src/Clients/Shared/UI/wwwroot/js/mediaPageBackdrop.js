@@ -13,8 +13,14 @@ function getInstance(backdropEl) {
     return instance;
 }
 
-export function viewportCssWidth() {
-    return window.innerWidth || 0;
+/* Width of picture the page can show. On a dense computer or tablet screen that is more than its CSS
+   width. A TV box and a phone count CSS pixels only: the first would decode a 4K picture on the
+   thread that answers the remote, and the second shows it too small to tell. */
+export function viewportPictureWidth() {
+    var width = window.innerWidth || 0;
+    var isTv = document.documentElement.classList.contains('platform-tv');
+    var isPhone = Math.min(window.screen.width, window.screen.height) < 600;
+    return isTv || isPhone ? width : Math.floor(width * (window.devicePixelRatio || 1));
 }
 
 function updateSoftStillBlur(backdropEl) {

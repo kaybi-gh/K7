@@ -15,9 +15,9 @@ public enum ImageDisplayRole
 public static class MetadataPictureDisplayHelper
 {
     /// <summary>
-    /// Max CSS viewport width before a hero backdrop upgrades from Medium to original.
-    /// DPR is ignored so 1080p TV (often reported as 1920x1.5/2) reuses the Medium
-    /// already shown on Home / Explore instead of decoding a 4K original.
+    /// Max viewport width before a hero backdrop upgrades from Medium to original. Computers and
+    /// tablets count the density of the screen. TVs and phones do not, so a 1080p TV (often reported
+    /// as 1920x1.5/2) reuses the Medium already shown on Home / Explore instead of decoding a 4K original.
     /// </summary>
     public const int HeroBackdropPixelBudget = 1920;
 
