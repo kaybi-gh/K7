@@ -87,8 +87,15 @@
     flex-shrink: 0;
 }
 
-.fullscreen-player-header ::deep .k7-icon-btn:not(:hover, :focus-visible) {
-    opacity: 0.75;
+/* Same look as shuffle and repeat: the color of the controls, quiet until used or on. */
+.fullscreen-player-header ::deep .k7-icon-btn,
+.fullscreen-player-bottom ::deep .k7-icon-btn {
+    position: relative;
+    color: var(--player-icon);
+}
+
+.fullscreen-player-header ::deep .k7-icon-btn:not(.k7-icon-btn--active, :hover, :focus-visible) {
+    opacity: 0.6;
 }
 
 .fullscreen-player-header > ::deep .k7-icon-btn {
@@ -416,6 +423,8 @@ a:is(.fullscreen-player-artist, .fullscreen-player-album):hover {
 }
 
 /* On or off cannot be told by the color: every control has the same one. */
+.fullscreen-player-header ::deep .k7-icon-btn--active::after,
+.fullscreen-player-bottom ::deep .k7-icon-btn--active::after,
 .fullscreen-player-controls ::deep .k7-icon-btn--active::after {
     content: "";
     position: absolute;
