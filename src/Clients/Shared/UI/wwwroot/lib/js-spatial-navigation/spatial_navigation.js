@@ -597,7 +597,8 @@
     var currentFocusedElement = getCurrentFocusedElement();
 
     function applyFocus(target) {
-      if (target.closest && target.closest('[data-carousel-item]')) {
+      // The page moves these on its own (navigation.js): the jump of the browser cut its movement.
+      if (target.closest && target.closest('[data-carousel-item], [data-tv-scroll]')) {
         try {
           target.focus({ preventScroll: true });
           return;

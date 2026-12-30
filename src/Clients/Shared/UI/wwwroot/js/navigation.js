@@ -3407,7 +3407,9 @@ var SpatialNav = (function () {
         if (!root || root.scrollTop <= 0 || !el.closest('[data-tv-scroll-zone="main"]')) return false;
         var bottom = el.getBoundingClientRect().bottom - root.getBoundingClientRect().top + root.scrollTop;
         if (bottom > root.clientHeight) return false;
-        root.scrollTo({ top: 0, behavior: 'smooth' });
+        // Already on its way: a second call starts the movement again and it shows as a jolt.
+        if (!window.K7.TvDetailScroll.hasInstance(root)) root.scrollTo({ top: 0, behavior: 'smooth' });
+        else if (window.K7.TvDetailScroll.pendingTop(root) !== 0) window.K7.TvDetailScroll.scrollToMain(root, false);
         return true;
     }
 
@@ -3478,7 +3480,10 @@ var SpatialNav = (function () {
                     window.K7.TvDetailScroll.clampMainView(el);
                     return;
                 }
-                if (hasTvScroll) return;
+                if (hasTvScroll) {
+                    showTopOfDetail(el);
+                    return;
+                }
             }
             if (el.closest('[data-carousel-item]')) {
                 // Carousel items are horizontally positioned by embla (handled above);
@@ -6434,6 +6439,9 @@ K7.TvDetailScroll = (function () {
         function smoothTo(top) {
             var max = Math.max(0, inst.root.scrollHeight - inst.root.clientHeight);
             top = Math.max(0, Math.min(top, max));
+            // The key, the focus it moves and the focus listener all ask for the same place. Each
+            // call would start the easing again from a standstill, in jolts.
+            if (inst.pendingTop === top) return;
             clearPending();
             if (Math.abs(inst.root.scrollTop - top) > 1) {
                 inst.pendingTop = top;
