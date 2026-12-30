@@ -34,7 +34,7 @@
   <data name="TabMovies" xml:space="preserve"><value>Films</value></data>
   <data name="TabSeries" xml:space="preserve"><value>Séries</value></data>
   <data name="SuggestionsTitle" xml:space="preserve"><value>Suggestions pour vous</value></data>
-  <data name="Browse" xml:space="preserve"><value>Parcourir</value></data>
+  <data name="Browse" xml:space="preserve"><value>Tout parcourir</value></data>
   <data name="SeeAll" xml:space="preserve"><value>Voir tout</value></data>
   <data name="RowUpcoming" xml:space="preserve"><value>Prochaines sorties</value></data>
   <data name="RowMusicFromYourArtists" xml:space="preserve"><value>Nouveautés de vos artistes</value></data>

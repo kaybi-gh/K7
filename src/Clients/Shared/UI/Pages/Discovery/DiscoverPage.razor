@@ -14,7 +14,7 @@
         <h1 class="sr-only">@L["PageTitle"]</h1>
         @if (_enabled)
         {
-            <div class="discover-page__actions">
+            <div class="discover-page__actions k7-list-filter-bar">
                 @if (_kind is { } kind)
                 {
                     <DiscoverKindPicker Kinds="_kinds" Value="kind" ValueChanged="OnKindChangedAsync" />
@@ -28,7 +28,7 @@
                              OnDebounceIntervalElapsed="@((string? value) => OnQueryDebouncedAsync(value))" />
                 @if (_kind is not null)
                 {
-                    <K7Button Variant="outlined" Href="@BrowseHref()" StartIcon="@Phosphor.SquaresFour" data-testid="discover-browse">@L["Browse"]</K7Button>
+                    <K7Button Variant="filled" Color="primary" Href="@BrowseHref()" StartIcon="@Phosphor.SquaresFour" data-testid="discover-browse">@L["Browse"]</K7Button>
                 }
                 @if (_kind is { } quotaKind)
                 {
@@ -40,11 +40,11 @@
         else if (_isLoading)
         {
             @* Not shown: the height of the bar to come, so the rows under it stay in place. *@
-            <div class="discover-page__actions discover-page__actions--placeholder" aria-hidden="true">
+            <div class="discover-page__actions k7-list-filter-bar discover-page__actions--placeholder" aria-hidden="true">
                 @* On a phone the kinds and the search have a line each above the button. *@
                 <div class="discover-page__placeholder-line"></div>
                 <div class="discover-page__placeholder-line"></div>
-                <K7Button Variant="outlined" Disabled="true" StartIcon="@Phosphor.SquaresFour">@L["Browse"]</K7Button>
+                <K7Button Variant="filled" Color="primary" Disabled="true" StartIcon="@Phosphor.SquaresFour">@L["Browse"]</K7Button>
             </div>
         }
     </header>
