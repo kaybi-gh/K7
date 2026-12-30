@@ -18,18 +18,21 @@ public class PollTraktDeviceCommandHandler(
     TraktClient traktClient,
     IApplicationDbContext context,
     IUser user,
-    IScrobbleConfigProtector protector)
+    IScrobbleConfigProtector protector,
+    ScrobblingAccess access)
     : IRequestHandler<PollTraktDeviceCommand, Guid?>
 {
     public async Task<Guid?> Handle(PollTraktDeviceCommand request, CancellationToken cancellationToken)
     {
+        await access.EnsureEnabledAsync(user.Id!.Value, cancellationToken);
+
         var tokens = await traktClient.PollDeviceAsync(request.DeviceCode, cancellationToken);
         if (tokens is null)
             return null;
 
         var entity = new UserScrobblerAccount
         {
-            UserId = user.Id!.Value,
+            UserId = user.Id.Value,
             Provider = ScrobblerProvider.Trakt,
             IsEnabled = true,
             ConfigJson = protector.Protect(JsonSerializer.Serialize(new

@@ -1,5 +1,6 @@
 using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Common.Security;
+using K7.Server.Application.Features.Scrobbling.Services;
 using K7.Server.Domain.Constants;
 using K7.Shared.Dtos.Scrobbling;
 
@@ -12,13 +13,16 @@ public class TestUserScrobblerAccountCommandHandler(
     IApplicationDbContext context,
     IUser user,
     IScrobbleConfigProtector protector,
-    IEnumerable<IScrobbleDestination> destinations)
+    IEnumerable<IScrobbleDestination> destinations,
+    ScrobblingAccess access)
     : IRequestHandler<TestUserScrobblerAccountCommand, ScrobbleTestResultDto>
 {
     public async Task<ScrobbleTestResultDto> Handle(
         TestUserScrobblerAccountCommand request,
         CancellationToken cancellationToken)
     {
+        await access.EnsureEnabledAsync(user.Id!.Value, cancellationToken);
+
         var entity = await context.UserScrobblerAccounts
             .AsNoTracking()
             .FirstOrDefaultAsync(a => a.Id == request.Id && a.UserId == user.Id, cancellationToken);

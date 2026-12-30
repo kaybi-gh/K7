@@ -15,18 +15,21 @@ public record CreateUserScrobblerAccountCommand(CreateUserScrobblerAccountReques
 public class CreateUserScrobblerAccountCommandHandler(
     IApplicationDbContext context,
     IUser user,
-    IScrobbleConfigProtector protector)
+    IScrobbleConfigProtector protector,
+    ScrobblingAccess access)
     : IRequestHandler<CreateUserScrobblerAccountCommand, Guid>
 {
     public async Task<Guid> Handle(CreateUserScrobblerAccountCommand request, CancellationToken cancellationToken)
     {
+        await access.EnsureEnabledAsync(user.Id!.Value, cancellationToken);
+
         if (!Enum.TryParse<ScrobblerProvider>(request.Request.Provider, out var provider))
             throw new ArgumentException("Unknown scrobbler provider");
 
         var config = BuildConfig(provider, request.Request);
         var entity = new UserScrobblerAccount
         {
-            UserId = user.Id!.Value,
+            UserId = user.Id.Value,
             Provider = provider,
             IsEnabled = true,
             ConfigJson = protector.Protect(config),

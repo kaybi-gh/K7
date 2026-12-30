@@ -15,15 +15,18 @@ public class CompleteLastFmAuthCommandHandler(
     LastFmClient lastFmClient,
     IApplicationDbContext context,
     IUser user,
-    IScrobbleConfigProtector protector)
+    IScrobbleConfigProtector protector,
+    ScrobblingAccess access)
     : IRequestHandler<CompleteLastFmAuthCommand, Guid>
 {
     public async Task<Guid> Handle(CompleteLastFmAuthCommand request, CancellationToken cancellationToken)
     {
+        await access.EnsureEnabledAsync(user.Id!.Value, cancellationToken);
+
         var (sessionKey, username) = await lastFmClient.GetSessionAsync(request.Token, cancellationToken);
         var entity = new UserScrobblerAccount
         {
-            UserId = user.Id!.Value,
+            UserId = user.Id.Value,
             Provider = ScrobblerProvider.LastFm,
             IsEnabled = true,
             ConfigJson = protector.Protect(JsonSerializer.Serialize(new { sessionKey, username })),

@@ -259,6 +259,7 @@ public static class DependencyInjection
         services.AddScoped<TraktClient>();
         services.AddScoped<ScrobblePayloadFactory>();
         services.AddScoped<ScrobbleDispatcher>();
+        services.AddScoped<ScrobblingAccess>();
         services.AddSingleton<IScrobbleProgressThrottle, ScrobbleProgressThrottle>();
         services.AddSingleton<IScrobbleCompletionGate, ScrobbleCompletionGate>();
 
