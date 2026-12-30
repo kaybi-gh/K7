@@ -24,10 +24,7 @@
 
     @if (string.IsNullOrWhiteSpace(_query) || _query.Length < 2)
     {
-        <div class="search-page__empty">
-            <K7Icon Icon="@Phosphor.MagnifyingGlass" Style="font-size: 64px; opacity: 0.2;" />
-            <p class="text-sm" Color="secondary">@L["EnterQuery"]</p>
-        </div>
+        <K7EmptyState Icon="@Phosphor.MagnifyingGlass" Title="@L["EnterQuery"]" />
     }
     else if (_loading)
     {
@@ -38,10 +35,7 @@
     }
     else if (_result is null || (_movieResults.Count == 0 && _serieSeasonResults.Count == 0 && _episodeResults.Count == 0 && _musicResults.Count == 0 && _result.PersonResults.Count == 0 && _result.CharacterResults.Count == 0))
     {
-        <div class="search-page__empty">
-            <K7Icon Icon="@Phosphor.SmileyMeh" Style="font-size: 64px; opacity: 0.2;" />
-            <p class="text-sm" Color="secondary">@string.Format(L["NoResults"], _query)</p>
-        </div>
+        <K7EmptyState Icon="@Phosphor.SmileyMeh" Title="@string.Format(L["NoResults"], _query)" />
     }
     else
     {

@@ -17,10 +17,7 @@
 
         @if (_items.Count == 0)
         {
-            <div class="d-flex flex-col align-center pa-16">
-                <K7Icon Icon="@Phosphor.Queue" Style="font-size: 48px; opacity: 0.3;" />
-                <p class="text-sm text-secondary mt-2">@L["EmptyQueue"]</p>
-            </div>
+            <K7EmptyState Icon="@Phosphor.Queue" Title="@L["EmptyQueue"]" />
         }
         else
         {

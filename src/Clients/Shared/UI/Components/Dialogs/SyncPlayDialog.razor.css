@@ -6,22 +6,6 @@
     flex: 1;
 }
 
-.syncplay-dialog--empty {
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    padding: var(--space-10) var(--space-6);
-}
-
-.syncplay-dialog-empty {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--space-4);
-    margin-bottom: var(--space-6);
-    color: var(--color-text-secondary);
-}
-
 /* Media info */
 
 .syncplay-dialog-media {

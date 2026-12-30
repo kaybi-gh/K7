@@ -16,8 +16,7 @@
     {
         @* Most often nothing plays: the message keeps its room until that is known. *@
         <div class="streams-empty @(_loading ? "streams-empty--loading" : null)">
-            <K7Icon Icon="@Phosphor.Broadcast" Style="font-size: 64px; opacity: 0.3;" />
-            <h6 style="opacity: 0.5;">@L["NoActiveStreams"]</h6>
+            <K7EmptyState Icon="@Phosphor.Broadcast" Title="@L["NoActiveStreams"]" Compact="true" />
         </div>
     }
     else

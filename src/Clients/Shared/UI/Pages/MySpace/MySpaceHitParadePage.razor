@@ -55,11 +55,7 @@
     }
     else if (_tracks.Count == 0)
     {
-        <div class="d-flex flex-col align-center pa-16 hit-parade-empty">
-            <K7Icon Icon="@Phosphor.Trophy" />
-            <span class="text-sm">@L["EmptyTitle"]</span>
-            <span class="text-caption">@L["EmptySubtitle"]</span>
-        </div>
+        <K7EmptyState Icon="@Phosphor.Trophy" Title="@L["EmptyTitle"]" Subtitle="@L["EmptySubtitle"]" />
     }
     else
     {

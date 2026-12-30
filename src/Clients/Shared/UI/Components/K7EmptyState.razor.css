@@ -1,33 +1,54 @@
 .k7-empty-state {
+    box-sizing: border-box;
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
-    gap: 1rem;
-    padding: 4rem 1rem;
+    gap: var(--space-3);
+    width: 100%;
+    padding: 72px var(--space-4) 56px;
+    text-align: center;
 }
 
-.k7-empty-state--compact {
-    gap: 0.5rem;
-    padding: 1.5rem 1rem;
+/* Bare and grey: in a frame it would look like a button. */
+.k7-empty-state__icon {
+    display: flex;
+    color: var(--color-text-muted);
 }
 
-.k7-empty-state--compact .k7-empty-state__title {
-    font-size: var(--text-sm);
-    font-weight: 400;
+.k7-empty-state__icon ::deep .k7-icon {
+    font-size: 48px;
 }
 
 .k7-empty-state__title {
-    opacity: 0.5;
+    margin: var(--space-1) 0 0;
+    font-size: var(--text-xl);
+    color: var(--color-text-secondary);
 }
 
 .k7-empty-state__subtitle {
+    margin: 0;
+    max-width: 360px;
     font-size: var(--text-sm);
     color: var(--color-text-muted);
-    text-align: center;
-    max-width: 360px;
 }
 
 .k7-empty-state__action {
-    margin-top: 0.5rem;
+    margin-top: var(--space-2);
+}
+
+/* In a section, a panel or a dialog. */
+.k7-empty-state--compact {
+    gap: var(--space-2);
+    padding: var(--space-5) var(--space-4);
+}
+
+.k7-empty-state--compact .k7-empty-state__icon ::deep .k7-icon {
+    font-size: 28px;
+}
+
+.k7-empty-state--compact .k7-empty-state__title {
+    margin-top: 0;
+    font-family: var(--font-body);
+    font-size: var(--text-base);
+    font-weight: 600;
 }

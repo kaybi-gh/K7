@@ -86,14 +86,13 @@
 }
 else
 {
-    <div class="k7-dialog-content syncplay-dialog syncplay-dialog--empty">
-        <div class="syncplay-dialog-empty">
-            <K7Icon Icon="@Phosphor.UsersThree"  IconSize="@K7IconSize.Lg" />
-            <span>@L["SyncPlayEmpty"]</span>
-        </div>
-        <K7Button Color="primary" Variant="filled" OnClick="CreateGroup" Disabled="_isCreating">
-            <K7Icon Icon="@Phosphor.Plus"  IconSize="@K7IconSize.Sm" />
-            <span>@L["CreateSyncPlay"]</span>
-        </K7Button>
+    <div class="k7-dialog-content syncplay-dialog">
+        <K7EmptyState Icon="@Phosphor.UsersThree" Title="@L["SyncPlayEmpty"]" Compact="true">
+            <ActionContent>
+                <K7Button Color="primary" Variant="filled" StartIcon="@Phosphor.Plus" OnClick="CreateGroup" Disabled="_isCreating">
+                    @L["CreateSyncPlay"]
+                </K7Button>
+            </ActionContent>
+        </K7EmptyState>
     </div>
 }

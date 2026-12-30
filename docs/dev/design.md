@@ -281,6 +281,9 @@ controls across a wide screen:
 - `K7Alert` (callout) and the snackbar share one look, a tinted background with the icon of the tone, info in
   `--color-info`. They differ by what they are for: a callout stays in the page beside what it is about, a snackbar
   tells what just happened and goes away. The error of a field goes under the field, without a callout.
+- Nothing to show is always `K7EmptyState`: a bare grey icon (in a frame it would look like a button), a title, a
+  sentence when it helps and a button when there is something to do. `Compact` in a section, a panel or a dialog. It
+  is never put in a `K7Paper` of its own.
 - Dialogs use the same rows as pages: a form dialog is a list of `K7SettingRow`s (label and
   hint on the left, control on the right, `Stacked` for multi-line text, editors and lists,
   `Required` to keep the asterisk the field's own label used to show). A dialog that picks

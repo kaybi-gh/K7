@@ -1,9 +1,3 @@
-.hidden-page-empty {
-    font-size: var(--text-sm);
-    color: var(--color-text-secondary);
-    margin: 0;
-}
-
 .hidden-item {
     display: flex;
     align-items: center;

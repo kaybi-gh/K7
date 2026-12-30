@@ -50,10 +50,7 @@
         }
         else
         {
-            <div class="browse-view-empty">
-                <K7Icon Icon="@Phosphor.MagnifyingGlass" Style="font-size: 48px; opacity: 0.3;" />
-                <p class="text-secondary">@S["NoResults"]</p>
-            </div>
+            <K7EmptyState Icon="@Phosphor.MagnifyingGlass" Title="@S["NoResults"]" />
         }
     </EmptyContent>
     <GridTemplate Context="review">

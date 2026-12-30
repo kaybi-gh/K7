@@ -25,7 +25,6 @@
     max-width: 600px;
 }
 
-.search-page__empty,
 .search-page__loading {
     display: flex;
     flex-direction: column;

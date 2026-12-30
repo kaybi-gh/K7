@@ -40,14 +40,3 @@
 .my-space-hit-parade ::deep .hit-parade-tracks {
     padding: 0 var(--space-4) max(var(--space-8), var(--k7-safe-bottom, 0px));
 }
-
-.hit-parade-empty {
-    flex: 1;
-    justify-content: center;
-    opacity: 0.6;
-    gap: var(--space-2);
-}
-
-.hit-parade-empty .k7-icon {
-    font-size: 48px;
-}

@@ -81,9 +81,7 @@
 
     @if (!_federationEnabled)
     {
-        <K7Paper Outlined="true" Style="padding:24px;text-align:center">
-            <K7EmptyState Icon="@Phosphor.Globe" Title="@L["FederationDisabled"]" Subtitle="@L["FederationDisabledHint"]" />
-        </K7Paper>
+        <K7EmptyState Icon="@Phosphor.Globe" Title="@L["FederationDisabled"]" Subtitle="@L["FederationDisabledHint"]" />
     }
     else if (_isLoading)
     {

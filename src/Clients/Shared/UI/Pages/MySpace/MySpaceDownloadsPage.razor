@@ -17,10 +17,7 @@
 <div class="page-scrollable">
     @if (DeviceService.GetClientType() == ClientType.Web)
     {
-        <div class="d-flex flex-col align-center pa-16">
-            <K7Icon Icon="@Phosphor.DownloadSimple" Style="font-size: 64px; opacity: 0.3;" />
-            <p class="text-sm" Color="secondary">@L["NotAvailableOnWeb"]</p>
-        </div>
+        <K7EmptyState Icon="@Phosphor.DownloadSimple" Title="@L["NotAvailableOnWeb"]" />
     }
     else
     {
@@ -200,10 +197,7 @@
 
             @if (_activeCount == 0 && _musicGroups.Count == 0 && _videoItems.Count == 0 && _cachedItems.Count == 0)
             {
-                <div class="d-flex flex-col align-center pa-16">
-                    <K7Icon Icon="@Phosphor.DownloadSimple" Style="font-size: 64px; opacity: 0.3;" />
-                    <p class="text-sm text-secondary mt-2">@L["NoDownloads"]</p>
-                </div>
+                <K7EmptyState Icon="@Phosphor.DownloadSimple" Title="@L["NoDownloads"]" />
             }
         </div>
     }

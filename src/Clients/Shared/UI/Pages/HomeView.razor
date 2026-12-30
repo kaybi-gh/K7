@@ -13,14 +13,13 @@ else
     <div class="@(_isTv == true ? "tv-feed-page home-page home-page--tv" : "home-page page-scrollable")" data-initial-focus="@(_isTv == true && FeedStore.IsLoaded && !isLoading ? _homeFocusSelector : null)">
         @if (_isOffline)
         {
-            <div class="home-offline-banner">
-                <K7Icon Icon="@Phosphor.WifiSlash" Style="font-size: 48px; opacity: 0.4;" />
-                <p class="home-offline-banner__title">@L["OfflineTitle"]</p>
-                <p class="home-offline-banner__subtitle">@L["OfflineSubtitle"]</p>
-                <K7Button Href="/my-space/downloads" Variant="filled" Color="primary">
-                    @L["GoToDownloads"]
-                </K7Button>
-            </div>
+            <K7EmptyState Icon="@Phosphor.WifiSlash" Title="@L["OfflineTitle"]" Subtitle="@L["OfflineSubtitle"]">
+                <ActionContent>
+                    <K7Button Href="/my-space/downloads" Variant="filled" Color="primary">
+                        @L["GoToDownloads"]
+                    </K7Button>
+                </ActionContent>
+            </K7EmptyState>
         }
         else if (_isTv == true)
         {

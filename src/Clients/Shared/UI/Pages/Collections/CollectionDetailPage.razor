@@ -34,10 +34,7 @@
 }
 else if (_collection is null)
 {
-    <div class="d-flex flex-col pa-16 align-center">
-        <K7Icon Icon="@Phosphor.BookmarkSimple" Style="font-size: 64px; opacity: 0.3;" />
-        <h6 Color="default" Style="opacity: 0.5;">@L["NotFound"]</h6>
-    </div>
+    <K7EmptyState Icon="@Phosphor.BookmarkSimple" Title="@L["NotFound"]" />
 }
 else
 {
