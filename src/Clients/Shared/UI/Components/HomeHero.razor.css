@@ -19,7 +19,7 @@
     /* The copy sits on the scrim of the theme: light text on the dark scrim of dark themes. */
     /* The artwork gives its color in the inline style. Without one, the veil is the page color. */
     --media-dominant-color: var(--color-bg);
-    --media-wash-color: color-mix(in srgb, var(--media-dominant-color) 24%, var(--color-bg));
+    --media-wash-color: color-mix(in srgb, var(--media-dominant-color) 12%, var(--color-bg));
     transition: --media-dominant-color 0.5s ease;
     --home-hero-copy: var(--color-text-on-media);
     --home-hero-copy-muted: var(--color-text-on-media-muted);
@@ -47,8 +47,8 @@
     object-position: center 20%;
 }
 
-/* Same veil as the page of the media: a light scrim on the side, and the color of the artwork
-   under the copy and along the bottom. */
+/* The veil of media pages with half its color, so the home page stays deeper: a light scrim on
+   the side, and the color of the artwork under the copy and along the bottom. */
 .home-hero__scrim {
     position: absolute;
     inset: -1px;

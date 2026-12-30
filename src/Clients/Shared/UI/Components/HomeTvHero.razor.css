@@ -13,7 +13,7 @@
    of the whole screen per frame, and five of them were over the budget of a TV box. */
 .home-tv-hero__layer {
     --media-dominant-color: var(--color-bg);
-    --media-wash-color: color-mix(in srgb, var(--media-dominant-color) 24%, var(--color-bg));
+    --media-wash-color: color-mix(in srgb, var(--media-dominant-color) 12%, var(--color-bg));
     position: absolute;
     inset: 0;
     z-index: 0;
@@ -53,8 +53,8 @@
     inset: -4%;
 }
 
-/* Same veil as the page of the media: the color of the artwork under the copy and the rows, over
-   a light scrim. */
+/* The veil of media pages with half its color: the color of the artwork under the copy and the
+   rows, over a light scrim. */
 .home-tv-hero__veil {
     position: absolute;
     inset: 0;
