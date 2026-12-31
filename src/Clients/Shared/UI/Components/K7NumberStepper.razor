@@ -1,0 +1,18 @@
+@namespace K7.Clients.Shared.UI.Components
+@inject IStringLocalizer<SharedResource> S
+
+<div class="k7-number-stepper @Class" role="group" aria-label="@AriaLabel">
+    <K7IconButton Icon="@Phosphor.Minus"
+                  Class="@StepClass(Value <= Min)"
+                  OnClick="@(() => StepAsync(-1))"
+                  Disabled="Disabled"
+                  AriaLabel="@StepLabel(S["Decrease"])"
+                  aria-disabled="@(Value <= Min ? "true" : null)" />
+    <span class="k7-number-stepper__value" aria-live="polite">@Value</span>
+    <K7IconButton Icon="@Phosphor.Plus"
+                  Class="@StepClass(Value >= Max)"
+                  OnClick="@(() => StepAsync(1))"
+                  Disabled="Disabled"
+                  AriaLabel="@StepLabel(S["Increase"])"
+                  aria-disabled="@(Value >= Max ? "true" : null)" />
+</div>

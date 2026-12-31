@@ -1,0 +1,28 @@
+.k7-number-stepper {
+    display: inline-flex;
+    align-items: center;
+    flex: none;
+    box-sizing: border-box;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+}
+
+.k7-number-stepper__value {
+    min-width: 2rem;
+    text-align: center;
+    font-size: var(--text-sm);
+    font-weight: var(--font-semibold);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text);
+}
+
+.k7-number-stepper ::deep .k7-number-stepper__button {
+    --control-icon-size: 1rem;
+    color: var(--color-text);
+}
+
+.k7-number-stepper ::deep .k7-number-stepper__button--end {
+    color: var(--color-text-muted);
+    opacity: 0.5;
+}

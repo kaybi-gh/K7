@@ -263,4 +263,6 @@
   <data name="Saved" xml:space="preserve"><value>Modifications enregistrées</value></data>
   <data name="None" xml:space="preserve"><value>Aucun</value></data>
   <data name="SeeAll" xml:space="preserve"><value>Voir tout</value></data>
+  <data name="Increase" xml:space="preserve"><value>Augmenter</value></data>
+  <data name="Decrease" xml:space="preserve"><value>Diminuer</value></data>
 </root>

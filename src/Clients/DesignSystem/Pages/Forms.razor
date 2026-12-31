@@ -107,6 +107,15 @@
         </div>
     </section>
 
+    <section id="k7-number-stepper" class="ds-section">
+        <h2>K7NumberStepper</h2>
+        <p>A small whole number, one step at a time. The label lives outside, as in a setting row.</p>
+        <div class="ds-preview ds-preview--column">
+            <K7NumberStepper @bind-Value="_stepper" Max="8" AriaLabel="Tasks at once" />
+            <K7NumberStepper Value="3" Disabled="true" AriaLabel="Disabled" />
+        </div>
+    </section>
+
     <section id="k7-language-select" class="ds-section">
         <h2>K7LanguageSelect</h2>
         <div class="ds-preview ds-preview--column ds-preview--narrow">
@@ -198,6 +207,7 @@
     private double _brightness = 100;
     private double _gain = 4;
     private bool _switch1 = true;
+    private int _stepper = 3;
     private bool _switch2;
     private string? _language = "fr";
     private string _color = "#C4A574";
