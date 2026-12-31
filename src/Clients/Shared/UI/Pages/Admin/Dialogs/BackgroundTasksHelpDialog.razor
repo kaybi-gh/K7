@@ -1,4 +1,6 @@
+@using K7.Server.Domain.Constants
 @using K7.Server.Domain.Enums
+@implements IDisposable
 @inject IStringLocalizer<BackgroundTasksHelpDialog> L
 @inject IStringLocalizer<SharedResource> S
 
@@ -34,7 +36,19 @@
             </K7ExpansionPanel>
 
             <K7ExpansionPanel Dense="true" Text="@L["MetadataTitle"]">
-                <p>@L["MetadataBody"]</p>
+                <p>@string.Format(L["MetadataBody"], _providers.FirstOrDefault()?.Limit ?? BackgroundTaskScheduling.MetadataProviderLimit)</p>
+                @if (_providers.Count > 0)
+                {
+                    <ul class="background-tasks-help__providers">
+                        @foreach (var provider in _providers)
+                        {
+                            <li>
+                                <span>@GetProviderLabel(provider.Provider)</span>
+                                <span class="@(provider.CooldownUntil is null ? null : "background-tasks-help__provider-paused")">@GetProviderState(provider)</span>
+                            </li>
+                        }
+                    </ul>
+                }
             </K7ExpansionPanel>
 
             <K7ExpansionPanel Dense="true" Text="@L["CatalogTitle"]">

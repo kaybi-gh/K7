@@ -1,144 +1,61 @@
 .background-task-settings {
     display: flex;
     flex-direction: column;
-    gap: var(--space-4);
     width: 100%;
 }
 
-.background-task-settings__columns {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-4);
-    width: 100%;
+.background-task-settings__intro {
+    margin-top: var(--space-4);
 }
 
-.background-task-settings__separator {
-    display: block;
-    height: 1px;
-    width: 100%;
-    flex: 0 0 auto;
-    background: var(--color-border);
-}
-
-.background-task-settings__lanes {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-    min-width: 0;
-    width: 100%;
-}
-
-.background-task-settings__lanes-title {
+.background-task-settings__intro h6,
+.background-task-settings__intro p {
     margin: 0;
 }
 
-.background-task-settings__hint {
+.background-task-settings__intro p {
+    margin-top: var(--space-1);
+    font-size: var(--text-xs);
+    line-height: 1.4;
+    color: var(--color-text-muted);
+}
+
+.background-task-settings__group {
+    margin-top: var(--space-4);
+}
+
+.background-task-settings__group-title {
     margin: 0;
-    font-size: var(--text-sm);
+    font-family: inherit;
+    font-size: var(--text-xs);
+    font-weight: var(--font-semibold);
     color: var(--color-text-secondary);
 }
 
-.background-task-settings__list {
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
-    overflow: hidden;
-    width: 100%;
+/* The number stays beside its label, on a phone too. */
+.background-task-settings ::deep .background-task-settings__limit {
+    flex-wrap: nowrap;
 }
 
-.background-task-settings__lane {
-    display: flex;
-    align-items: flex-end;
-    gap: var(--space-3);
-    width: 100%;
-    box-sizing: border-box;
-    padding: 0.55rem 0.75rem;
+.background-task-settings ::deep .background-task-settings__limit .k7-setting-row__text {
+    flex-basis: 0;
 }
 
-.background-task-settings__lane + .background-task-settings__lane {
-    border-top: 1px solid var(--color-border-subtle);
+.background-task-settings ::deep .background-task-settings__limit .k7-setting-row__control {
+    flex: none;
 }
 
-.background-task-settings__lane--provider {
-    align-items: center;
-    outline: none;
+.background-task-settings__active {
+    color: var(--color-accent-text);
 }
 
-.background-task-settings__lane--provider:hover {
-    background: var(--color-surface-hover);
-}
-
-.background-task-settings__lane--provider:focus-visible {
-    outline: 2px solid var(--color-accent);
-    outline-offset: -2px;
-    background: var(--color-surface-hover);
-}
-
-.background-task-settings ::deep .background-task-settings__number {
-    flex: 1 1 0;
-    width: auto;
-    min-width: 0;
-    max-width: none;
-    margin: 0;
-}
-
-.background-task-settings ::deep .background-task-settings__number .k7-input {
-    text-align: center;
-}
-
-.background-task-settings__stats {
-    display: flex;
-    flex-direction: column;
-    gap: 0.1rem;
-    flex: 0 0 auto;
-    margin-left: auto;
-    padding-bottom: 0.55rem;
-    font-size: var(--text-xs);
-    color: var(--color-text-muted);
-    line-height: 1.25;
-    white-space: nowrap;
-    text-align: right;
-}
-
-.background-task-settings__lane--provider .background-task-settings__stats {
-    padding-bottom: 0;
-}
-
-.background-task-settings__provider-name {
-    display: flex;
-    flex-direction: column;
-    gap: 0.15rem;
-    flex: 1 1 0;
-    min-width: 0;
-}
-
-.background-task-settings__provider-label {
-    font-size: var(--text-sm);
-    font-weight: 600;
-}
-
-.background-task-settings__provider-limit {
-    font-size: var(--text-xs);
-    color: var(--color-text-muted);
-}
-
-.background-task-settings__provider-cooldown {
-    font-size: var(--text-xs);
+.background-task-settings__paused {
     color: var(--color-warning);
 }
 
-@media (min-width: 600px) {
-    .background-task-settings__columns {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-        column-gap: var(--space-4);
-        row-gap: 0;
-        align-items: stretch;
-    }
-
-    .background-task-settings__separator {
-        width: 1px;
-        height: auto;
-        min-height: 100%;
-        align-self: stretch;
-    }
+/* Everything but the switch steps back; the values stay readable, they come back with it. */
+.background-task-settings--paused ::deep .background-task-settings__limit,
+.background-task-settings--paused .background-task-settings__intro,
+.background-task-settings--paused .background-task-settings__group-title {
+    opacity: 0.5;
 }

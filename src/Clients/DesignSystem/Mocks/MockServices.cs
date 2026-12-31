@@ -909,8 +909,8 @@ public sealed class MockBackgroundTaskService : IBackgroundTaskService
             .ToList(),
         MetadataProviders =
         [
-            new MetadataProviderStatsDto { Provider = "tmdb", Limit = 1, ActiveCount = 0, PendingCount = 0 },
-            new MetadataProviderStatsDto { Provider = "tvdb", Limit = 1, ActiveCount = 0, PendingCount = 0 }
+            new MetadataProviderStatsDto { Provider = "tmdb", Limit = 2, ActiveCount = 0, PendingCount = 0 },
+            new MetadataProviderStatsDto { Provider = "tvdb", Limit = 2, ActiveCount = 0, PendingCount = 0 }
         ]
     });
     public Task UpdateSettingsAsync(UpdateBackgroundTaskSettingsRequest request, CancellationToken cancellationToken = default) => Task.CompletedTask;

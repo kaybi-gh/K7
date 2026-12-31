@@ -32,10 +32,10 @@
   <data name="WorkClassHelp_Prepare" xml:space="preserve"><value>Travail qui améliore un média déjà lisible (keyframes, préparation de flux).</value></data>
   <data name="WorkClassHelp_Polish" xml:space="preserve"><value>Finition : miniatures, détection d'intro, variantes d'images, hash de contenu.</value></data>
   <data name="SpilloverBody" xml:space="preserve"><value>Les workers préfèrent les classes élevées, mais débordent (spillover) vers du travail éligible sur des files ou providers non saturés lorsque la tête de file préférée ne peut pas obtenir un créneau. Ainsi un backlog CriticalEnrich Metadata n'immobilise pas les workers si du travail Probe ou Polish est disponible.</value></data>
-  <data name="LanesTitle" xml:space="preserve"><value>Files (lanes) et concurrence</value></data>
-  <data name="LanesBody" xml:space="preserve"><value>Une lane répond à la question : quelle ressource locale cette tâche sature (Probe, LibraryScan, Metadata, FfmpegPrepare...). C'est le seul axe configurable dans Configuration. La limite contrôle la concurrence. 0 met la lane en pause (utile pour stopper la finition pendant un gros import). Le nombre de workers global borne le parallélisme total.</value></data>
-  <data name="MetadataTitle" xml:space="preserve"><value>Providers de métadonnées</value></data>
-  <data name="MetadataBody" xml:space="preserve"><value>Sur la lane Metadata, une seule tâche est en vol par provider (tmdb, tvdb, musicbrainz...). La limite Metadata est le plafond transversal entre providers (défaut 8). Un HTTP 429 déclenche un cooldown d'admission jusqu'à Retry-After : les workers sautent ce provider et débordent vers d'autre travail.</value></data>
+  <data name="LanesTitle" xml:space="preserve"><value>Types et limites</value></data>
+  <data name="LanesBody" xml:space="preserve"><value>Le type d'une tâche dit ce qu'elle occupe sur le serveur : le disque, le processeur ou la connexion. Chaque type a sa limite dans Configuration ; à 0, il est en pause, ce qui aide par exemple à arrêter les vignettes pendant un gros import. Le nombre de tâches en même temps reste le maximum, tous types confondus.</value></data>
+  <data name="MetadataTitle" xml:space="preserve"><value>Sites consultés</value></data>
+  <data name="MetadataBody" xml:space="preserve"><value>Chaque site ne reçoit que {0} tâches à la fois, quelle que soit la limite de « Fiches et images ». Cette limite ne se règle pas. Quand un site répond qu'il reçoit trop de demandes (erreur 429), K7 attend l'heure qu'il indique et passe à autre chose.</value></data>
   <data name="CatalogTitle" xml:space="preserve"><value>Principaux types de tâches</value></data>
   <data name="TaskHelp_IndexLibraryFilesCommand" xml:space="preserve"><value>Parcourt le système de fichiers d'une bibliothèque et indexe les fichiers sources.</value></data>
   <data name="TaskHelp_CreateMediaCommand" xml:space="preserve"><value>Identifie et crée (ou rattache) un média à partir de fichiers indexés.</value></data>
@@ -48,4 +48,9 @@
   <data name="TaskHelp_DetectMediaSegmentsCommand" xml:space="preserve"><value>Détecte les intros et outros d'une saison (épisodes éligibles).</value></data>
   <data name="TaskHelp_ExtractSerieThemeSongCommand" xml:space="preserve"><value>Génère le thème musical d'une série à partir d'un segment Intro.</value></data>
   <data name="TaskHelp_AnalyzeMusicTrackAudioCommand" xml:space="preserve"><value>Analyse audio d'un morceau (AudioMuse) pour la recherche et les radios.</value></data>
+  <data name="ProviderAuto" xml:space="preserve"><value>Choix automatique</value></data>
+  <data name="ProviderLocal" xml:space="preserve"><value>Fichiers locaux</value></data>
+  <data name="ProviderIdle" xml:space="preserve"><value>Libre</value></data>
+  <data name="ProviderActivity" xml:space="preserve"><value>{0} en cours, {1} en attente</value></data>
+  <data name="ProviderPaused" xml:space="preserve"><value>En pause jusqu'à {0}</value></data>
 </root>

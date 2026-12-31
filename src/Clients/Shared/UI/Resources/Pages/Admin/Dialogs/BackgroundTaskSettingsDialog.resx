@@ -19,15 +19,27 @@
   </xsd:schema>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
-  <data name="WorkerCountLabel" xml:space="preserve"><value>Nombre de workers</value></data>
-  <data name="WorkerCountHint" xml:space="preserve"><value>0 à 32 (0 = pause de tous les traitements en arrière-plan).</value></data>
-  <data name="LanesTitle" xml:space="preserve"><value>Files d'exécution</value></data>
-  <data name="LaneLimitHint" xml:space="preserve"><value>Limite de parallélisme par file (0 à 32, 0 = file en pause). Pour Metadata: nombre max de providers externes en parallèle.</value></data>
-  <data name="LaneLimit" xml:space="preserve"><value>Limite</value></data>
-  <data name="ActiveCount" xml:space="preserve"><value>Actives</value></data>
-  <data name="PendingCount" xml:space="preserve"><value>En attente</value></data>
-  <data name="MetadataProvidersTitle" xml:space="preserve"><value>Providers de métadonnées</value></data>
-  <data name="MetadataProvidersHint" xml:space="preserve"><value>Chaque provider de métadonnées n'exécute qu'une tâche à la fois (non configurable). Le pacing HTTP reste géré par le rate limiter sortant. Un 429 met le provider en pause jusqu'à l'heure indiquée.</value></data>
-  <data name="MetadataProviderLimit" xml:space="preserve"><value>Limite</value></data>
-  <data name="MetadataProviderCooldownUntil" xml:space="preserve"><value>En pause (429) jusqu'à {0}</value></data>
+  <data name="WorkerCountLabel" xml:space="preserve"><value>Tâches en même temps</value></data>
+  <data name="WorkerCountHint" xml:space="preserve"><value>Au total, tous types confondus.</value></data>
+  <data name="LanesTitle" xml:space="preserve"><value>Limite par type</value></data>
+  <data name="LaneLimitHint" xml:space="preserve"><value>Le total ci-dessus reste le maximum. À 0, ce type est en pause.</value></data>
+  <data name="RunningLabel" xml:space="preserve"><value>Traitements en arrière-plan</value></data>
+  <data name="RunningHint" xml:space="preserve"><value>Analyses, images, fiches et conversions.</value></data>
+  <data name="RunningPaused" xml:space="preserve"><value>En pause : les tâches attendent.</value></data>
+  <data name="LanePaused" xml:space="preserve"><value>En pause</value></data>
+  <data name="LanePausedPending" xml:space="preserve"><value>En pause, {0} en attente</value></data>
+  <data name="LaneActivity" xml:space="preserve"><value>{0} en cours, {1} en attente</value></data>
+  <data name="GroupFiles" xml:space="preserve"><value>Fichiers</value></data>
+  <data name="GroupPlayback" xml:space="preserve"><value>Lecture</value></data>
+  <data name="GroupImages" xml:space="preserve"><value>Images</value></data>
+  <data name="GroupOnline" xml:space="preserve"><value>En ligne</value></data>
+  <data name="LaneHint_LibraryScan" xml:space="preserve"><value>Cherche les nouveaux fichiers.</value></data>
+  <data name="LaneHint_Probe" xml:space="preserve"><value>Durée, pistes et chapitres.</value></data>
+  <data name="LaneHint_FfmpegPrepare" xml:space="preserve"><value>Repères et sous-titres prêts à l'avance.</value></data>
+  <data name="LaneHint_MediaAnalysis" xml:space="preserve"><value>Intros, fins et musique.</value></data>
+  <data name="LaneHint_DownloadTranscode" xml:space="preserve"><value>Conversion pour les appareils.</value></data>
+  <data name="LaneHint_ImageExtract" xml:space="preserve"><value>Aperçus de la barre de lecture.</value></data>
+  <data name="LaneHint_ImageProcessing" xml:space="preserve"><value>Versions adaptées à chaque écran.</value></data>
+  <data name="LaneHint_Metadata" xml:space="preserve"><value>Recherche en ligne.</value></data>
+  <data name="LaneHint_Federation" xml:space="preserve"><value>Échanges avec les autres serveurs K7.</value></data>
 </root>

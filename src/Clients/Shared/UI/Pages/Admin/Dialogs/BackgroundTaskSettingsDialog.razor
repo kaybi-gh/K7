@@ -1,3 +1,4 @@
+@using K7.Server.Domain.Enums
 @inject IStringLocalizer<BackgroundTaskSettingsDialog> L
 @inject IStringLocalizer<SharedResource> S
 
@@ -12,72 +13,66 @@
     }
     else
     {
-        <div class="background-task-settings">
-            <div>
-                <K7SettingRow Label="@L["WorkerCountLabel"]" Hint="@L["WorkerCountHint"]">
-                    <K7TextField TValue="int" Type="number" @bind-Value="_workerCount" Immediate="true" />
+        <div class="background-task-settings @(_isPaused ? "background-task-settings--paused" : null)">
+            <div class="background-task-settings__main">
+                <K7SettingRow Label="@L["RunningLabel"]">
+                    <HintContent>
+                        @if (_isPaused)
+                        {
+                            <span class="background-task-settings__paused">@L["RunningPaused"]</span>
+                        }
+                        else
+                        {
+                            @L["RunningHint"]
+                        }
+                    </HintContent>
+                    <ChildContent>
+                        <K7Switch Value="@(!_isPaused)" ValueChanged="@(running => _isPaused = !running)" AriaLabel="@L["RunningLabel"]" />
+                    </ChildContent>
+                </K7SettingRow>
+                <K7SettingRow Label="@L["WorkerCountLabel"]" Hint="@L["WorkerCountHint"]" Class="background-task-settings__limit">
+                    <K7NumberStepper @bind-Value="_workerCount" Min="1" Max="MaxWorkerCount" Disabled="_isPaused" AriaLabel="@L["WorkerCountLabel"]" />
                 </K7SettingRow>
             </div>
 
-            <div class="background-task-settings__columns">
-                <div class="background-task-settings__lanes">
-                    <h6 class="background-task-settings__lanes-title">@L["LanesTitle"]</h6>
-                    <p class="background-task-settings__hint">@L["LaneLimitHint"]</p>
-
-                    <div class="background-task-settings__list" role="list">
-                        @foreach (var lane in _settings.Lanes)
-                        {
-                            var current = lane;
-                            <div class="background-task-settings__lane" role="listitem">
-                                <K7TextField TValue="int" Type="number" Immediate="true"
-                                             Value="GetLaneLimit(current.Lane)"
-                                             ValueChanged="@(v => SetLaneLimit(current.Lane, v))"
-                                             Label="@GetLaneLabel(current.Lane)"
-                                             Class="background-task-settings__number" />
-                                <span class="background-task-settings__stats">
-                                    <span>@L["ActiveCount"] @current.ActiveCount</span>
-                                    <span>@L["PendingCount"] @current.PendingCount</span>
-                                </span>
-                            </div>
-                        }
-                    </div>
-                </div>
-
-                <div class="background-task-settings__separator" aria-hidden="true"></div>
-
-                <div class="background-task-settings__lanes">
-                    <h6 class="background-task-settings__lanes-title">@L["MetadataProvidersTitle"]</h6>
-                    <p class="background-task-settings__hint">@L["MetadataProvidersHint"]</p>
-
-                    <div class="background-task-settings__list" role="list">
-                        @foreach (var provider in _settings.MetadataProviders)
-                        {
-                            <div class="background-task-settings__lane background-task-settings__lane--provider focusable"
-                                 role="listitem"
-                                 tabindex="0">
-                                <div class="background-task-settings__provider-name">
-                                    <span class="background-task-settings__provider-label">@provider.Provider</span>
-                                    <span class="background-task-settings__provider-limit">@L["MetadataProviderLimit"] @provider.Limit</span>
-                                    @if (provider.CooldownUntil is { } cooldownUntil)
-                                    {
-                                        <span class="background-task-settings__provider-cooldown">
-                                            @L["MetadataProviderCooldownUntil", cooldownUntil.LocalDateTime.ToString("g")]
-                                        </span>
-                                    }
-                                </div>
-                                <span class="background-task-settings__stats">
-                                    <span>@L["ActiveCount"] @provider.ActiveCount</span>
-                                    <span>@L["PendingCount"] @provider.PendingCount</span>
-                                </span>
-                            </div>
-                        }
-                    </div>
-                </div>
+            <div class="background-task-settings__intro">
+                <h6>@L["LanesTitle"]</h6>
+                <p>@L["LaneLimitHint"]</p>
             </div>
+
+            @foreach (var group in LaneGroups)
+            {
+                <section class="background-task-settings__group" aria-label="@L[group.TitleKey]">
+                    <h6 class="background-task-settings__group-title">@L[group.TitleKey]</h6>
+                    @foreach (var lane in group.Lanes)
+                    {
+                        var current = lane;
+                        <K7SettingRow Label="@GetLaneLabel(current)" Class="background-task-settings__limit">
+                            <HintContent>
+                                @if (GetLaneState(current) is { } state)
+                                {
+                                    <span class="@(GetLaneLimit(current) == 0 ? "background-task-settings__paused" : "background-task-settings__active")">@state</span>
+                                }
+                                else
+                                {
+                                    @L[$"LaneHint_{current}"]
+                                }
+                            </HintContent>
+                            <ChildContent>
+                                <K7NumberStepper Value="GetLaneLimit(current)"
+                                                 ValueChanged="@(v => SetLaneLimit(current, v))"
+                                                 Max="MaxLaneLimit"
+                                                 Disabled="_isPaused"
+                                                 AriaLabel="@GetLaneLabel(current)" />
+                            </ChildContent>
+                        </K7SettingRow>
+                    }
+                </section>
+            }
         </div>
     }
 </div>
 <div class="k7-dialog-actions">
-    <K7Button OnClick="Cancel">@S["Cancel"]</K7Button>
+    <K7Button Variant="text" OnClick="Cancel">@S["Cancel"]</K7Button>
     <K7Button Variant="filled" Color="primary" OnClick="Submit" Disabled="_isLoading || _settings is null">@S["Save"]</K7Button>
 </div>

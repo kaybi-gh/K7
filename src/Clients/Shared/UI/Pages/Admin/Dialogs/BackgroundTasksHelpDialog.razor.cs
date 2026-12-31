@@ -1,6 +1,8 @@
 using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.UI.Pages.Admin.Panels;
 using K7.Server.Domain.Enums;
+using K7.Shared.Dtos;
+using K7.Shared.Interfaces;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.Localization;
 
@@ -34,11 +36,54 @@ public partial class BackgroundTasksHelpDialog
 
     [CascadingParameter] private IK7DialogInstance Dialog { get; set; } = default!;
 
+    [Inject] private IBackgroundTaskService BackgroundTaskService { get; set; } = default!;
     [Inject] private IStringLocalizer<AdminBackgroundTasksPanel> TasksL { get; set; } = default!;
+
+    private readonly CancellationTokenSource _cts = new();
+    private IReadOnlyList<MetadataProviderStatsDto> _providers = [];
 
     private IReadOnlyList<string> TaskCatalog => CatalogTaskNames;
 
     private IReadOnlyList<BackgroundTaskWorkClass> WorkClassCatalog => WorkClasses;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _providers = (await BackgroundTaskService.GetSettingsAsync(_cts.Token)).MetadataProviders;
+        }
+        catch
+        {
+            // The help reads without the state of the providers.
+        }
+    }
+
+    public void Dispose()
+    {
+        _cts.Cancel();
+        _cts.Dispose();
+    }
+
+    private string GetProviderLabel(string provider) => provider switch
+    {
+        "tmdb" => "TMDb",
+        "tvdb" => "TheTVDB",
+        "musicbrainz" => "MusicBrainz",
+        "wikidata" => "Wikidata",
+        "wikimedia" => "Wikimedia",
+        "coverart" => "Cover Art Archive",
+        "lrclib" => "LRCLIB",
+        "auto" => L["ProviderAuto"],
+        "local" => L["ProviderLocal"],
+        _ => provider
+    };
+
+    private string GetProviderState(MetadataProviderStatsDto provider) => provider switch
+    {
+        { CooldownUntil: { } until } => string.Format(L["ProviderPaused"], until.LocalDateTime.ToString("t")),
+        { ActiveCount: 0, PendingCount: 0 } => L["ProviderIdle"],
+        _ => string.Format(L["ProviderActivity"], provider.ActiveCount, provider.PendingCount)
+    };
 
     private void Close() => Dialog.Cancel();
 

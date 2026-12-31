@@ -3,8 +3,8 @@
 How the server queues, orders and repeats its work.
 
 - List / cancel / summary: `/api/background-tasks`
-- Settings: `GET/PUT /api/admin/background-tasks/settings` (worker count default 3, `0` pauses all
-  workers; per-lane concurrency including Metadata ceiling, `0` pauses that lane)
+- Settings: `GET/PUT /api/admin/background-tasks/settings` (worker count default 3; `isPaused` stops all
+  workers and keeps the count, a count of `0` pauses too; per-lane concurrency including Metadata ceiling, `0` pauses that lane)
 - Library scans use the `library-scan` concurrency group (default limit 1). Workers reserve a group slot before claiming a task so the configured limit is not bypassed under parallel dequeue.
 - In-app **?** help on Admin -> Background tasks summarizes work classes, lanes, metadata-provider
   limits, and the main task types (cheat sheet; this section remains the deep reference).
@@ -102,13 +102,14 @@ Provider concurrency on the Metadata lane is fixed at **two in-flight tasks per 
 provider** (`MetadataProviderLimit`) (`tmdb`, `tvdb`, `auto`, `musicbrainz`, `wikidata`, `wikimedia`, `coverart`, `lrclib`, `local`). HTTP pacing
 stays on the outbound rate limiter (MusicBrainz 1.1s, Wikidata/Wikipedia 1s, LRCLIB 0.7s, and so on). The Metadata
 lane limit is the **ceiling across providers** (default 8): how many different providers may run at
-once. Set it to `0` to pause all Metadata work. The admin settings dialog lists each provider with
-active/pending counts. The per-provider limit is not editable.
+once. Set it to `0` to pause all Metadata work. The per-provider limit is not editable: the **?** help of
+the page gives it, with what each provider is doing. The settings dialog groups the lanes by what they work
+on (`LaneGroups`), and the state of a lane takes the place of its description so no line moves.
 
 A provider HTTP **429** also starts an **admission cooldown** until the `Retry-After` instant: workers
 skip that provider (spill over to other work) instead of launching tasks that would fail until the
 window ends. The task that hit 429 is scheduled with `NextRetryAfter` aligned to that delay and a
-priority boost so it is preferred when the cooldown lifts. The settings UI shows the cooldown end
+priority boost so it is preferred when the cooldown lifts. The **?** help shows the cooldown end
 time while it is active.
 
 Workers prefer higher work classes, but **spill over** to eligible work on unsaturated lanes or

@@ -32,10 +32,10 @@
   <data name="WorkClassHelp_Prepare" xml:space="preserve"><value>Work that improves an already playable media (keyframes, stream preparation).</value></data>
   <data name="WorkClassHelp_Polish" xml:space="preserve"><value>Polish: thumbnails, intro detection, image variants, content hashing.</value></data>
   <data name="SpilloverBody" xml:space="preserve"><value>Workers prefer higher work classes, but spill over to eligible work on unsaturated lanes or providers when the preferred head of the queue cannot acquire a slot. A saturated CriticalEnrich Metadata backlog does not idle workers while Probe or Polish work is available.</value></data>
-  <data name="LanesTitle" xml:space="preserve"><value>Lanes and concurrency</value></data>
-  <data name="LanesBody" xml:space="preserve"><value>A lane answers which local resource a task saturates (Probe, LibraryScan, Metadata, FfmpegPrepare...). It is the only axis configurable under Settings. The limit is concurrency. 0 pauses that lane (useful to stop polish during a large import). Global worker count caps total parallelism.</value></data>
-  <data name="MetadataTitle" xml:space="preserve"><value>Metadata providers</value></data>
-  <data name="MetadataBody" xml:space="preserve"><value>On the Metadata lane, only one task is in flight per provider (tmdb, tvdb, musicbrainz...). The Metadata limit is the ceiling across providers (default 8). An HTTP 429 starts an admission cooldown until Retry-After: workers skip that provider and spill over to other work.</value></data>
+  <data name="LanesTitle" xml:space="preserve"><value>Types and limits</value></data>
+  <data name="LanesBody" xml:space="preserve"><value>The type of a task says what it keeps busy on the server: the disk, the processor or the connection. Each type has its limit under Configuration; at 0 it is paused, which helps for example to stop thumbnails during a large import. The number of tasks at once stays the maximum, all types together.</value></data>
+  <data name="MetadataTitle" xml:space="preserve"><value>Sites in use</value></data>
+  <data name="MetadataBody" xml:space="preserve"><value>Each site gets only {0} tasks at a time, whatever the limit of "Details and pictures". This limit cannot be changed. When a site answers that it gets too many requests (error 429), K7 waits until the time it gives and moves on to other work.</value></data>
   <data name="CatalogTitle" xml:space="preserve"><value>Main task types</value></data>
   <data name="TaskHelp_IndexLibraryFilesCommand" xml:space="preserve"><value>Walks a library filesystem and indexes source files.</value></data>
   <data name="TaskHelp_CreateMediaCommand" xml:space="preserve"><value>Identifies and creates (or attaches) a media from indexed files.</value></data>
@@ -48,4 +48,9 @@
   <data name="TaskHelp_DetectMediaSegmentsCommand" xml:space="preserve"><value>Detects intros and outros for a season (eligible episodes).</value></data>
   <data name="TaskHelp_ExtractSerieThemeSongCommand" xml:space="preserve"><value>Generates a serie theme song from an Intro segment.</value></data>
   <data name="TaskHelp_AnalyzeMusicTrackAudioCommand" xml:space="preserve"><value>Runs audio analysis (AudioMuse) on a music track for search and radios.</value></data>
+  <data name="ProviderAuto" xml:space="preserve"><value>Automatic choice</value></data>
+  <data name="ProviderLocal" xml:space="preserve"><value>Local files</value></data>
+  <data name="ProviderIdle" xml:space="preserve"><value>Idle</value></data>
+  <data name="ProviderActivity" xml:space="preserve"><value>{0} running, {1} waiting</value></data>
+  <data name="ProviderPaused" xml:space="preserve"><value>Paused until {0}</value></data>
 </root>

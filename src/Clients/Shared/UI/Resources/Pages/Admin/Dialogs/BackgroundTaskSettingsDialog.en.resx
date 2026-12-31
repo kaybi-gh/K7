@@ -19,15 +19,27 @@
   </xsd:schema>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
-  <data name="WorkerCountLabel" xml:space="preserve"><value>Worker count</value></data>
-  <data name="WorkerCountHint" xml:space="preserve"><value>0 to 32 (0 = pause all background processing).</value></data>
-  <data name="LanesTitle" xml:space="preserve"><value>Execution lanes</value></data>
-  <data name="LaneLimitHint" xml:space="preserve"><value>Parallelism limit per lane (0 to 32, 0 = paused lane). For Metadata: max concurrent external providers.</value></data>
-  <data name="LaneLimit" xml:space="preserve"><value>Limit</value></data>
-  <data name="ActiveCount" xml:space="preserve"><value>Active</value></data>
-  <data name="PendingCount" xml:space="preserve"><value>Pending</value></data>
-  <data name="MetadataProvidersTitle" xml:space="preserve"><value>Metadata providers</value></data>
-  <data name="MetadataProvidersHint" xml:space="preserve"><value>Each metadata provider runs at most one task at a time (not configurable). HTTP pacing stays on the outbound rate limiter. A 429 pauses the provider until the time shown.</value></data>
-  <data name="MetadataProviderLimit" xml:space="preserve"><value>Limit</value></data>
-  <data name="MetadataProviderCooldownUntil" xml:space="preserve"><value>Paused (429) until {0}</value></data>
+  <data name="WorkerCountLabel" xml:space="preserve"><value>Tasks at once</value></data>
+  <data name="WorkerCountHint" xml:space="preserve"><value>In total, all types together.</value></data>
+  <data name="LanesTitle" xml:space="preserve"><value>Limit per type</value></data>
+  <data name="LaneLimitHint" xml:space="preserve"><value>The total above stays the maximum. At 0, this type is paused.</value></data>
+  <data name="RunningLabel" xml:space="preserve"><value>Background processing</value></data>
+  <data name="RunningHint" xml:space="preserve"><value>Analysis, pictures, details and conversions.</value></data>
+  <data name="RunningPaused" xml:space="preserve"><value>Paused: the tasks are waiting.</value></data>
+  <data name="LanePaused" xml:space="preserve"><value>Paused</value></data>
+  <data name="LanePausedPending" xml:space="preserve"><value>Paused, {0} waiting</value></data>
+  <data name="LaneActivity" xml:space="preserve"><value>{0} running, {1} waiting</value></data>
+  <data name="GroupFiles" xml:space="preserve"><value>Files</value></data>
+  <data name="GroupPlayback" xml:space="preserve"><value>Playback</value></data>
+  <data name="GroupImages" xml:space="preserve"><value>Pictures</value></data>
+  <data name="GroupOnline" xml:space="preserve"><value>Online</value></data>
+  <data name="LaneHint_LibraryScan" xml:space="preserve"><value>Looks for new files.</value></data>
+  <data name="LaneHint_Probe" xml:space="preserve"><value>Length, tracks and chapters.</value></data>
+  <data name="LaneHint_FfmpegPrepare" xml:space="preserve"><value>Seek points and subtitles ready in advance.</value></data>
+  <data name="LaneHint_MediaAnalysis" xml:space="preserve"><value>Intros, endings and music.</value></data>
+  <data name="LaneHint_DownloadTranscode" xml:space="preserve"><value>Conversion for the devices.</value></data>
+  <data name="LaneHint_ImageExtract" xml:space="preserve"><value>Previews of the seek bar.</value></data>
+  <data name="LaneHint_ImageProcessing" xml:space="preserve"><value>Versions that fit each screen.</value></data>
+  <data name="LaneHint_Metadata" xml:space="preserve"><value>Online search.</value></data>
+  <data name="LaneHint_Federation" xml:space="preserve"><value>Exchanges with the other K7 servers.</value></data>
 </root>

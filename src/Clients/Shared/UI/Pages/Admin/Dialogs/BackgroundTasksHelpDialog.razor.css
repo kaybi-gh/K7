@@ -59,3 +59,27 @@
     font-weight: 600;
     margin-bottom: 0.15rem;
 }
+
+.background-tasks-help__providers {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.background-tasks-help__providers li {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-1) 0;
+    font-size: var(--text-sm);
+    color: var(--color-text);
+}
+
+.background-tasks-help__providers li > :last-child {
+    color: var(--color-text-muted);
+    text-align: right;
+}
+
+.background-tasks-help__providers li > .background-tasks-help__provider-paused {
+    color: var(--color-warning);
+}

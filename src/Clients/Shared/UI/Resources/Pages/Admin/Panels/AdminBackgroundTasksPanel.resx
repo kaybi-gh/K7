@@ -45,14 +45,14 @@
   <data name="ColLane" xml:space="preserve"><value>File</value></data>
   <data name="ColTriggeredBy" xml:space="preserve"><value>Origine</value></data>
   <data name="FilterTriggeredBy" xml:space="preserve"><value>Origine</value></data>
-  <data name="Lane_LibraryScan" xml:space="preserve"><value>Analyse de bibliothèque</value></data>
-  <data name="Lane_Probe" xml:space="preserve"><value>Analyse de conteneur</value></data>
-  <data name="Lane_FfmpegPrepare" xml:space="preserve"><value>Préparation ffmpeg</value></data>
-  <data name="Lane_MediaAnalysis" xml:space="preserve"><value>Analyse de média</value></data>
-  <data name="Lane_ImageExtract" xml:space="preserve"><value>Extraction d'images</value></data>
-  <data name="Lane_ImageProcessing" xml:space="preserve"><value>Traitement d'images</value></data>
-  <data name="Lane_Metadata" xml:space="preserve"><value>Métadonnées</value></data>
-  <data name="Lane_Federation" xml:space="preserve"><value>Fédération</value></data>
+  <data name="Lane_LibraryScan" xml:space="preserve"><value>Analyse des bibliothèques</value></data>
+  <data name="Lane_Probe" xml:space="preserve"><value>Analyse des fichiers</value></data>
+  <data name="Lane_FfmpegPrepare" xml:space="preserve"><value>Préparation à la lecture</value></data>
+  <data name="Lane_MediaAnalysis" xml:space="preserve"><value>Son et génériques</value></data>
+  <data name="Lane_ImageExtract" xml:space="preserve"><value>Vignettes</value></data>
+  <data name="Lane_ImageProcessing" xml:space="preserve"><value>Tailles d'images</value></data>
+  <data name="Lane_Metadata" xml:space="preserve"><value>Fiches et images</value></data>
+  <data name="Lane_Federation" xml:space="preserve"><value>Serveurs liés</value></data>
   <data name="Lane_DownloadTranscode" xml:space="preserve"><value>Téléchargements hors ligne</value></data>
   <data name="TriggeredBy_System" xml:space="preserve"><value>Système</value></data>
   <data name="TriggeredBy_User" xml:space="preserve"><value>Utilisateur</value></data>

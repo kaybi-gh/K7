@@ -46,13 +46,13 @@
   <data name="ColTriggeredBy" xml:space="preserve"><value>Origin</value></data>
   <data name="FilterTriggeredBy" xml:space="preserve"><value>Origin</value></data>
   <data name="Lane_LibraryScan" xml:space="preserve"><value>Library scan</value></data>
-  <data name="Lane_Probe" xml:space="preserve"><value>Container probe</value></data>
-  <data name="Lane_FfmpegPrepare" xml:space="preserve"><value>Ffmpeg preparation</value></data>
-  <data name="Lane_MediaAnalysis" xml:space="preserve"><value>Media analysis</value></data>
-  <data name="Lane_ImageExtract" xml:space="preserve"><value>Image extraction</value></data>
-  <data name="Lane_ImageProcessing" xml:space="preserve"><value>Image processing</value></data>
-  <data name="Lane_Metadata" xml:space="preserve"><value>Metadata</value></data>
-  <data name="Lane_Federation" xml:space="preserve"><value>Federation</value></data>
+  <data name="Lane_Probe" xml:space="preserve"><value>File analysis</value></data>
+  <data name="Lane_FfmpegPrepare" xml:space="preserve"><value>Playback preparation</value></data>
+  <data name="Lane_MediaAnalysis" xml:space="preserve"><value>Sound and credits</value></data>
+  <data name="Lane_ImageExtract" xml:space="preserve"><value>Thumbnails</value></data>
+  <data name="Lane_ImageProcessing" xml:space="preserve"><value>Picture sizes</value></data>
+  <data name="Lane_Metadata" xml:space="preserve"><value>Details and pictures</value></data>
+  <data name="Lane_Federation" xml:space="preserve"><value>Linked servers</value></data>
   <data name="Lane_DownloadTranscode" xml:space="preserve"><value>Offline downloads</value></data>
   <data name="TriggeredBy_System" xml:space="preserve"><value>System</value></data>
   <data name="TriggeredBy_User" xml:space="preserve"><value>User</value></data>
