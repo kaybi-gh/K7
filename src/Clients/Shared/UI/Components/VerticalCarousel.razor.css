@@ -108,6 +108,6 @@
 .vertical-carousel__dots ::deep .vertical-carousel__dot--overflow {
     width: 6px;
     height: 18px;
-    border-radius: 3px;
+    border-radius: var(--radius-sm);
     background: color-mix(in srgb, var(--color-text-on-media) 35%, transparent);
 }

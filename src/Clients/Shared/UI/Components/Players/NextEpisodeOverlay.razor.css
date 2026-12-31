@@ -12,7 +12,7 @@
     align-items: center;
     justify-content: center;
     gap: 20px;
-    background: rgba(0, 0, 0, 0.88);
+    background: color-mix(in srgb, var(--media-shade) 88%, transparent);
     animation: nep-fade-in 0.35s var(--ease-out);
 }
 
@@ -37,7 +37,7 @@
     aspect-ratio: 16 / 9;
     border-radius: var(--radius-lg);
     overflow: hidden;
-    background: #111;
+    background: var(--media-stage);
     background-size: cover;
     background-position: center;
     display: flex;
@@ -49,13 +49,13 @@
     content: '';
     position: absolute;
     inset: 0;
-    background: rgba(0, 0, 0, 0.45);
+    background: color-mix(in srgb, var(--media-shade) 45%, transparent);
     transition: background var(--duration-normal) var(--ease-out);
     pointer-events: none;
 }
 
 .nep-card-still:hover::after {
-    background: rgba(0, 0, 0, 0.3);
+    background: color-mix(in srgb, var(--media-shade) 30%, transparent);
 }
 
 .nep-card-still-placeholder {
@@ -65,7 +65,7 @@
     align-items: center;
     justify-content: center;
     font-size: var(--text-4xl);
-    color: rgba(255, 255, 255, 0.15);
+    color: color-mix(in srgb, var(--media-ink) 15%, transparent);
 }
 
 /* Autoplay countdown footer (DeviceActivation-style, full cards width) */
@@ -82,7 +82,7 @@
 .nep-autoplay-label {
     font-size: var(--text-sm);
     font-weight: 600;
-    color: rgba(255, 255, 255, 0.9);
+    color: color-mix(in srgb, var(--media-ink) 90%, transparent);
     text-align: center;
     letter-spacing: 0.01em;
 }
@@ -90,13 +90,13 @@
 .nep-still-watching-title {
     font-size: var(--text-lg);
     font-weight: 700;
-    color: rgba(255, 255, 255, 0.95);
+    color: color-mix(in srgb, var(--media-ink) 95%, transparent);
     text-align: center;
 }
 
 .nep-autoplay-footer ::deep .nep-autoplay-bar.k7-progress {
     height: 6px;
-    background: rgba(255, 255, 255, 0.18);
+    background: color-mix(in srgb, var(--media-ink) 18%, transparent);
 }
 
 .nep-autoplay-footer ::deep .nep-autoplay-bar .k7-progress-bar {
@@ -116,7 +116,7 @@
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.1em;
-    color: rgba(255, 255, 255, 0.45);
+    color: color-mix(in srgb, var(--media-ink) 45%, transparent);
 }
 
 .nep-card-badge--accent {
@@ -134,8 +134,8 @@
 
 /* Empty state (no next episode) */
 .nep-card--empty .nep-card-still {
-    border: 2px dashed rgba(255, 255, 255, 0.12);
-    background: rgba(255, 255, 255, 0.04);
+    border: 2px dashed color-mix(in srgb, var(--media-ink) 12%, transparent);
+    background: color-mix(in srgb, var(--media-ink) 4%, transparent);
 }
 
 .nep-card-empty-state {
@@ -146,7 +146,7 @@
     align-items: center;
     justify-content: center;
     gap: 10px;
-    color: rgba(255, 255, 255, 0.35);
+    color: color-mix(in srgb, var(--media-ink) 35%, transparent);
     font-size: var(--text-sm);
 }
 

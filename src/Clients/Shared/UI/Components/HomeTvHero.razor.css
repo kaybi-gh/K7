@@ -165,7 +165,7 @@
 
 .home-tv-hero__badge {
     border: 1px solid color-mix(in srgb, var(--color-text-on-media) 40%, transparent);
-    border-radius: 3px;
+    border-radius: var(--radius-sm);
     padding: 1px 6px;
     font-size: var(--text-sm);
 }

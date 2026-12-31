@@ -105,7 +105,7 @@
 
 .overview-clickable:hover,
 .overview-clickable:focus-visible {
-    background-color: rgba(128, 128, 128, 0.15);
+    background-color: color-mix(in srgb, var(--color-text-muted) 15%, transparent);
 }
 
 .tv-episode-overview p {

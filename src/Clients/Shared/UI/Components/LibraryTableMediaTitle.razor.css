@@ -56,7 +56,7 @@ a.library-table-title__subtitle {
     position: absolute;
     inset: 0;
     border-radius: inherit;
-    background: rgba(255, 255, 255, 0.18);
+    background: color-mix(in srgb, var(--media-ink) 18%, transparent);
     opacity: 0;
     transition: opacity var(--transition-fast);
     pointer-events: none;

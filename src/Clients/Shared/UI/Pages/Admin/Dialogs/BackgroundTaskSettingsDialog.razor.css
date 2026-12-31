@@ -17,7 +17,7 @@
     height: 1px;
     width: 100%;
     flex: 0 0 auto;
-    background: var(--color-border, rgba(255, 255, 255, 0.12));
+    background: var(--color-border);
 }
 
 .background-task-settings__lanes {
@@ -39,8 +39,8 @@
 }
 
 .background-task-settings__list {
-    border: 1px solid var(--color-border, rgba(255, 255, 255, 0.12));
-    border-radius: 6px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
     overflow: hidden;
     width: 100%;
 }
@@ -64,13 +64,13 @@
 }
 
 .background-task-settings__lane--provider:hover {
-    background: var(--color-surface-hover, rgba(255, 255, 255, 0.08));
+    background: var(--color-surface-hover);
 }
 
 .background-task-settings__lane--provider:focus-visible {
     outline: 2px solid var(--color-accent);
     outline-offset: -2px;
-    background: var(--color-surface-hover, rgba(255, 255, 255, 0.08));
+    background: var(--color-surface-hover);
 }
 
 .background-task-settings ::deep .background-task-settings__number {
@@ -123,7 +123,7 @@
 
 .background-task-settings__provider-cooldown {
     font-size: var(--text-xs);
-    color: var(--color-warning, #b45309);
+    color: var(--color-warning);
 }
 
 @media (min-width: 600px) {

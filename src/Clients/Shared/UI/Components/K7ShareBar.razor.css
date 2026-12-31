@@ -15,7 +15,7 @@
     flex: 1 1 0;
     position: relative;
     min-width: 6px;
-    border-radius: 3px;
+    border-radius: var(--radius-sm);
 }
 
 /* A thin bar is hard to point at: the area around it counts too. */
@@ -42,13 +42,13 @@
 }
 
 .k7-share-bar__part:first-child {
-    border-start-start-radius: 7px;
-    border-end-start-radius: 7px;
+    border-start-start-radius: var(--radius-md);
+    border-end-start-radius: var(--radius-md);
 }
 
 .k7-share-bar__part:last-child {
-    border-start-end-radius: 7px;
-    border-end-end-radius: 7px;
+    border-start-end-radius: var(--radius-md);
+    border-end-end-radius: var(--radius-md);
 }
 
 /* Quiet colours that belong with the accent, told apart by the colour blind too. The last one is
@@ -80,7 +80,7 @@
     flex: none;
     width: 10px;
     height: 10px;
-    border-radius: 3px;
+    border-radius: var(--radius-sm);
 }
 
 .k7-share-bar__name {

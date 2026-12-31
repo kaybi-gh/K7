@@ -108,18 +108,18 @@
 .disk-usage__part {
     flex: 1 1 0;
     min-width: 5px;
-    border-radius: 2px;
+    border-radius: var(--radius-sm);
     background: var(--disk-tone);
 }
 
 .disk-usage__part:first-child {
-    border-start-start-radius: 7px;
-    border-end-start-radius: 7px;
+    border-start-start-radius: var(--radius-md);
+    border-end-start-radius: var(--radius-md);
 }
 
 .disk-usage__part:last-child {
-    border-start-end-radius: 7px;
-    border-end-end-radius: 7px;
+    border-start-end-radius: var(--radius-md);
+    border-end-end-radius: var(--radius-md);
 }
 
 .disk-usage__part--active {

@@ -24,7 +24,7 @@
     gap: var(--space-3);
     padding: var(--space-3) var(--space-4);
     width: 100%;
-    background: var(--color-surface-elevated, rgba(255, 255, 255, 0.05));
+    background: var(--color-surface-2);
     transition: background 0.15s ease, box-shadow 0.15s ease;
 }
 

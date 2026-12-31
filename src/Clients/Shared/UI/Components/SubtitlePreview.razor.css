@@ -11,7 +11,7 @@
     justify-content: center;
     width: 100%;
     min-height: 7.5rem;
-    border-radius: var(--radius-md, 8px);
+    border-radius: var(--radius-md);
     background: linear-gradient(to bottom, var(--color-surface) 0%, var(--color-surface-2) 50%, var(--color-bg) 100%);
     overflow: hidden;
     padding: 12px;
@@ -20,7 +20,7 @@
 .subtitle-preview__text {
     display: inline-block;
     padding: 4px 8px;
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
     text-align: center;
     line-height: 1.4;
     font-family: inherit;

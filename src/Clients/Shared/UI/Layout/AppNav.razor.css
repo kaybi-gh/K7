@@ -30,7 +30,7 @@
     }
     .app-nav-backdrop.open {
         opacity: 1;
-        background: rgba(0, 0, 0, 0.5);
+        background: color-mix(in srgb, var(--media-shade) 50%, transparent);
     }
 }
 
@@ -284,7 +284,7 @@
         overflow-y: auto;
         border: 1px solid var(--color-border-subtle);
         border-radius: var(--radius-xl);
-        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+        box-shadow: 0 8px 32px color-mix(in srgb, var(--shadow-color) 35%, transparent);
         opacity: 0;
         transform: translateY(-6px);
         pointer-events: none;
@@ -315,7 +315,7 @@
         overflow-y: auto;
         border: 1px solid var(--color-border-subtle);
         border-radius: var(--radius-xl);
-        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+        box-shadow: 0 8px 32px color-mix(in srgb, var(--shadow-color) 40%, transparent);
         opacity: 0;
         transform: translateY(100%);
         transition: transform var(--transition-normal), opacity var(--transition-normal), visibility var(--transition-normal);

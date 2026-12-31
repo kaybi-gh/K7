@@ -190,7 +190,7 @@
 
 .stream-card__track-flag {
     margin-inline-end: var(--space-1);
-    border-radius: 1px;
+    border-radius: var(--radius-sm);
 }
 
 .stream-card__track-title {

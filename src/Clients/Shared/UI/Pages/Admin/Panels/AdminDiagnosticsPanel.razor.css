@@ -42,17 +42,17 @@
 .diagnostics__part {
     flex: 1 1 0;
     min-width: 6px;
-    border-radius: 3px;
+    border-radius: var(--radius-sm);
 }
 
 .diagnostics__part:first-child {
-    border-start-start-radius: 5px;
-    border-end-start-radius: 5px;
+    border-start-start-radius: var(--radius-sm);
+    border-end-start-radius: var(--radius-sm);
 }
 
 .diagnostics__part:last-child {
-    border-start-end-radius: 5px;
-    border-end-end-radius: 5px;
+    border-start-end-radius: var(--radius-sm);
+    border-end-end-radius: var(--radius-sm);
 }
 
 .diagnostics__part--success { background: color-mix(in srgb, var(--color-success) 70%, var(--color-bg)); }
@@ -85,7 +85,7 @@
 .diagnostics__dot {
     width: 10px;
     height: 10px;
-    border-radius: 3px;
+    border-radius: var(--radius-sm);
 }
 
 .diagnostics__issues {

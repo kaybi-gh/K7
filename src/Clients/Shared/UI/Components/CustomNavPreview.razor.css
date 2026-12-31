@@ -71,7 +71,7 @@
     min-height: 16px;
     max-width: 110px;
     padding: 2px var(--space-2);
-    border-radius: var(--radius-full, 999px);
+    border-radius: var(--radius-full);
     background: var(--color-surface-2);
     border: 1px solid var(--color-border-subtle);
 }
@@ -80,7 +80,7 @@
     flex: 0 0 auto;
     width: 8px;
     height: 8px;
-    border-radius: 2px;
+    border-radius: var(--radius-sm);
     background: var(--color-accent-text);
 }
 

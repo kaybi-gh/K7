@@ -80,7 +80,7 @@
   justify-content: center;
   width: 40px;
   height: 40px;
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-md);
   background: transparent;
   border: none;
   color: inherit;
@@ -118,7 +118,7 @@
   top: calc(var(--space-3) + var(--k7-safe-top));
   left: calc(var(--space-3) + var(--k7-safe-left));
   z-index: 10;
-  background: rgba(0, 0, 0, 0.4);
+  background: color-mix(in srgb, var(--media-shade) 40%, transparent);
   backdrop-filter: blur(4px);
   border-radius: 50%;
   color: var(--color-text-on-media);
@@ -501,7 +501,7 @@ html.platform-tv :is(.k7-input, .k7-textarea):focus:not([data-sn-editing]) ~ .k7
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  box-shadow: var(--shadow-lg, 0 10px 25px -5px rgba(0,0,0,.4));
+  box-shadow: var(--shadow-lg);
   padding: var(--space-1) 0;
   opacity: 0;
   visibility: hidden;
@@ -613,7 +613,7 @@ html.platform-tv :is(.k7-input, .k7-textarea):focus:not([data-sn-editing]) ~ .k7
 .k7-switch-wrap:focus-visible .k7-switch-track { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 /* .k7-switch-wrap:has(input:checked):focus-visible .k7-switch-track { outline-color: #fff; box-shadow: var(--focus-ring), 0 0 0 4px rgba(0,0,0,.35); } */
 /* html.platform-tv .k7-switch-wrap:focus-visible .k7-switch-track { outline: 3px solid var(--color-accent); outline-offset: 3px; box-shadow: var(--focus-ring), 0 0 0 6px rgba(0, 0, 0, 0.35); }
-html.platform-tv .k7-switch-wrap:has(input:checked):focus-visible .k7-switch-track { outline-color: #fff; } */
+html.platform-tv .k7-switch-wrap:has(input:checked):focus-visible .k7-switch-track { outline-color: var(--media-ink); } */
 
 /* slider: a filled bar cut in two, drawn by .k7-slider-track. The native input on top is see-through and keeps
    the pointer, the keys and the accessibility. Everything is in logical units, so vertical is the same bar on end. */
@@ -691,7 +691,7 @@ input.k7-range[data-sn-editing="true"] { outline: none !important; box-shadow: n
   position: absolute;
   inset-block: 0;
   /* Less than half the bar: rounder outer ends would shrink these out of sight. */
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
 }
 .k7-slider-track__before,
 .k7-slider-track__after { background: color-mix(in srgb, var(--slider-rest, var(--color-text)) 16%, transparent); }
@@ -721,7 +721,7 @@ input.k7-range[data-sn-editing="true"] { outline: none !important; box-shadow: n
 }
 .k7-slider--origin .k7-slider-track > .k7-slider-track__fill {
   inset-inline: calc(var(--slider-from) + var(--slider-origin-gap)) calc(100% - var(--slider-at) + var(--slider-gap));
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
 }
 .k7-slider--below .k7-slider-track > .k7-slider-track__before { inset-inline-end: calc(100% - var(--slider-at) + var(--slider-gap)); }
 .k7-slider--below .k7-slider-track > .k7-slider-track__fill { inset-inline: calc(var(--slider-at) + var(--slider-gap)) calc(100% - var(--slider-from) + var(--slider-origin-gap)); }
@@ -733,7 +733,7 @@ input.k7-range[data-sn-editing="true"] { outline: none !important; box-shadow: n
   display: none;
   inset-inline-start: calc(var(--slider-at) - var(--slider-handle) / 2);
   inline-size: var(--slider-handle);
-  border-radius: 2px;
+  border-radius: var(--radius-sm);
   background: var(--slider-handle-color, var(--color-text));
 }
 
@@ -821,7 +821,7 @@ input.k7-range[data-sn-editing="true"] { outline: none !important; box-shadow: n
 .k7-dialog-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.6);
+  background: color-mix(in srgb, var(--media-shade) 60%, transparent);
   z-index: var(--z-dialog, 1300);
   display: flex;
   align-items: center;
@@ -837,10 +837,10 @@ input.k7-range[data-sn-editing="true"] { outline: none !important; box-shadow: n
 @keyframes k7-slide-up { from { transform: translateY(16px); } to { transform: translateY(0); } }
 .k7-dialog-paper {
   box-sizing: border-box;
-  background: var(--color-surface, #1e1e2e);
+  background: var(--color-surface);
   border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-xl, 0 25px 50px -12px rgba(0,0,0,.5));
+  box-shadow: var(--shadow-xl);
   width: 100%;
   max-height: 90vh;
   overflow: hidden;
@@ -868,7 +868,7 @@ input.k7-range[data-sn-editing="true"] { outline: none !important; box-shadow: n
 }
 /* Trailer iframe: no backdrop-filter / transform on ancestors (keeps HW video overlay). */
 .k7-dialog-backdrop--video-overlay {
-  background: #000;
+  background: var(--media-shade);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
   animation: none;
@@ -877,7 +877,7 @@ input.k7-range[data-sn-editing="true"] { outline: none !important; box-shadow: n
 .k7-dialog-backdrop--video-overlay .k7-dialog-paper {
   animation: none;
   transform: none;
-  background: #000;
+  background: var(--media-shade);
   border: 0;
   box-shadow: none;
 }
@@ -889,7 +889,7 @@ input.k7-range[data-sn-editing="true"] { outline: none !important; box-shadow: n
   top: var(--space-3);
   right: var(--space-3);
   z-index: 10;
-  background: rgba(0, 0, 0, 0.6);
+  background: color-mix(in srgb, var(--media-shade) 60%, transparent);
   border-radius: 50%;
 }
 /* The header and the footer are told apart by the faded hairline of the lists. */
@@ -1240,7 +1240,7 @@ details.k7-expansion[open] .k7-expansion-icon { transform: rotate(90deg); }
   background: var(--color-surface);
   border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-lg, 0 10px 25px -5px rgba(0,0,0,.4));
+  box-shadow: var(--shadow-lg);
   min-width: 180px;
   max-width: min(26rem, calc(100vw - 16px));
   --menu-pad-top: var(--space-1);
@@ -1326,7 +1326,7 @@ details.k7-expansion[open] .k7-expansion-icon { transform: rotate(90deg); }
 }
 .k7-menu-dropdown--card-corner {
   --k7-media-card-menu-width: 17.5rem;
-  box-shadow: var(--shadow-lg, 0 10px 25px -5px rgba(0, 0, 0, 0.55));
+  box-shadow: var(--shadow-lg);
   width: var(--k7-media-card-menu-width);
   min-width: var(--k7-media-card-menu-width);
   max-width: min(var(--k7-media-card-menu-width), calc(100vw - 16px));
@@ -1521,7 +1521,7 @@ hr.k7-menu-divider { height: 1px; border: none; background: var(--k7-menu-hairli
     background: var(--color-surface);
     border: 1px solid var(--color-border-subtle);
     border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-lg, 0 10px 25px -5px rgba(0, 0, 0, 0.4));
+    box-shadow: var(--shadow-lg);
   }
   .k7-menu-panel:not([data-side]) { visibility: hidden; }
   .k7-menu-panel > .k7-menu-back { display: none; }
@@ -1641,7 +1641,7 @@ hr.k7-menu-divider { height: 1px; border: none; background: var(--k7-menu-hairli
     position: fixed;
     inset: 0;
     z-index: 100012;
-    background: rgba(0, 0, 0, 0.55);
+    background: color-mix(in srgb, var(--media-shade) 55%, transparent);
     backdrop-filter: blur(2px);
     -webkit-backdrop-filter: blur(2px);
   }
@@ -1659,7 +1659,7 @@ hr.k7-menu-divider { height: 1px; border: none; background: var(--k7-menu-hairli
     border: 1px solid var(--color-border-subtle);
     padding: var(--space-2) 0;
     background: var(--color-surface);
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+    box-shadow: 0 8px 32px color-mix(in srgb, var(--shadow-color) 40%, transparent);
     opacity: 0;
     visibility: hidden;
     transform: translateY(calc(100% + var(--k7-sheet-gap)));
@@ -1703,7 +1703,7 @@ hr.k7-menu-divider { height: 1px; border: none; background: var(--k7-menu-hairli
   .k7-backdrop,
   .k7-menu-portal.k7-backdrop {
     inset: 0 0 calc(var(--nav-height) + var(--k7-safe-bottom)) 0;
-    background: rgba(0, 0, 0, 0.55);
+    background: color-mix(in srgb, var(--media-shade) 55%, transparent);
     backdrop-filter: blur(2px);
     -webkit-backdrop-filter: blur(2px);
     transition: background 0.25s ease;
@@ -1727,7 +1727,7 @@ hr.k7-menu-divider { height: 1px; border: none; background: var(--k7-menu-hairli
     --menu-pad-bottom: var(--space-2);
     padding: var(--menu-pad-top) 0 var(--menu-pad-bottom);
     background: var(--color-surface);
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+    box-shadow: 0 8px 32px color-mix(in srgb, var(--shadow-color) 40%, transparent);
     opacity: 0;
     visibility: hidden;
     transform: translateY(calc(100% + var(--k7-sheet-gap)));
@@ -1777,7 +1777,7 @@ hr.k7-menu-divider { height: 1px; border: none; background: var(--k7-menu-hairli
     border: 1px solid var(--color-border-subtle);
     padding: var(--space-2) 0;
     background: var(--color-surface);
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+    box-shadow: 0 8px 32px color-mix(in srgb, var(--shadow-color) 40%, transparent);
     opacity: 0;
     visibility: hidden;
     transform: translateY(calc(100% + var(--k7-sheet-gap)));
@@ -2014,10 +2014,10 @@ hr.k7-menu-divider { height: 1px; border: none; background: var(--k7-menu-hairli
 }
 .k7-paper--square { border-radius: 0; }
 .k7-paper--outlined { border: 1px solid var(--color-border); }
-.k7-paper--e1 { box-shadow: 0 1px 3px rgba(0,0,0,.18), 0 1px 2px rgba(0,0,0,.24); }
-.k7-paper--e2 { box-shadow: 0 3px 6px rgba(0,0,0,.20), 0 2px 4px rgba(0,0,0,.22); }
-.k7-paper--e3 { box-shadow: 0 6px 12px rgba(0,0,0,.23), 0 4px 8px rgba(0,0,0,.20); }
-.k7-paper--e4 { box-shadow: 0 15px 35px rgba(0,0,0,.28), 0 5px 15px rgba(0,0,0,.22); }
+.k7-paper--e1 { box-shadow: 0 1px 3px color-mix(in srgb, var(--shadow-color) 18%, transparent), 0 1px 2px color-mix(in srgb, var(--shadow-color) 24%, transparent); }
+.k7-paper--e2 { box-shadow: 0 3px 6px color-mix(in srgb, var(--shadow-color) 20%, transparent), 0 2px 4px color-mix(in srgb, var(--shadow-color) 22%, transparent); }
+.k7-paper--e3 { box-shadow: 0 6px 12px color-mix(in srgb, var(--shadow-color) 23%, transparent), 0 4px 8px color-mix(in srgb, var(--shadow-color) 20%, transparent); }
+.k7-paper--e4 { box-shadow: 0 15px 35px color-mix(in srgb, var(--shadow-color) 28%, transparent), 0 5px 15px color-mix(in srgb, var(--shadow-color) 22%, transparent); }
 
 .k7-paper.admin-surface-card {
   border-radius: var(--radius-lg);
@@ -2125,7 +2125,7 @@ hr.k7-menu-divider { height: 1px; border: none; background: var(--k7-menu-hairli
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  box-shadow: var(--shadow-lg, 0 10px 25px -5px rgba(0,0,0,.4));
+  box-shadow: var(--shadow-lg);
   padding: var(--space-3);
   opacity: 0;
   visibility: hidden;

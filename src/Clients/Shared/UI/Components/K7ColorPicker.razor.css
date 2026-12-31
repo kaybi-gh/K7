@@ -18,7 +18,7 @@
 .k7-color-picker__input {
     width: 40px;
     height: 40px;
-    border: 2px solid var(--border-color, rgba(255, 255, 255, 0.12));
+    border: 2px solid var(--color-border);
     border-radius: var(--radius-md);
     padding: 2px;
     cursor: pointer;
@@ -37,12 +37,12 @@
 
 .k7-color-picker__input::-webkit-color-swatch {
     border: none;
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
 }
 
 .k7-color-picker__input::-moz-color-swatch {
     border: none;
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
 }
 
 .k7-color-picker__code {

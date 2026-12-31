@@ -36,7 +36,7 @@
     align-items: center;
     justify-content: center;
     border: 1px solid var(--color-border);
-    border-radius: var(--radius-md, 8px);
+    border-radius: var(--radius-md);
     background: var(--color-background);
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }

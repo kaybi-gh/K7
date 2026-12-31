@@ -22,7 +22,7 @@
     opacity: 0.3;
     cursor: pointer;
     padding: 4px 8px;
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
     line-height: 1.5;
 }
 

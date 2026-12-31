@@ -80,7 +80,7 @@
     width: 260px;
     aspect-ratio: 2 / 3;
     border-radius: var(--radius-lg);
-    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.8);
+    box-shadow: 0 16px 48px color-mix(in srgb, var(--shadow-color) 80%, transparent);
     overflow: hidden;
 }
 
@@ -179,7 +179,7 @@
 
 .person-bio:hover,
 .person-bio:focus-visible {
-    background-color: rgba(128, 128, 128, 0.15);
+    background-color: color-mix(in srgb, var(--color-text-muted) 15%, transparent);
 }
 
 .person-bio:focus-visible {
@@ -238,7 +238,7 @@
 
     .person-hero.media-hero .media-hero-backdrop-zone .person-portrait {
         width: 50vw;
-        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.7);
+        box-shadow: 0 8px 32px color-mix(in srgb, var(--shadow-color) 70%, transparent);
     }
 
     .person-info {

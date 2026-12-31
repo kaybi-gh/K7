@@ -83,7 +83,7 @@
     z-index: -1;
     pointer-events: none;
     background-color: var(--k7-data-table-head-bg, var(--color-bg));
-    background-image: var(--k7-data-table-head-image, radial-gradient(circle at 0% 0%, rgba(214, 155, 83, 0.08) 0%, transparent 50%));
+    background-image: var(--k7-data-table-head-image, radial-gradient(circle at 0% 0%, color-mix(in srgb, var(--color-accent) 8%, transparent) 0%, transparent 50%));
     background-attachment: fixed;
     -webkit-backdrop-filter: var(--k7-data-table-head-filter, none);
     backdrop-filter: var(--k7-data-table-head-filter, none);
@@ -184,7 +184,7 @@
     font: inherit;
     cursor: pointer;
     padding: 4px 2px;
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
 }
 
 .k7-data-table-sort-btn:hover,

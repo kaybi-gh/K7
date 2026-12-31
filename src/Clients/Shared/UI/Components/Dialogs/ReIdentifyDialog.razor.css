@@ -55,11 +55,11 @@
 
 .k7-list li.selected {
     border-color: var(--color-accent-text);
-    background: rgba(var(--color-accent-rgb, 139, 92, 246), 0.1);
+    background: color-mix(in srgb, var(--color-accent) 10%, transparent);
 }
 
 .k7-list li.selected:focus-visible {
-    background: rgba(var(--color-accent-rgb, 139, 92, 246), 0.16);
+    background: color-mix(in srgb, var(--color-accent) 16%, transparent);
 }
 
 .grid {

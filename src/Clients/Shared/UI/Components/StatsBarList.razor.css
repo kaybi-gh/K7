@@ -62,14 +62,14 @@
 .stats-bar-list__bar {
     height: 6px;
     overflow: hidden;
-    border-radius: 3px;
+    border-radius: var(--radius-sm);
     background: color-mix(in srgb, var(--color-text) 8%, transparent);
 }
 
 .stats-bar-list__bar > span {
     display: block;
     height: 100%;
-    border-radius: 3px;
+    border-radius: var(--radius-sm);
     background: color-mix(in srgb, var(--color-accent) 42%, var(--color-bg));
 }
 

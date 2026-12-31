@@ -109,18 +109,18 @@
     flex: none;
     align-self: stretch;
     width: 16px;
-    border-radius: 3px;
+    border-radius: var(--radius-sm);
     background: var(--color-chart-other);
 }
 
 .taste-domain__genre:first-child .taste-domain__part {
-    border-start-start-radius: 8px;
-    border-start-end-radius: 8px;
+    border-start-start-radius: var(--radius-md);
+    border-start-end-radius: var(--radius-md);
 }
 
 .taste-domain__genre:last-child .taste-domain__part {
-    border-end-start-radius: 8px;
-    border-end-end-radius: 8px;
+    border-end-start-radius: var(--radius-md);
+    border-end-end-radius: var(--radius-md);
 }
 
 .taste-domain__genre--1 .taste-domain__part { background: var(--color-accent); }

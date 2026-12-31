@@ -3,7 +3,7 @@
     align-items: center;
     justify-content: space-between;
     padding: 16px;
-    border-radius: 12px;
+    border-radius: var(--radius-lg);
     background: var(--k7-surface-variant);
     cursor: pointer;
     transition: background 0.15s;
@@ -32,14 +32,14 @@
 
 .download-group {
     padding: 12px;
-    border-radius: 8px;
+    border-radius: var(--radius-md);
     background: var(--k7-surface-variant);
 }
 
 .download-group-cover {
     width: 48px;
     height: 48px;
-    border-radius: 6px;
+    border-radius: var(--radius-md);
     object-fit: cover;
     flex-shrink: 0;
 }
@@ -47,13 +47,13 @@
 .download-group-cover--video {
     width: 64px;
     height: 48px;
-    border-radius: 6px;
+    border-radius: var(--radius-md);
 }
 
 .download-group-cover-placeholder {
     width: 48px;
     height: 48px;
-    border-radius: 6px;
+    border-radius: var(--radius-md);
     background: var(--k7-surface);
     display: flex;
     align-items: center;
@@ -68,7 +68,7 @@
 }
 
 .downloads-table {
-    border-radius: 8px;
+    border-radius: var(--radius-md);
     overflow: hidden;
 }
 
@@ -96,7 +96,7 @@
 
 .downloads-filter-bar .k7-button-group-item {
     padding: 6px 14px;
-    border-radius: 16px;
+    border-radius: var(--radius-xl);
     border: 1px solid var(--k7-outline-variant);
     background: transparent;
     color: var(--color-text-secondary);
@@ -111,6 +111,6 @@
 
 .downloads-storage {
     padding: 16px;
-    border-radius: 12px;
+    border-radius: var(--radius-lg);
     background: var(--k7-surface-variant);
 }

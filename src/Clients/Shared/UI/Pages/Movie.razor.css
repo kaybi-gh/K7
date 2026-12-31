@@ -59,7 +59,7 @@
 
 .overview-clickable {
     cursor: pointer;
-    border-radius: 8px;
+    border-radius: var(--radius-md);
     padding: 8px;
     margin-inline: -8px;
     transition: background-color 0.2s ease;
@@ -67,7 +67,7 @@
 
 .overview-clickable:hover,
 .overview-clickable:focus-visible {
-    background-color: rgba(128, 128, 128, 0.15);
+    background-color: color-mix(in srgb, var(--color-text-muted) 15%, transparent);
 }
 
 ::deep .carousel-wrapper {

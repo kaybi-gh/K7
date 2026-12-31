@@ -29,7 +29,7 @@
 }
 
 .folder-item:hover {
-    background-color: var(--color-hover, rgba(255, 255, 255, 0.06));
+    background-color: var(--color-surface-hover);
 }
 
 .folder-item:focus-visible {
@@ -38,11 +38,11 @@
 }
 
 .folder-item--selected {
-    background-color: var(--color-accent-subtle, rgba(var(--color-accent-rgb), 0.1));
+    background-color: color-mix(in srgb, var(--color-accent) 10%, transparent);
 }
 
 .folder-item--selected:nth-child(even) {
-    background-color: var(--color-accent-subtle, rgba(var(--color-accent-rgb), 0.1));
+    background-color: color-mix(in srgb, var(--color-accent) 10%, transparent);
 }
 
 .folder-item__name {

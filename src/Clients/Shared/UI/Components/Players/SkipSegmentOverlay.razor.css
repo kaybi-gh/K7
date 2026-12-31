@@ -46,9 +46,9 @@
     align-items: center;
     gap: 0.4rem;
     padding: 0.25rem 0.625rem;
-    background: rgba(0, 0, 0, 0.7);
+    background: color-mix(in srgb, var(--media-shade) 70%, transparent);
     color: white;
-    border-radius: 0.5rem;
+    border-radius: var(--radius-md);
     font-size: var(--text-xs);
     font-weight: 500;
     pointer-events: none;

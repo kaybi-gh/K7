@@ -5,7 +5,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    background: var(--player-overlay-bg, rgba(0, 0, 0, 0.95));
+    background: var(--player-overlay-bg, color-mix(in srgb, var(--media-shade) 95%, transparent));
     --dominant-color: 128,128,128;
     /* Set inline by PlayerAccentCss, which keeps them readable. */
     --player-accent: var(--color-accent);
@@ -24,7 +24,7 @@
 .fullscreen-player-bg {
     position: absolute;
     inset: 0;
-    background-color: #0a0a0a;
+    background-color: var(--media-stage);
     background-size: cover;
     background-position: center;
     filter: blur(60px) brightness(0.3) saturate(1.4);
@@ -52,7 +52,7 @@
     width: 100%;
     height: 100%;
     padding: var(--player-top) var(--player-side) calc(8px + var(--k7-safe-bottom));
-    color: var(--player-text-color, #fff);
+    color: var(--player-text-color, var(--media-ink));
     overflow-y: auto;
 }
 
@@ -142,8 +142,8 @@
     width: min(280px, 100%);
     aspect-ratio: 1 / 1;
     flex-shrink: 0;
-    border-radius: 14px;
-    box-shadow: var(--media-artwork-shadow, 0 8px 32px rgba(0, 0, 0, 0.5));
+    border-radius: var(--radius-lg);
+    box-shadow: var(--media-artwork-shadow, 0 8px 32px color-mix(in srgb, var(--media-shade) 50%, transparent));
     overflow: hidden;
 }
 
@@ -179,11 +179,11 @@
     position: absolute;
     inset: 0;
     border-radius: inherit;
-    background: rgba(255, 255, 255, 0.08);
+    background: color-mix(in srgb, var(--media-ink) 8%, transparent);
     display: flex;
     align-items: center;
     justify-content: center;
-    color: rgba(255, 255, 255, 0.3);
+    color: color-mix(in srgb, var(--media-ink) 30%, transparent);
 }
 
 .fullscreen-player-info {
@@ -204,7 +204,7 @@
 
 /* The rating has the color of the controls, from the cover or from the theme. */
 .fullscreen-player-info ::deep .rating-star-empty {
-    color: rgba(255, 255, 255, 0.35);
+    color: color-mix(in srgb, var(--media-ink) 35%, transparent);
 }
 
 .fullscreen-player-info ::deep .rating-star-fill {
@@ -301,7 +301,7 @@ a:is(.fullscreen-player-artist, .fullscreen-player-album):hover {
 .waveform-bg {
     position: absolute;
     inset: 0;
-    background: rgba(255, 255, 255, 0.2);
+    background: color-mix(in srgb, var(--media-ink) 20%, transparent);
 }
 
 .waveform-progress {
@@ -320,7 +320,7 @@ a:is(.fullscreen-player-artist, .fullscreen-player-album):hover {
     --seek-cut-radius: 0px;
     position: relative;
     height: 8px;
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
     cursor: pointer;
     touch-action: none;
 }
@@ -352,15 +352,15 @@ a:is(.fullscreen-player-artist, .fullscreen-player-album):hover {
 .seek-current {
     left: 0;
     width: max(0px, calc(var(--seek-at) - var(--seek-gap)));
-    border-radius: 4px var(--seek-cut-radius) var(--seek-cut-radius) 4px;
+    border-radius: var(--radius-sm) var(--seek-cut-radius) var(--seek-cut-radius) var(--radius-sm);
     background: var(--player-accent);
 }
 
 .seek-rest,
 .seek-buffered {
     left: calc(var(--seek-at) + var(--seek-gap));
-    border-radius: var(--seek-cut-radius) 4px 4px var(--seek-cut-radius);
-    background: rgba(255, 255, 255, 0.15);
+    border-radius: var(--seek-cut-radius) var(--radius-sm) var(--radius-sm) var(--seek-cut-radius);
+    background: color-mix(in srgb, var(--media-ink) 15%, transparent);
 }
 
 .seek-rest {
@@ -378,8 +378,8 @@ a:is(.fullscreen-player-artist, .fullscreen-player-album):hover {
     left: var(--seek-at);
     inset-block: -6px;
     width: 4px;
-    border-radius: 2px;
-    background: #fff;
+    border-radius: var(--radius-sm);
+    background: var(--media-ink);
     transform: translateX(-50%);
     pointer-events: none;
     display: none;
@@ -630,7 +630,7 @@ a:is(.fullscreen-player-artist, .fullscreen-player-album):hover {
 
 :where(.fullscreen-player--phone) .compact-bar ::deep .compact-bar-cover {
     flex-shrink: 0;
-    border-radius: 8px;
+    border-radius: var(--radius-md);
 }
 
 :where(.fullscreen-player--phone) .compact-bar-text {
@@ -802,7 +802,7 @@ a:is(.fullscreen-player-artist, .fullscreen-player-album):hover {
 .info-panel-title {
     font-size: var(--text-xl);
     font-weight: 600;
-    color: rgba(255, 255, 255, 0.95);
+    color: color-mix(in srgb, var(--media-ink) 95%, transparent);
 }
 
 .info-panel-content {
@@ -822,7 +822,7 @@ a:is(.fullscreen-player-artist, .fullscreen-player-album):hover {
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.05em;
-    color: rgba(255, 255, 255, 0.5);
+    color: color-mix(in srgb, var(--media-ink) 50%, transparent);
 }
 
 .info-row {
@@ -830,18 +830,18 @@ a:is(.fullscreen-player-artist, .fullscreen-player-album):hover {
     justify-content: space-between;
     align-items: center;
     padding: 6px 0;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    border-bottom: 1px solid color-mix(in srgb, var(--media-ink) 6%, transparent);
 }
 
 .info-label {
     font-size: var(--text-sm);
-    color: rgba(255, 255, 255, 0.7);
+    color: color-mix(in srgb, var(--media-ink) 70%, transparent);
 }
 
 .info-value {
     font-size: var(--text-sm);
     font-weight: 500;
-    color: rgba(255, 255, 255, 0.95);
+    color: color-mix(in srgb, var(--media-ink) 95%, transparent);
 }
 
 .info-loading {
@@ -857,10 +857,10 @@ a:is(.fullscreen-player-artist, .fullscreen-player-album):hover {
     gap: 4px;
     font-size: var(--text-2xs);
     font-variant-numeric: tabular-nums;
-    color: rgba(255, 255, 255, 0.6);
+    color: color-mix(in srgb, var(--media-ink) 60%, transparent);
     padding: 2px 8px;
-    border-radius: 12px;
-    background: rgba(255, 255, 255, 0.08);
+    border-radius: var(--radius-lg);
+    background: color-mix(in srgb, var(--media-ink) 8%, transparent);
     min-width: 64px;
     justify-content: center;
 }
@@ -908,9 +908,9 @@ a:is(.fullscreen-player-artist, .fullscreen-player-album):hover {
 .fullscreen-player--bg-gradient .fullscreen-player-bg {
     background-image: linear-gradient(
         165deg,
-        color-mix(in srgb, rgb(var(--dominant-color)) 60%, #000) 0%,
-        color-mix(in srgb, rgb(var(--dominant-color)) 28%, #000) 50%,
-        #0a0a0a 100%
+        color-mix(in srgb, rgb(var(--dominant-color)) 60%, var(--media-shade)) 0%,
+        color-mix(in srgb, rgb(var(--dominant-color)) 28%, var(--media-shade)) 50%,
+        var(--media-stage) 100%
     ) !important;
     filter: none;
     transform: none;
@@ -956,7 +956,7 @@ a:is(.fullscreen-player-artist, .fullscreen-player-album):hover {
 }
 
 .fullscreen-player--ring ::deep .artwork-image {
-    box-shadow: var(--media-artwork-shadow, 0 8px 32px rgba(0, 0, 0, 0.5));
+    box-shadow: var(--media-artwork-shadow, 0 8px 32px color-mix(in srgb, var(--media-shade) 50%, transparent));
 }
 
 .artwork-ring {
@@ -976,7 +976,7 @@ a:is(.fullscreen-player-artist, .fullscreen-player-album):hover {
     background: conic-gradient(
         from 10deg,
         var(--player-accent) calc(var(--seek-angle) - 10deg),
-        rgba(255, 255, 255, 0.28) 0
+        color-mix(in srgb, var(--media-ink) 28%, transparent) 0
     );
     -webkit-mask-size: 100% 100%;
     mask-size: 100% 100%;
@@ -1011,8 +1011,8 @@ a:is(.fullscreen-player-artist, .fullscreen-player-album):hover {
     left: 50%;
     width: 4px;
     height: calc(7.5% + 12px);
-    border-radius: 2px;
-    background: #fff;
+    border-radius: var(--radius-sm);
+    background: var(--media-ink);
     transform: translateX(-50%);
 }
 
@@ -1067,7 +1067,7 @@ a:is(.fullscreen-player-artist, .fullscreen-player-album):hover {
 }
 
 .artwork-ring-rest {
-    stroke: rgba(255, 255, 255, 0.28);
+    stroke: color-mix(in srgb, var(--media-ink) 28%, transparent);
 }
 
 .artwork-ring-played {

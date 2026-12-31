@@ -871,16 +871,16 @@ html[data-theme="default-light"] .media-hero-name {
         background:
             linear-gradient(
                 to right,
-                color-mix(in srgb, var(--media-scrim, #000) calc(48% + 26% * var(--media-veil-in)), transparent) 0%,
-                color-mix(in srgb, var(--media-scrim, #000) calc(30% + 30% * var(--media-veil-in)), transparent) 30%,
-                color-mix(in srgb, var(--media-scrim, #000) calc(12% + 26% * var(--media-veil-in)), transparent) 52%,
-                color-mix(in srgb, var(--media-scrim, #000) calc(14% * var(--media-veil-in)), transparent) 70%,
+                color-mix(in srgb, var(--media-scrim) calc(48% + 26% * var(--media-veil-in)), transparent) 0%,
+                color-mix(in srgb, var(--media-scrim) calc(30% + 30% * var(--media-veil-in)), transparent) 30%,
+                color-mix(in srgb, var(--media-scrim) calc(12% + 26% * var(--media-veil-in)), transparent) 52%,
+                color-mix(in srgb, var(--media-scrim) calc(14% * var(--media-veil-in)), transparent) 70%,
                 transparent 86%
             ),
             linear-gradient(
                 to left,
-                color-mix(in srgb, var(--media-scrim, #000) calc(42% * var(--media-veil-in)), transparent) 0%,
-                color-mix(in srgb, var(--media-scrim, #000) calc(18% * var(--media-veil-in)), transparent) 40%,
+                color-mix(in srgb, var(--media-scrim) calc(42% * var(--media-veil-in)), transparent) 0%,
+                color-mix(in srgb, var(--media-scrim) calc(18% * var(--media-veil-in)), transparent) 40%,
                 transparent 100%
             ) !important;
     }
@@ -1155,7 +1155,7 @@ html[data-theme="default-light"] .media-hero-name {
         height: var(--person-portrait-height);
         aspect-ratio: 2 / 3;
         border-radius: var(--radius-lg);
-        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+        box-shadow: 0 12px 32px color-mix(in srgb, var(--shadow-color) 45%, transparent);
         -webkit-mask-image: none;
         mask-image: none;
     }

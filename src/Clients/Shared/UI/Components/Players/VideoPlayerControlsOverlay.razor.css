@@ -53,9 +53,9 @@
     font-size: var(--text-4xl);
     font-weight: 600;
     color: white;
-    background: rgba(0, 0, 0, 0.55);
+    background: color-mix(in srgb, var(--media-shade) 55%, transparent);
     padding: 0.6rem 1.4rem;
-    border-radius: 0.75rem;
+    border-radius: var(--radius-lg);
     z-index: 100010;
     pointer-events: none;
     font-variant-numeric: tabular-nums;
@@ -73,7 +73,7 @@
     top: 0;
     width: 50%;
     height: 100%;
-    background: radial-gradient(circle at center, rgba(255, 255, 255, 0.15) 0%, transparent 70%);
+    background: radial-gradient(circle at center, color-mix(in srgb, var(--media-ink) 15%, transparent) 0%, transparent 70%);
     pointer-events: none;
     z-index: 100009;
     animation: ripple-fade 0.4s ease-out forwards;
@@ -103,8 +103,8 @@
     align-items: center;
     gap: 0.5rem;
     padding: 0.75rem;
-    background: rgba(0, 0, 0, 0.55);
-    border-radius: 0.75rem;
+    background: color-mix(in srgb, var(--media-shade) 55%, transparent);
+    border-radius: var(--radius-lg);
     color: white;
     font-size: var(--text-base);
     font-weight: 600;
@@ -115,8 +115,8 @@
 .swipe-bar-container {
     width: 4px;
     height: 100px;
-    background: rgba(255, 255, 255, 0.25);
-    border-radius: 2px;
+    background: color-mix(in srgb, var(--media-ink) 25%, transparent);
+    border-radius: var(--radius-sm);
     position: relative;
     overflow: hidden;
 }
@@ -127,7 +127,7 @@
     left: 0;
     width: 100%;
     background: white;
-    border-radius: 2px;
+    border-radius: var(--radius-sm);
 }
 
     .video-controls-overlay::before {
@@ -194,7 +194,7 @@
     max-width: 56rem;
     color: white;
     line-height: 1.25;
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+    text-shadow: 0 1px 2px color-mix(in srgb, var(--media-shade) 60%, transparent);
 }
 
 .video-player-media-title__main {
@@ -228,11 +228,11 @@
     }
 
     .controls-bar select {
-        background: var(--video-controls-btn-bg, #ffffff22);
+        background: var(--video-controls-btn-bg, color-mix(in srgb, var(--media-ink) 13%, transparent));
         border: none;
         color: var(--player-text-color, white);
         padding: 0.3rem 0.6rem;
-        border-radius: 0.3rem;
+        border-radius: var(--radius-sm);
     }
 
 /* ::deep .controls-bar .k7-btn:focus-visible,
@@ -243,7 +243,7 @@
 ::deep .controls-bar .k7-toggle-btn:focus {
     outline: 2px solid white;
     outline-offset: 2px;
-    background-color: rgba(255, 255, 255, 0.15);
+    background-color: color-mix(in srgb, var(--media-ink) 15%, transparent);
 } */
 
 ::deep .controls-bar .seekbar-container:focus,
@@ -253,7 +253,7 @@
 }
 
 ::deep .controls-bar .k7-icon-btn:hover {
-    background-color: rgba(255, 255, 255, 0.15);
+    background-color: color-mix(in srgb, var(--media-ink) 15%, transparent);
 }
 
 .video-controls-overlay:focus-visible {
@@ -277,10 +277,10 @@
     left: 50%;
     transform: translateX(-50%);
     padding: 0;
-    border-radius: 1rem;
-    background: rgba(30, 30, 30, 0.92);
+    border-radius: var(--radius-xl);
+    background: color-mix(in srgb, var(--media-panel) 92%, transparent);
     backdrop-filter: blur(8px);
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    border: 1px solid color-mix(in srgb, var(--media-ink) 10%, transparent);
     touch-action: none;
     user-select: none;
     z-index: 100010;
@@ -289,8 +289,8 @@
 
 .volume-slider-container {
     --slider-accent: var(--video-accent);
-    --slider-rest: #fff;
-    --slider-handle-color: #fff;
+    --slider-rest: var(--media-ink);
+    --slider-handle-color: var(--media-ink);
     display: flex;
     justify-content: center;
     box-sizing: border-box;
@@ -347,7 +347,7 @@
     max-width: min(40vw, 320px);
     object-fit: contain;
     object-position: left center;
-    filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.6));
+    filter: drop-shadow(0 1px 3px color-mix(in srgb, var(--media-shade) 60%, transparent));
 }
 
 /* Movie poster or episode still next to the bottom controls: each keeps its own shape. */
@@ -362,7 +362,7 @@
     max-width: 144px;
     max-height: 96px;
     border-radius: var(--radius-sm);
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+    box-shadow: 0 4px 16px color-mix(in srgb, var(--media-shade) 50%, transparent);
     margin: 0 0.5rem 0.25rem;
 }
 
@@ -400,7 +400,7 @@
     height: 56px;
     font-size: var(--text-3xl);
     color: white;
-    background: rgba(0, 0, 0, 0.35);
+    background: color-mix(in srgb, var(--media-shade) 35%, transparent);
     border-radius: 50%;
 }
 
@@ -411,6 +411,6 @@
 }
 
 .controls-center ::deep .controls-center-btn:hover {
-    background: rgba(0, 0, 0, 0.55);
+    background: color-mix(in srgb, var(--media-shade) 55%, transparent);
 }
 

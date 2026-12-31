@@ -54,9 +54,9 @@
 
 /* QR codes require a light background for reliable scanning. */
 .device-activation__qr-wrapper {
-    background: #ffffff;
+    background: var(--media-ink);
     padding: 24px;
-    border-radius: 12px;
+    border-radius: var(--radius-lg);
     display: inline-block;
     line-height: 0;
 }
@@ -103,7 +103,7 @@
 .device-activation__code-box {
     background: var(--color-surface-2);
     padding: var(--space-4) var(--space-6);
-    border-radius: 8px;
+    border-radius: var(--radius-md);
 }
 
 .device-activation__code {

@@ -113,10 +113,10 @@ html.platform-tv .media-page-backdrop__scrim-bottom {
     background:
         linear-gradient(
             to right,
-            color-mix(in srgb, var(--media-scrim, #000) calc(48% + 22% * var(--media-veil-in)), transparent) 0%,
-            color-mix(in srgb, var(--media-scrim, #000) calc(30% + 15% * var(--media-veil-in)), transparent) 22%,
-            color-mix(in srgb, var(--media-scrim, #000) calc(12% + 8% * var(--media-veil-in)), transparent) 42%,
-            color-mix(in srgb, var(--media-scrim, #000) 6%, transparent) 58%,
+            color-mix(in srgb, var(--media-scrim) calc(48% + 22% * var(--media-veil-in)), transparent) 0%,
+            color-mix(in srgb, var(--media-scrim) calc(30% + 15% * var(--media-veil-in)), transparent) 22%,
+            color-mix(in srgb, var(--media-scrim) calc(12% + 8% * var(--media-veil-in)), transparent) 42%,
+            color-mix(in srgb, var(--media-scrim) 6%, transparent) 58%,
             transparent 75%
         ),
         linear-gradient(

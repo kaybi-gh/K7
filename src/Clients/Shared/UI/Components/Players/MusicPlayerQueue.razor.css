@@ -10,15 +10,15 @@
 ::deep .queue-tabs {
     flex-shrink: 0;
     margin-bottom: 12px;
-    border-bottom-color: rgba(255, 255, 255, 0.1);
+    border-bottom-color: color-mix(in srgb, var(--media-ink) 10%, transparent);
 }
 
 ::deep .queue-tabs .k7-tab {
-    color: rgba(255, 255, 255, 0.6);
+    color: color-mix(in srgb, var(--media-ink) 60%, transparent);
 }
 
 ::deep .queue-tabs .k7-tab:hover {
-    color: rgba(255, 255, 255, 0.9);
+    color: color-mix(in srgb, var(--media-ink) 90%, transparent);
 }
 
 ::deep .queue-tabs .k7-tab--active {
@@ -28,7 +28,7 @@
 .queue-empty {
     padding: 32px 0;
     text-align: center;
-    color: rgba(255, 255, 255, 0.4);
+    color: color-mix(in srgb, var(--media-ink) 40%, transparent);
     font-size: var(--text-sm);
 }
 
@@ -45,14 +45,14 @@
     align-items: center;
     gap: 12px;
     padding: 6px 8px;
-    border-radius: 6px;
+    border-radius: var(--radius-md);
     cursor: pointer;
     transition: background 0.15s;
 }
 
 .queue-item:hover,
 .queue-item:focus-visible {
-    background: rgba(255, 255, 255, 0.08);
+    background: color-mix(in srgb, var(--media-ink) 8%, transparent);
 }
 
 .queue-item:focus-visible {
@@ -61,7 +61,7 @@
 }
 
 .queue-item-current {
-    background: rgba(255, 255, 255, 0.05);
+    background: color-mix(in srgb, var(--media-ink) 5%, transparent);
 }
 
 .queue-item-index {
@@ -77,7 +77,7 @@
 }
 
 ::deep .queue-item-cover {
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
     flex-shrink: 0;
 }
 
@@ -87,8 +87,8 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    border-radius: 4px;
-    background: rgba(255, 255, 255, 0.08);
+    border-radius: var(--radius-sm);
+    background: color-mix(in srgb, var(--media-ink) 8%, transparent);
     flex-shrink: 0;
 }
 

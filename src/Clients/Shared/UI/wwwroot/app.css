@@ -165,7 +165,7 @@ html.platform-tv .k7-virtual-grid-placeholder-focus:hover:not(:focus)::before {
 /* html.platform-tv :focus-visible {
     outline: 3px solid var(--color-accent);
     outline-offset: 3px;
-    box-shadow: var(--focus-ring), 0 0 0 6px rgba(0, 0, 0, 0.35);
+    box-shadow: var(--focus-ring), 0 0 0 6px color-mix(in srgb, var(--shadow-color) 35%, transparent);
 } */
 
 /* -- Typography bumps ---------------------------------------------------- */
@@ -682,9 +682,9 @@ html.platform-tv .media-card--menu-open .media-card-menu {
    ============================================================ */
 #blazor-error-ui {
     background: var(--color-error);
-    color: #fff;
+    color: var(--media-ink);
     bottom: 0;
-    box-shadow: 0 -1px 2px rgba(0,0,0,.3);
+    box-shadow: 0 -1px 2px color-mix(in srgb, var(--shadow-color) 30%, transparent);
     box-sizing: border-box;
     display: none;
     left: 0;
@@ -696,7 +696,7 @@ html.platform-tv .media-card--menu-open .media-card-menu {
 
 #blazor-error-ui .reload {
     margin-left: 0.5rem;
-    color: #fff;
+    color: var(--media-ink);
     text-decoration: underline;
 }
 
@@ -704,7 +704,7 @@ html.platform-tv .media-card--menu-open .media-card-menu {
 #blazor-error-ui .reload:focus-visible,
 #blazor-error-ui .dismiss:focus,
 #blazor-error-ui .dismiss:focus-visible {
-    outline: 2px solid #fff;
+    outline: 2px solid var(--media-ink);
     outline-offset: 2px;
 }
 
@@ -789,7 +789,7 @@ html:not(.platform-tv) body.k7-overlay-locked .app-main {
 
 html.native-player-active,
 body.native-player-active {
-    background: #000 !important;
+    background: var(--media-shade) !important;
 }
 
 /* Keep #app clear too - body alone is not enough for Android WebView see-through.
@@ -803,12 +803,12 @@ body.native-player-active.native-player-playing:not(.windows-web-video) #app {
 
 html.native-player-active:not(.windows-web-video):not(.native-player-playing) #app,
 body.native-player-active:not(.windows-web-video):not(.native-player-playing) #app {
-    background: #000 !important;
+    background: var(--media-shade) !important;
 }
 
 html.native-player-active.windows-web-video,
 body.native-player-active.windows-web-video {
-    background: #000 !important;
+    background: var(--media-shade) !important;
 }
 
 /* Android/iOS: hide WebView chrome so native MediaElement shows through a transparent surface.
@@ -843,7 +843,7 @@ body.native-player-active.windows-web-video .k7-menu-dropdown {
 
 /* Windows Video.js: WebView2 passes hits through fully transparent pixels to native layers. */
 body.native-player-active.windows-web-video .video-controls-overlay {
-    background-color: rgba(0, 0, 0, 0.01) !important;
+    background-color: color-mix(in srgb, var(--media-shade) 1%, transparent) !important;
 }
 
 /* Single K7 buffering spinner - hide Video.js default (grey) spinner. */

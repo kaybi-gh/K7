@@ -81,7 +81,7 @@ html.platform-tv .app-shell--custom-nav {
     padding-top: calc(var(--nav-height) + var(--custom-nav-height, 0px) + var(--k7-safe-top));
     padding-left: var(--k7-safe-left);
     padding-right: var(--k7-safe-right);
-    background-image: radial-gradient(circle at 0% 0%, rgba(214, 155, 83, 0.08) 0%, transparent 50%);
+    background-image: radial-gradient(circle at 0% 0%, color-mix(in srgb, var(--color-accent) 8%, transparent) 0%, transparent 50%);
 }
 
 .page-viewport {
@@ -540,7 +540,7 @@ html .app-nav-main .k7-btn.active {
     position: fixed;
     inset: 0;
     z-index: var(--z-overlay);
-    background: rgba(0, 0, 0, 0.6);
+    background: color-mix(in srgb, var(--media-shade) 60%, transparent);
     opacity: 0;
     pointer-events: none;
     transition: opacity var(--transition-normal);

@@ -5,7 +5,7 @@
     width: 100%;
     height: 100%;
     z-index: 99989;
-    background-color: var(--color-bg, #0d0907);
+    background-color: var(--color-bg);
     display: flex;
     align-items: stretch;
     justify-content: center;
@@ -84,7 +84,7 @@
     width: 100% !important;
     height: 100% !important;
     pointer-events: none;
-    background: #000;
+    background: var(--media-shade);
     visibility: visible !important;
     opacity: 1 !important;
 }

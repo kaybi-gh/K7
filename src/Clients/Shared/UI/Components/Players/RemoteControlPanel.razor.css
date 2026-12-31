@@ -10,8 +10,8 @@
 }
 
 .remote-control-panel--video {
-    background: #000;
-    color: #fff;
+    background: var(--media-shade);
+    color: var(--media-ink);
 }
 
 .remote-control-panel__header {
@@ -69,9 +69,9 @@
 .remote-control-panel__cover {
     width: 200px;
     height: 200px;
-    border-radius: 8px;
+    border-radius: var(--radius-md);
     overflow: hidden;
-    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.3);
+    box-shadow: 0 4px 24px color-mix(in srgb, var(--media-shade) 30%, transparent);
 }
 
 .remote-control-panel--video .remote-control-panel__cover {

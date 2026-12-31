@@ -70,6 +70,12 @@
     --shadow-lg:  0 10px 15px color-mix(in srgb, var(--shadow-color) 40%, transparent), 0 4px 6px color-mix(in srgb, var(--shadow-color) 30%, transparent);
     --shadow-xl:  0 20px 25px color-mix(in srgb, var(--shadow-color) 50%, transparent), 0 10px 10px color-mix(in srgb, var(--shadow-color) 30%, transparent);
 
+    /* --- On a picture or a video, dark in every theme (players, pictures) --- */
+    --media-ink:   #fff;
+    --media-shade: #000;
+    --media-stage: #0a0a0a;
+    --media-panel: #1e1e1e;
+
     /* --- Transitions --- */
     --duration-fast:   120ms;
     --duration-normal: 200ms;

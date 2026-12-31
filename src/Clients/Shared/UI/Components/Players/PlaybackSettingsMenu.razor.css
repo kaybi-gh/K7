@@ -41,7 +41,7 @@
   background: var(--color-surface);
   border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-lg, 0 10px 25px -5px rgba(0, 0, 0, 0.4));
+  box-shadow: var(--shadow-lg);
   min-width: 12.5rem;
   max-width: min(22rem, calc(100vw - 1rem));
   overflow: hidden;
@@ -185,7 +185,7 @@
 
 @media (max-width: 599.98px) {
   .playback-settings-backdrop {
-    background: rgba(0, 0, 0, 0.55);
+    background: color-mix(in srgb, var(--media-shade) 55%, transparent);
     backdrop-filter: blur(2px);
     -webkit-backdrop-filter: blur(2px);
     /* Above app shell / bottom nav; remote host is 99989. */
@@ -216,7 +216,7 @@
     box-sizing: border-box;
     border: 1px solid var(--color-border-subtle);
     border-radius: var(--radius-xl);
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+    box-shadow: 0 8px 32px color-mix(in srgb, var(--media-shade) 40%, transparent);
     max-height: 85dvh;
     overflow-y: auto;
     padding-bottom: var(--space-2);
