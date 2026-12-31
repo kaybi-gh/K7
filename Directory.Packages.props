@@ -61,8 +61,8 @@
     <PackageVersion Include="Microsoft.Extensions.Logging.Debug" Version="11.0.1" />
     <PackageVersion Include="Microsoft.Extensions.ServiceDiscovery" Version="11.1.0" />
     <PackageVersion Include="Microsoft.Extensions.Hosting" Version="11.0.1" />
-    <PackageVersion Include="Microsoft.IdentityModel.Protocols.OpenIdConnect" Version="8.25.0" />
-    <PackageVersion Include="System.IdentityModel.Tokens.Jwt" Version="8.25.0" />
+    <PackageVersion Include="Microsoft.IdentityModel.Protocols.OpenIdConnect" Version="8.26.0" />
+    <PackageVersion Include="System.IdentityModel.Tokens.Jwt" Version="8.26.0" />
     <PackageVersion Include="Microsoft.Maui.Controls" Version="11.0.20" />
     <!-- SkiaSharp.Extended.UI.Maui still pulls Compatibility 9. Pin the MAUI 11 preview so Windows copy targets resolve. -->
     <PackageVersion Include="Microsoft.Maui.Controls.Compatibility" Version="11.0.0-preview.5.26304.4" />
