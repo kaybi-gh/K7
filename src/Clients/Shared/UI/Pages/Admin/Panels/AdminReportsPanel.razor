@@ -68,12 +68,12 @@
                 <K7SelectItem TValue="ClientDiagnosticReportsOrderingOption" Value="ClientDiagnosticReportsOrderingOption.CreatedAsc" Text="@S["SortOldest"]" />
                 <K7SelectItem TValue="ClientDiagnosticReportsOrderingOption" Value="ClientDiagnosticReportsOrderingOption.SizeDesc" Text="@L["SortSize"]" />
             </K7Select>
+            <K7ResultCount Count="_totalCount" Loading="_loading" />
             <div class="data-page-toolbar__end">
                 @if (HasActiveFilter)
                 {
                     <K7Button Size="sm" Variant="text" OnClick="ResetFiltersAsync">@S["ResetFilters"]</K7Button>
                 }
-                <K7ResultCount Count="_totalCount" Loading="_loading" />
             </div>
         </div>
     }

@@ -67,14 +67,14 @@
                 <K7SelectItem TValue="BackgroundTaskOrderingOption" Value="@opt" Text="@GetSortLabel(opt)">@GetSortLabel(opt)</K7SelectItem>
             }
         </K7Select>
+        <K7ResultCount Count="_totalCount" Loading="!_tableLoaded" />
         </div>
 
         <div class="data-page-toolbar__end">
-            <K7IconButton Icon="@Phosphor.Question" OnClick="OpenHelpAsync" AriaLabel="@L["HelpAriaLabel"]" />
             <K7Button Class="background-tasks-toolbar__settings" Variant="outlined" StartIcon="@Phosphor.SlidersHorizontal" OnClick="OpenSettingsDialogAsync" aria-label="@L["SettingsTitle"]">
                 @L["SettingsTitle"]
             </K7Button>
-            <K7ResultCount Count="_totalCount" Loading="!_tableLoaded" />
+            <K7IconButton Icon="@Phosphor.Question" OnClick="OpenHelpAsync" AriaLabel="@L["HelpAriaLabel"]" />
             <K7IconButton Icon="@Phosphor.Gear" OnClick="OnColumnPickerClick" AriaLabel="@S["ToggleColumns"]" />
         </div>
     </div>
