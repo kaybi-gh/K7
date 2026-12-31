@@ -6,7 +6,7 @@
 @implements IDisposable
 
 <div id="streams" class="streams-page">
-    <div class="streams-header">
+    <div class="streams-header page-header-actions">
         <h6>@L["Title"]</h6>
         <span class="streams-count">@(_streams is null ? null : string.Format(L["StreamCount"], _streams.Count))</span>
         <K7IconButton Icon="@Phosphor.ArrowClockwise" OnClick="FetchStreamsAsync" AriaLabel="@L["Refresh"]" />

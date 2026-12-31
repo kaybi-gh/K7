@@ -1,11 +1,12 @@
 /* ─── Toolbars ──────────────────────────────────────────────────────────────────
-   One look for every control of a bar above a list, whatever the component: 40px high, the
+   One look for every control of a bar above a list or of the header of a page or a section
+   (.page-header-actions), whatever the component: 40px high, the
    same corners, outline, surface and text color as K7ButtonGroup. Only the main action (filled,
    accent) and a deletion (filled, error) stand out. Each bar keeps its own layout.
    What a menu or a calendar of the bar opens keeps the look it has elsewhere, and so do the
    buttons inside a field (magnifying glass, clear). */
 
-:is(.browse-view-toolbar, .data-page-toolbar, .k7-list-filter-bar, .k7-data-table-toolbar)
+:is(.page-header-actions, .browse-view-toolbar, .data-page-toolbar, .k7-list-filter-bar, .k7-data-table-toolbar)
 :is(.k7-icon-btn, .k7-btn, .k7-select, .k7-input, .k7-date-picker-trigger, .k7-filter-menu__activator, .library-browse-filters__activator):not(.k7-input-adornment, :is(.k7-menu-dropdown, .k7-date-picker-dropdown, .k7-input-adornment) *) {
   box-sizing: border-box;
   height: var(--toolbar-control-size);
@@ -15,14 +16,14 @@
   font-weight: var(--font-medium);
 }
 
-:is(.browse-view-toolbar, .data-page-toolbar, .k7-list-filter-bar, .k7-data-table-toolbar)
+:is(.page-header-actions, .browse-view-toolbar, .data-page-toolbar, .k7-list-filter-bar, .k7-data-table-toolbar)
 :is(.k7-icon-btn, .k7-btn:not(.k7-btn--filled:is(.k7-btn--primary, .k7-btn--error)), .k7-select, .k7-input, .k7-date-picker-trigger, .k7-filter-menu__activator, .library-browse-filters__activator):not(.k7-input-adornment, :is(.k7-menu-dropdown, .k7-date-picker-dropdown, .k7-input-adornment) *) {
   border: 1px solid var(--toolbar-control-outline, var(--color-border));
   background: var(--color-surface);
   color: var(--toolbar-control-ink, var(--color-text-secondary));
 }
 
-:is(.browse-view-toolbar, .data-page-toolbar, .k7-list-filter-bar, .k7-data-table-toolbar)
+:is(.page-header-actions, .browse-view-toolbar, .data-page-toolbar, .k7-list-filter-bar, .k7-data-table-toolbar)
 .k7-btn:not(.k7-btn--filled.k7-btn--primary, .k7-input-adornment, :is(.k7-menu-dropdown, .k7-date-picker-dropdown, .k7-input-adornment) *) {
   margin-inline: 0;
   padding-block: 0;
@@ -30,26 +31,26 @@
 }
 
 /* Whatever its size elsewhere. */
-:is(.browse-view-toolbar, .data-page-toolbar, .k7-list-filter-bar, .k7-data-table-toolbar)
+:is(.page-header-actions, .browse-view-toolbar, .data-page-toolbar, .k7-list-filter-bar, .k7-data-table-toolbar)
 .k7-icon-btn:not(.k7-input-adornment, :is(.k7-menu-dropdown, .k7-date-picker-dropdown, .k7-input-adornment) *) {
   width: var(--toolbar-control-size);
 }
 
 /* What is typed reads like text, not like a label. */
-:is(.browse-view-toolbar, .data-page-toolbar, .k7-list-filter-bar)
+:is(.page-header-actions, .browse-view-toolbar, .data-page-toolbar, .k7-list-filter-bar)
 .k7-input:not(.k7-input-adornment, :is(.k7-menu-dropdown, .k7-date-picker-dropdown, .k7-input-adornment) *) {
   --toolbar-control-ink: var(--color-text);
   font-weight: var(--font-normal);
 }
 
 /* On a TV the text is the size of the buttons of the pages. */
-html.platform-tv :is(.browse-view-toolbar, .data-page-toolbar, .k7-list-filter-bar, .k7-data-table-toolbar)
+html.platform-tv :is(.page-header-actions, .browse-view-toolbar, .data-page-toolbar, .k7-list-filter-bar, .k7-data-table-toolbar)
 :is(.k7-btn, .k7-select, .k7-input, .k7-date-picker-trigger, .k7-filter-menu__activator, .library-browse-filters__activator, .k7-button-group-item):not(.k7-input-adornment, :is(.k7-menu-dropdown, .k7-date-picker-dropdown, .k7-input-adornment) *) {
   font-size: var(--text-base);
 }
 
 @media (hover: hover) {
-  :is(.browse-view-toolbar, .data-page-toolbar, .k7-list-filter-bar, .k7-data-table-toolbar)
+  :is(.page-header-actions, .browse-view-toolbar, .data-page-toolbar, .k7-list-filter-bar, .k7-data-table-toolbar)
   :is(.k7-icon-btn, .k7-btn:not(.k7-btn--filled:is(.k7-btn--primary, .k7-btn--error)), .k7-select, .k7-date-picker-trigger, .k7-filter-menu__activator, .library-browse-filters__activator):hover:not(:disabled):not(.k7-input-adornment, :is(.k7-menu-dropdown, .k7-date-picker-dropdown, .k7-input-adornment) *) {
     background: var(--color-surface-hover);
     color: var(--toolbar-control-ink, var(--color-text));
@@ -58,20 +59,20 @@ html.platform-tv :is(.browse-view-toolbar, .data-page-toolbar, .k7-list-filter-b
 }
 
 /* Filters in use. */
-:is(.browse-view-toolbar, .data-page-toolbar, .k7-list-filter-bar)
+:is(.page-header-actions, .browse-view-toolbar, .data-page-toolbar, .k7-list-filter-bar)
 :is(.k7-icon-btn--primary, .library-browse-filters__activator--active, .k7-filter-menu__activator:has(.k7-filter-menu__clear)):not(.k7-input-adornment, :is(.k7-menu-dropdown, .k7-date-picker-dropdown, .k7-input-adornment) *) {
   --toolbar-control-outline: color-mix(in srgb, var(--color-accent) 60%, transparent);
   --toolbar-control-ink: var(--color-accent-text);
 }
 
 /* The icons that say what a control does; carets and crosses stay small. */
-:is(.browse-view-toolbar, .data-page-toolbar, .k7-list-filter-bar, .k7-data-table-toolbar)
+:is(.page-header-actions, .browse-view-toolbar, .data-page-toolbar, .k7-list-filter-bar, .k7-data-table-toolbar)
 :is(.k7-icon-btn, .k7-btn:not(.k7-btn--filled.k7-btn--primary), .k7-select, .k7-date-picker-trigger, .k7-button-group-item, .library-browse-filters__icon, .k7-filter-menu__icon) > .k7-icon.ph:not(.k7-select-icon, .k7-date-picker-caret):not(.k7-input-adornment, :is(.k7-menu-dropdown, .k7-date-picker-dropdown, .k7-input-adornment) *) {
   font-size: 1.25rem;
 }
 
 @media (max-width: 599.98px) {
-  :is(.browse-view-toolbar, .data-page-toolbar)
+  :is(.page-header-actions, .browse-view-toolbar, .data-page-toolbar)
   :is(.k7-btn, .k7-select, .k7-date-picker-trigger, .k7-filter-menu__activator):not(.k7-input-adornment, :is(.k7-menu-dropdown, .k7-date-picker-dropdown, .k7-input-adornment) *) {
     font-size: var(--text-xs);
   }

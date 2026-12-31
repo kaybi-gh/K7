@@ -84,14 +84,14 @@
             {
                 @if (_activeTab == DownloadTab.All)
                 {
-                    <div class="d-flex align-center justify-space-between mt-2 mb-3">
+                    <div class="d-flex align-center justify-space-between mt-2 mb-3 page-header-actions">
                         <h6>@L["Music"]</h6>
                         <K7IconButton Icon="@Phosphor.Shuffle" Size="sm" OnClick="ShuffleAllMusicAsync" AriaLabel="shuffle" />
                     </div>
                 }
                 else
                 {
-                    <div class="d-flex align-center justify-end mb-3">
+                    <div class="d-flex align-center justify-end mb-3 page-header-actions">
                         <K7IconButton Icon="@Phosphor.Shuffle" Size="sm" OnClick="ShuffleAllMusicAsync" AriaLabel="shuffle" />
                     </div>
                 }

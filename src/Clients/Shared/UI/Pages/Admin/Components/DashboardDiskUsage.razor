@@ -2,7 +2,7 @@
 @inject IStringLocalizer<AdminDashboardPanel> L
 
 <section class="disk-usage" data-testid="disk-usage">
-    <div class="disk-usage__header">
+    <div class="disk-usage__header page-header-actions">
         <h6>@L["DiskSpaceTitle"]</h6>
         @if (MeasuredText is { } measured)
         {
