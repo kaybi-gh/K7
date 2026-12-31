@@ -177,8 +177,8 @@
     /* ---------- Social ---------- */
     $('reveal').addEventListener('click', e => {
         const review = e.target.closest('.review');
-        review.classList.remove('hushed');
-        review.querySelector('.spoiler').remove();
+        review.querySelector('blockquote').hidden = false;
+        $('reveal').remove();
     });
 
     /* ---------- Themes: same derivation as ThemeCssBuilder ---------- */
