@@ -82,6 +82,8 @@ html.platform-tv .app-shell--custom-nav {
     padding-left: var(--k7-safe-left);
     padding-right: var(--k7-safe-right);
     background-image: radial-gradient(circle at 0% 0%, color-mix(in srgb, var(--color-accent) 8%, transparent) 0%, transparent 50%);
+    /* A wide table scrolls inside its page instead of widening it. */
+    min-width: 0;
 }
 
 .page-viewport {
