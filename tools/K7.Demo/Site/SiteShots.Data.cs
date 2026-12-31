@@ -65,6 +65,7 @@ internal static partial class SiteShots
         }).ToList();
 
         await AnswerAsync(context, "**/api/discovery/**", new JsonArray());
+        await AnswerAsync(context, "**/api/discovery/preferences*", new JsonObject());
         await AnswerAsync(context, "**/api/discovery/availability*", Json(new
         {
             DiscoverEnabled = true,

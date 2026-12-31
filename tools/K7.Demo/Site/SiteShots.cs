@@ -55,7 +55,7 @@ internal static partial class SiteShots
         new("link-child", _phone, new(39, 370, 334, 322, 668), LinkChild) { Prepare = PrepareChildrenAsync, Quality = 0.88f },
 
         // Documentation: the app.
-        new("card-menu", Desk(1100), new(30, 255, 700, 668, 1050), CardMenu) { IsFiction = true },
+        new("card-menu", Desk(1100), new(30, 165, 700, 668, 1050), CardMenu) { IsFiction = true },
         new("avatar-menu", Desk(1100), new(740, 0, 540, 390, 810), AvatarMenu) { IsFiction = true },
         new("controls", Desk(720), new(0, 270, 1280, 450, 1280), Controls) { IsFiction = true, IsWordless = true, HasOtherDevice = true },
         new("title", Desk(), new(0, 0, 1280, 800, 1440), stage => stage.GoAsync("/discover/series/k7-polar", 4500)) { Prepare = PrepareRequestsAsync },
@@ -270,7 +270,7 @@ internal static partial class SiteShots
     private static async Task OpenPlayerAsync(Stage stage)
     {
         await stage.GoToMediaAsync("MusicAlbum", "Goldberg", "/music/albums/");
-        await stage.ClickAsync(stage.Page.Locator("button", new() { HasText = stage.In("Tout lire", "Play all") }).First, 3000);
+        await stage.ClickAsync(stage.Page.Locator("button:visible", new() { HasText = stage.In("Tout lire", "Play all") }).First, 3000);
         await stage.ClickAsync(stage.Page.Locator(".mini-player-title").First, 4500);
     }
 
