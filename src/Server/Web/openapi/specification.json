@@ -31049,6 +31049,12 @@
             ],
             "format": "int32"
           },
+          "isPaused": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
           "laneLimits": {
             "type": [
               "null",

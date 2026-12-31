@@ -4,7 +4,11 @@ namespace K7.Shared.Dtos;
 
 public sealed record BackgroundTaskSettingsDto
 {
+    /// <summary>Tasks running at once, whatever their lane. Kept while <see cref="IsPaused"/> is set.</summary>
     public required int WorkerCount { get; init; }
+
+    /// <summary>No task starts, whatever the other limits.</summary>
+    public bool IsPaused { get; init; }
 
     /// <summary>
     /// One entry per lane, always the full fixed set, so the admin form is a stable grid instead of a
@@ -13,7 +17,7 @@ public sealed record BackgroundTaskSettingsDto
     public required IReadOnlyList<LaneLimitDto> Lanes { get; init; }
 
     /// <summary>
-    /// Logical external providers on the Metadata lane. Concurrency is fixed at 1 and not editable.
+    /// Logical external providers on the Metadata lane. Concurrency is fixed and not editable.
     /// </summary>
     public required IReadOnlyList<MetadataProviderStatsDto> MetadataProviders { get; init; }
 }
@@ -22,7 +26,7 @@ public sealed record MetadataProviderStatsDto
 {
     public required string Provider { get; init; }
 
-    /// <summary>Fixed parallelism (always 1).</summary>
+    /// <summary>Fixed parallelism, the same for every provider.</summary>
     public required int Limit { get; init; }
 
     public required int ActiveCount { get; init; }
@@ -52,5 +56,6 @@ public sealed record LaneLimitDto
 public sealed record UpdateBackgroundTaskSettingsRequest
 {
     public int? WorkerCount { get; init; }
+    public bool? IsPaused { get; init; }
     public Dictionary<BackgroundTaskLane, int>? LaneLimits { get; init; }
 }

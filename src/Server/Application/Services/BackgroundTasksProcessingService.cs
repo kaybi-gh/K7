@@ -138,6 +138,9 @@ public class BackgroundTasksProcessingService : BackgroundService
     {
         using var scope = _serviceProvider.CreateScope();
         var settings = scope.ServiceProvider.GetRequiredService<IServerSettingsService>();
+        if (await settings.GetAsync(ServerSettingKeys.BackgroundTasksPaused, cancellationToken))
+            return 0;
+
         var count = await settings.GetAsync(ServerSettingKeys.BackgroundTaskWorkerCount, cancellationToken);
         return BackgroundTaskScheduling.ClampWorkerCount(count);
     }

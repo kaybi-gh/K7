@@ -25,6 +25,8 @@ public class GetBackgroundTaskSettings : IEndpoint
             CancellationToken cancellationToken) =>
         {
             var workerCount = await settings.GetAsync(ServerSettingKeys.BackgroundTaskWorkerCount, cancellationToken);
+            var isPaused = workerCount <= 0
+                || await settings.GetAsync(ServerSettingKeys.BackgroundTasksPaused, cancellationToken);
             var limits = await settings.GetAsync(ServerSettingKeys.BackgroundTaskLaneLimits, cancellationToken) ?? new();
             var activeCounts = processingService.ActiveCountByLaneKey;
 
@@ -84,7 +86,9 @@ public class GetBackgroundTaskSettings : IEndpoint
 
             return Results.Ok(new BackgroundTaskSettingsDto
             {
-                WorkerCount = workerCount,
+                // A count of 0 also pauses: the form then proposes the default to start again.
+                WorkerCount = workerCount > 0 ? workerCount : BackgroundTaskScheduling.DefaultWorkerCount,
+                IsPaused = isPaused,
                 Lanes = lanes,
                 MetadataProviders = metadataProviderNames
             });

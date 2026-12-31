@@ -26,6 +26,11 @@ public class UpdateBackgroundTaskSettings : IEndpoint
                 await settings.SetAsync(ServerSettingKeys.BackgroundTaskWorkerCount, count, cancellationToken);
             }
 
+            if (request.IsPaused.HasValue)
+            {
+                await settings.SetAsync(ServerSettingKeys.BackgroundTasksPaused, request.IsPaused.Value, cancellationToken);
+            }
+
             if (request.LaneLimits is not null)
             {
                 // Unknown enum values are dropped rather than persisted: the lane set is fixed and a

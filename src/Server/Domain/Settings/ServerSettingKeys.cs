@@ -23,6 +23,9 @@ public static class ServerSettingKeys
     public static readonly SettingKey<string> DefaultSkins = new("DefaultSkins");
     public static readonly SettingKey<int> BackgroundTaskWorkerCount = new("BackgroundTaskWorkerCount", BackgroundTaskScheduling.DefaultWorkerCount);
 
+    /// <summary>Stops all background processing without losing the worker count to come back to.</summary>
+    public static readonly SettingKey<bool> BackgroundTasksPaused = new("BackgroundTasksPaused");
+
     /// <summary>
     /// Operator-configured parallelism per lane. Stored under a new key: the previous
     /// "BackgroundTaskConcurrencyLimits" was a free-form dictionary keyed by group name and cannot be
