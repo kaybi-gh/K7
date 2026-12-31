@@ -47,6 +47,11 @@
     z-index: 1;
 }
 
+/* The menu of the columns opens over the A-Z index (z-index 10), which is beside the table. */
+.browse-view ::deep .browse-view-surface.is-active:has(.k7-data-table-column-picker-floating) {
+    z-index: 11;
+}
+
 .browse-view-surface.is-inactive {
     position: absolute;
     inset: 0;
