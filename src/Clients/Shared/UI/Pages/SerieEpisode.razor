@@ -115,7 +115,7 @@
                         <div class="@(CanResumePlayback ? "episode-actions-primary episode-actions-primary--split" : "episode-actions-primary")">
                             <K7Button Variant="filled"
                                        Color="primary"
-                                       StartIcon="@(HasPlayableFile ? Phosphor.Play : Phosphor.WarningCircle)"
+                                       StartIcon="@(HasPlayableFile ? Phosphor.Fill.Play : Phosphor.WarningCircle)"
                                        OnClick="() => PlayAsync(fromBeginning: false)"
                                        Size="lg"
                                        Disabled="@(!HasPlayableFile)"

@@ -141,7 +141,7 @@ else if (IsAlbum)
                                     {
                                         <K7IconButton Size="sm"
                                                       Class="external-title__track-preview"
-                                                      Icon="@(playing ? Phosphor.Stop : Phosphor.Play)"
+                                                      Icon="@(playing ? Phosphor.Fill.Stop : Phosphor.Fill.Play)"
                                                       AriaLabel="@string.Format(playing ? L["StopPreview"] : L["PlayPreview"], track.Title)"
                                                       aria-pressed="@(playing ? "true" : "false")"
                                                       data-testid="@($"track-preview-{track.Position}")"
@@ -215,7 +215,7 @@ else
         <Actions>
             @if (_title.CatalogMediaId is not null)
             {
-                <K7Button Variant="filled" Color="primary" StartIcon="@Phosphor.Play" Size="lg" Class="movie-actions-play" Href="@CatalogHref">@L["OpenInCatalog"]</K7Button>
+                <K7Button Variant="filled" Color="primary" StartIcon="@Phosphor.Fill.Play" Size="lg" Class="movie-actions-play" Href="@CatalogHref">@L["OpenInCatalog"]</K7Button>
             }
 
             @if (_title.CanRequest)

@@ -58,7 +58,7 @@
         <div class="remote-control-panel__transport">
             @* One stable button so 1 Hz state ticks do not remount and steal SpatialNav focus. *@
             <K7IconButton Class="remote-control-panel__play"
-                          Icon="@(Remote.PlaybackState == RemotePlaybackState.Playing ? Phosphor.Pause : Phosphor.Play)"
+                          Icon="@(Remote.PlaybackState == RemotePlaybackState.Playing ? Phosphor.Fill.Pause : Phosphor.Fill.Play)"
                           OnClick="OnPlayPause"
                           Size="lg"
                           AriaLabel="@(Remote.PlaybackState == RemotePlaybackState.Playing ? "Pause" : "Play")"

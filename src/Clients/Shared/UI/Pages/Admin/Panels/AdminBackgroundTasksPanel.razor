@@ -71,11 +71,11 @@
 
         <div class="data-page-toolbar__end">
             <K7IconButton Icon="@Phosphor.Question" Size="sm" OnClick="OpenHelpAsync" AriaLabel="@L["HelpAriaLabel"]" />
-            <K7Button Class="background-tasks-toolbar__settings" Variant="outlined" StartIcon="@Phosphor.Gear" OnClick="OpenSettingsDialogAsync" aria-label="@L["SettingsTitle"]">
+            <K7Button Class="background-tasks-toolbar__settings" Variant="outlined" StartIcon="@Phosphor.SlidersHorizontal" OnClick="OpenSettingsDialogAsync" aria-label="@L["SettingsTitle"]">
                 @L["SettingsTitle"]
             </K7Button>
             <K7ResultCount Count="_totalCount" Loading="!_tableLoaded" />
-            <K7IconButton Icon="@Phosphor.Columns" OnClick="OnColumnPickerClick" AriaLabel="@S["ToggleColumns"]" />
+            <K7IconButton Icon="@Phosphor.Gear" OnClick="OnColumnPickerClick" AriaLabel="@S["ToggleColumns"]" />
         </div>
     </div>
 

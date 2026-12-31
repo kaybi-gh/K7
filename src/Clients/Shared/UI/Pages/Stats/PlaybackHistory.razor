@@ -55,7 +55,7 @@
             <K7ButtonGroup TValue="string" Options="_mediaTypeOptions" Value="_selectedMediaType" ValueChanged="OnMediaTypeChanged" AriaLabel="@L["MediaType"]" />
             <div class="data-page-toolbar__end">
                 <K7ResultCount Count="_totalCount" Loading="!_firstLoadDone" />
-                <K7IconButton Icon="@Phosphor.Columns" OnClick="OnColumnPickerClick" AriaLabel="@S["ToggleColumns"]" />
+                <K7IconButton Icon="@Phosphor.Gear" OnClick="OnColumnPickerClick" AriaLabel="@S["ToggleColumns"]" />
                 <K7IconButton Icon="@Phosphor.ListChecks"
                               OnClick="EnterSelectionMode"
                               Disabled="@(_totalCount == 0)"

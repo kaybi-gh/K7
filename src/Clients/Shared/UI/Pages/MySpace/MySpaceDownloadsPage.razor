@@ -118,7 +118,7 @@
                                     }
                                     <p class="text-caption text-secondary">@group.Items.Count @L["Tracks"] - @FormatBytes(group.TotalSize)</p>
                                 </div>
-                                <K7IconButton Icon="@Phosphor.Play" Size="sm" OnClick="() => PlayGroupAsync(group)" AriaLabel="play" />
+                                <K7IconButton Icon="@Phosphor.Fill.Play" Size="sm" OnClick="() => PlayGroupAsync(group)" AriaLabel="play" />
                                 <K7IconButton Icon="@Phosphor.Trash" Size="sm" Color="error" OnClick="() => RemoveGroupAsync(group)" AriaLabel="remove" />
                             </div>
                         </div>
@@ -151,7 +151,7 @@
                                     <p class="text-body-2 font-weight-medium text-truncate">@item.Title</p>
                                     <p class="text-caption text-secondary">@FormatBytes(item.FileSize)</p>
                                 </div>
-                                <K7IconButton Icon="@Phosphor.Play" Size="sm" OnClick="() => PlayVideoAsync(item)" AriaLabel="play" />
+                                <K7IconButton Icon="@Phosphor.Fill.Play" Size="sm" OnClick="() => PlayVideoAsync(item)" AriaLabel="play" />
                                 <K7IconButton Icon="@Phosphor.Trash" Size="sm" Color="error" OnClick="() => RemoveAsync(item.IndexedFileId)" AriaLabel="remove" />
                             </div>
                         </div>
@@ -188,7 +188,7 @@
                                     }
                                     <p class="text-caption text-secondary">@group.Items.Count @L["Tracks"] - @FormatBytes(group.TotalSize)</p>
                                 </div>
-                                <K7IconButton Icon="@Phosphor.Play" Size="sm" OnClick="() => PlayGroupAsync(group)" AriaLabel="play" />
+                                <K7IconButton Icon="@Phosphor.Fill.Play" Size="sm" OnClick="() => PlayGroupAsync(group)" AriaLabel="play" />
                             </div>
                         </div>
                     }

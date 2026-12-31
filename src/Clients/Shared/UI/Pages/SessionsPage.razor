@@ -79,7 +79,7 @@
                                 @if (live.CanControl && !IsThisDevice(live.DeviceId))
                                 {
                                     <K7Button Variant="text" Size="sm" StartIcon="@Phosphor.HandWithdraw" OnClick="@(() => TakeControlAsync(live))">@L["RemoteControl"]</K7Button>
-                                    <K7Button Variant="filled" Size="sm" Color="primary" StartIcon="@Phosphor.Play" OnClick="@(() => ResumeHereAsync(live))">@L["ResumeHere"]</K7Button>
+                                    <K7Button Variant="filled" Size="sm" Color="primary" StartIcon="@Phosphor.Fill.Play" OnClick="@(() => ResumeHereAsync(live))">@L["ResumeHere"]</K7Button>
                                 }
                             </div>
                         </K7Paper>
@@ -151,7 +151,7 @@
                                     <K7Button Variant="text" Size="sm" StartIcon="@Phosphor.Info" OnClick="@(() => OpenSavedMediaAsync(saved))">@L["GoToMedia"]</K7Button>
                                 }
                                 <K7Button Variant="text" Size="sm" Color="error" StartIcon="@Phosphor.Trash" OnClick="@(() => DeleteSavedAsync(saved))">@L["Delete"]</K7Button>
-                                <K7Button Variant="filled" Size="sm" Color="primary" StartIcon="@Phosphor.Play" OnClick="@(() => ResumeSavedAsync(saved))">@L["Resume"]</K7Button>
+                                <K7Button Variant="filled" Size="sm" Color="primary" StartIcon="@Phosphor.Fill.Play" OnClick="@(() => ResumeSavedAsync(saved))">@L["Resume"]</K7Button>
                             </div>
                         </K7Paper>
                     }

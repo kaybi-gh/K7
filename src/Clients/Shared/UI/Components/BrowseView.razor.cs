@@ -465,7 +465,7 @@ public partial class BrowseView<TItem> : IAsyncDisposable
     private static string GetModeIcon(BrowseViewMode mode) => mode switch
     {
         BrowseViewMode.Grid => Phosphor.SquaresFour,
-        BrowseViewMode.Table => Phosphor.Rows,
+        BrowseViewMode.Table => Phosphor.Table,
         BrowseViewMode.List => Phosphor.ListBullets,
         _ => Phosphor.SquaresFour
     };
