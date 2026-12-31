@@ -16,7 +16,7 @@
 }
 
 .k7-empty-state__icon ::deep .k7-icon {
-    font-size: 48px;
+    font-size: var(--text-5xl);
 }
 
 .k7-empty-state__title {
@@ -43,7 +43,7 @@
 }
 
 .k7-empty-state--compact .k7-empty-state__icon ::deep .k7-icon {
-    font-size: 28px;
+    font-size: var(--text-2xl);
 }
 
 .k7-empty-state--compact .k7-empty-state__title {

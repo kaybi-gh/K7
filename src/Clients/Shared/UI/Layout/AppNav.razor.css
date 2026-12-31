@@ -37,6 +37,11 @@
 /* ============================================================
    App nav bar
    ============================================================ */
+/* The magnifying glass is a button among links: it is drawn like their icons. */
+::deep .app-nav-item--search {
+    --control-icon-size: 1.5rem;
+}
+
 .app-nav {
     position: fixed;
     top: 0;
@@ -127,7 +132,7 @@
     white-space: nowrap;
     cursor: pointer;
     transition: color var(--transition-fast), background var(--transition-fast);
-    min-height: 36px;
+    min-height: 40px;
     background: transparent;
     border: none;
     font-family: var(--font-body);

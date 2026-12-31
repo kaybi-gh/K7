@@ -29,8 +29,8 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 36px;
-    height: 36px;
+    width: 40px;
+    height: 40px;
     border-radius: var(--radius-md);
     background: var(--color-accent);
     color: var(--color-accent-fg);
@@ -74,8 +74,8 @@
 }
 
 .k7-icon-picker__item {
-    width: 36px;
-    height: 36px;
+    width: 40px;
+    height: 40px;
     display: flex;
     align-items: center;
     justify-content: center;

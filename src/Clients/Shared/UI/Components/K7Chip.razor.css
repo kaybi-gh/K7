@@ -1,7 +1,7 @@
 .k7-chip__icon {
-    font-size: 0.85em;
+    font-size: var(--text-sm);
 }
 
 .k7-chip-close__icon {
-    font-size: 0.75em;
+    font-size: var(--text-sm);
 }

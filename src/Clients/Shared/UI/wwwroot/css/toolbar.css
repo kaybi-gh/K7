@@ -5,16 +5,6 @@
    What a menu or a calendar of the bar opens keeps the look it has elsewhere, and so do the
    buttons inside a field (magnifying glass, clear). */
 
-/* Bold lines stay sharp at 20px on a screen at 100%, regular ones blur. Same code points as
-   the regular font, which shows until this one is there. */
-@font-face {
-  font-family: "K7-Toolbar-Icons";
-  src: url('../dist/phosphor-icons/src/bold/Phosphor-Bold.woff2') format("woff2");
-  font-weight: normal;
-  font-style: normal;
-  font-display: swap;
-}
-
 :is(.browse-view-toolbar, .data-page-toolbar, .k7-list-filter-bar, .k7-data-table-toolbar)
 :is(.k7-icon-btn, .k7-btn, .k7-select, .k7-input, .k7-date-picker-trigger, .k7-filter-menu__activator, .library-browse-filters__activator):not(.k7-input-adornment, :is(.k7-menu-dropdown, .k7-date-picker-dropdown, .k7-input-adornment) *) {
   box-sizing: border-box;
@@ -77,7 +67,6 @@ html.platform-tv :is(.browse-view-toolbar, .data-page-toolbar, .k7-list-filter-b
 /* The icons that say what a control does; carets and crosses stay small. */
 :is(.browse-view-toolbar, .data-page-toolbar, .k7-list-filter-bar, .k7-data-table-toolbar)
 :is(.k7-icon-btn, .k7-btn:not(.k7-btn--filled.k7-btn--primary), .k7-select, .k7-date-picker-trigger, .k7-button-group-item, .library-browse-filters__icon, .k7-filter-menu__icon) > .k7-icon.ph:not(.k7-select-icon, .k7-date-picker-caret):not(.k7-input-adornment, :is(.k7-menu-dropdown, .k7-date-picker-dropdown, .k7-input-adornment) *) {
-  font-family: "K7-Toolbar-Icons", "Phosphor" !important;
   font-size: 1.25rem;
 }
 

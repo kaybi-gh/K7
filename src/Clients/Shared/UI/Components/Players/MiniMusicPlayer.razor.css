@@ -328,12 +328,12 @@ a.mini-player-artist:hover {
 
     /* The look of the full screen player: solid skips, quiet ends. */
     .music-mini-player--bar .mini-player-controls ::deep .k7-icon-btn .k7-icon {
-        font-size: 22px;
+        font-size: 1.5rem;
     }
 
     .music-mini-player--bar .mini-player-extra ::deep .k7-icon-btn .k7-icon,
     .music-mini-player--bar .mini-player-controls ::deep .k7-fab .k7-icon {
-        font-size: 20px;
+        font-size: 1.25rem;
     }
 
     .music-mini-player--bar .mini-player-extra ::deep .k7-icon-btn:not(.k7-icon-btn--active, :hover, :focus-visible) {
@@ -452,7 +452,7 @@ html.platform-tv .music-mini-player--bar {
     }
 
     ::deep .mini-player-controls .k7-icon-btn .k7-icon {
-        font-size: 20px;
+        font-size: 1.25rem;
     }
 
     ::deep .mini-player-controls .k7-fab {
@@ -461,7 +461,7 @@ html.platform-tv .music-mini-player--bar {
     }
 
     ::deep .mini-player-controls .k7-fab .k7-icon {
-        font-size: 18px;
+        font-size: 1.25rem;
     }
 
     /* Thin progress bar — not interactive on mobile */

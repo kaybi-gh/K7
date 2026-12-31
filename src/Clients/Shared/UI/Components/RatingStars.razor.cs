@@ -79,7 +79,7 @@ public partial class RatingStars : IAsyncDisposable
 
     private K7IconSize IconSize => NormalizedSize switch
     {
-        "xs" => K7IconSize.Xs,
+        "xs" => K7IconSize.Sm,
         "md" => K7IconSize.Md,
         "lg" => K7IconSize.Lg,
         _ => K7IconSize.Sm

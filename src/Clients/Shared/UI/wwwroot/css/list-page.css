@@ -484,10 +484,6 @@
     flex: 0 0 auto;
 }
 
-.list-page-bar-actions .k7-btn {
-    min-height: 44px;
-}
-
 /* A page that scrolls by itself keeps what gets the focus clear of the bar. */
 .list-page:not(.list-page--own-scroller) .focusable {
     scroll-margin-top: calc(var(--list-bar-height) + var(--space-2));

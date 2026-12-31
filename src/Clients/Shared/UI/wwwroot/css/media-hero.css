@@ -1437,3 +1437,10 @@ html[data-theme="default-light"] .media-hero-name {
         clip-path: inset(0 var(--space-3));
     }
 }
+
+/* The buttons beside Play have its height. */
+[data-tv-scroll-zone="actions"] .k7-icon-btn {
+    --control-icon-size: 1.5rem;
+    width: 48px;
+    height: 48px;
+}

@@ -532,6 +532,10 @@ html.platform-tv .k7-chip {
 
 /* -- Buttons ------------------------------------------------------------- */
 
+html.platform-tv :is(.k7-btn, .k7-icon-btn) {
+    --control-icon-size: 1.5rem;
+}
+
 html.platform-tv .k7-btn {
     font-size: var(--text-base);
     min-height: 44px;

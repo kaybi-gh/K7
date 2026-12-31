@@ -16,12 +16,12 @@
             @if (!string.IsNullOrEmpty(Invitation.CurrentMediaTitle))
             {
                 <span class="syncplay-invitation-media">
-                    <K7Icon Icon="@Phosphor.Play"  IconSize="@K7IconSize.Xs" />
+                    <K7Icon Icon="@Phosphor.Play" IconSize="@K7IconSize.Sm" />
                     @Invitation.CurrentMediaTitle
                 </span>
             }
             <span class="syncplay-invitation-count">
-                <K7Icon Icon="@Phosphor.Users"  IconSize="@K7IconSize.Xs" />
+                <K7Icon Icon="@Phosphor.Users" IconSize="@K7IconSize.Sm" />
                 @string.Format(L["ParticipantCount"], Invitation.ParticipantCount)
             </span>
         </div>

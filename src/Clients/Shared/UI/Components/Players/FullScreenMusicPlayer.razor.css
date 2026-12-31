@@ -416,6 +416,7 @@ a:is(.fullscreen-player-artist, .fullscreen-player-album):hover {
 
 /* One look of the controls on every device: large play, solid skips, quiet ends. */
 .fullscreen-player-controls ::deep .k7-icon-btn {
+    --control-icon-size: 1.5rem;
     position: relative;
     width: 48px;
     height: 48px;
@@ -439,10 +440,6 @@ a:is(.fullscreen-player-artist, .fullscreen-player-album):hover {
 .fullscreen-player-controls > ::deep .k7-icon-btn:first-child:not(.k7-icon-btn--active, :hover, :focus-visible),
 .fullscreen-player-controls > ::deep .k7-icon-btn:last-child:not(.k7-icon-btn--active, :hover, :focus-visible) {
     opacity: 0.6;
-}
-
-.fullscreen-player-controls > ::deep .k7-icon-btn:not(:first-child):not(:last-child) {
-    font-size: 28px;
 }
 
 .fullscreen-player-controls ::deep .k7-fab {
@@ -584,6 +581,7 @@ a:is(.fullscreen-player-artist, .fullscreen-player-album):hover {
 }
 
 :where(.fullscreen-player--phone) .fullscreen-player-bottom ::deep .k7-icon-btn {
+    --control-icon-size: 1.5rem;
     width: 48px;
     height: 48px;
 }
@@ -658,9 +656,9 @@ a:is(.fullscreen-player-artist, .fullscreen-player-album):hover {
 }
 
 :where(.fullscreen-player--phone) .compact-bar > ::deep .k7-icon-btn {
-    width: 44px;
-    height: 44px;
-    font-size: 24px;
+    --control-icon-size: 1.5rem;
+    width: 48px;
+    height: 48px;
 }
 
 /* A vertical swipe from here goes to the queue: it must not seek nor rate. */
