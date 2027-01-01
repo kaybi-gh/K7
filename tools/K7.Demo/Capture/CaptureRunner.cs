@@ -1,6 +1,8 @@
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using K7.Demo.Site;
 using Microsoft.Playwright;
 
 namespace K7.Demo.Capture;
@@ -136,6 +138,8 @@ internal sealed class CaptureRunner
         });
 
         await SetUpAsync(context, profile, _baseUrl);
+        if (IsLocal)
+            await context.RouteAsync("**/preferences/home-layout", route => route.EditAsync(layout => ShowcaseHome(layout, profile.Culture == "fr")));
         var page = await context.NewPageAsync();
         await SignInAsync(page);
 
@@ -152,6 +156,38 @@ internal sealed class CaptureRunner
                 Console.WriteLine($"  SKIPPED {entry.File}: {ex.Message}");
             }
         }
+    }
+
+    /// <summary>
+    /// The home page of the listings: a banner, then what is new. The few media of the local server
+    /// leave the personal rows half empty.
+    /// </summary>
+    private static void ShowcaseHome(JsonNode layout, bool isFrench)
+    {
+        var rows = layout["rows"]!.AsArray();
+        var order = 1;
+        foreach (var row in rows.OfType<JsonObject>())
+        {
+            var title = (string?)row["title"] ?? "";
+            row["isVisible"] = title.StartsWith("NewlyAddedIn|", StringComparison.Ordinal);
+            row["order"] = order++;
+            if (isFrench)
+                row["title"] = title.Replace("|Movies", "|Films").Replace("|TV Shows", "|S\u00e9ries").Replace("|Series", "|S\u00e9ries").Replace("|Music", "|Musique");
+        }
+
+        rows.Insert(0, new JsonObject
+        {
+            ["id"] = "f1c7b000-0000-4000-8000-000000000001",
+            ["title"] = isFrench ? "\u00c0 la une" : "Showcase",
+            ["displayType"] = "FeaturedBleed",
+            ["mediaTypes"] = new JsonArray("Movie", "Serie"),
+            ["orderBy"] = new JsonArray("CreatedDesc"),
+            ["pageSize"] = 20,
+            ["autoAdvanceSeconds"] = 60,
+            ["continueWatching"] = false,
+            ["isVisible"] = true,
+            ["order"] = 0
+        });
     }
 
     private async Task EnsureGuestEnabledAsync(CancellationToken cancellationToken)

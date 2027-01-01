@@ -87,7 +87,7 @@
       "optional": true,
       "waitFor": "h1, table, button:has-text(\"Play\"), button:has-text(\"Lecture\")",
       "clicks": [
-        "button:has-text(\"Tout lire\"), button:has-text(\"Play all\")",
+        "button:has-text(\"Tout lire\"):visible, button:has-text(\"Play all\"):visible",
         ".mini-player-title"
       ]
     },
@@ -142,7 +142,7 @@
       "optional": true,
       "waitFor": "h1, table, button:has-text(\"Play\"), button:has-text(\"Lecture\")",
       "clicks": [
-        "button:has-text(\"Tout lire\"), button:has-text(\"Play all\")",
+        "button:has-text(\"Tout lire\"):visible, button:has-text(\"Play all\"):visible",
         ".mini-player-title"
       ]
     },
@@ -197,7 +197,7 @@
       "optional": true,
       "waitFor": "h1, table, button:has-text(\"Play\"), button:has-text(\"Lecture\")",
       "clicks": [
-        "button:has-text(\"Tout lire\"), button:has-text(\"Play all\")",
+        "button:has-text(\"Tout lire\"):visible, button:has-text(\"Play all\"):visible",
         ".mini-player-title"
       ]
     },
@@ -237,7 +237,7 @@
       "optional": true,
       "waitFor": "h1, table, button:has-text(\"Play\"), button:has-text(\"Lecture\")",
       "clicks": [
-        "button:has-text(\"Tout lire\"), button:has-text(\"Play all\")",
+        "button:has-text(\"Tout lire\"):visible, button:has-text(\"Play all\"):visible",
         ".mini-player-title"
       ]
     }
