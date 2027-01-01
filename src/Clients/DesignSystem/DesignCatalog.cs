@@ -65,6 +65,7 @@ public static class DesignCatalog
             new DesignSection("k7-date-range-picker", "K7DateRangePicker", "K7DateRangePicker"),
             new DesignSection("k7-slider", "K7Slider", "K7Slider`1"),
             new DesignSection("k7-switch", "K7Switch", "K7Switch"),
+            new DesignSection("k7-number-stepper", "K7NumberStepper", "K7NumberStepper"),
             new DesignSection("k7-language-select", "K7LanguageSelect", "K7LanguageSelect"),
             new DesignSection("k7-color-picker", "K7ColorPicker", "K7ColorPicker"),
             new DesignSection("k7-emoji-picker", "K7EmojiPicker", "K7EmojiPicker"),
