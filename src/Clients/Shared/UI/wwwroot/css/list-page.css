@@ -169,7 +169,7 @@
     text-shadow: var(--media-copy-shadow);
 }
 
-.list-page-info :is(.k7-btn, .k7-icon-btn, .rating-stars) {
+.list-page-info :is(.k7-btn, .k7-icon-btn, .k7-chip, .rating-stars) {
     text-shadow: none;
 }
 
@@ -212,6 +212,11 @@
     line-height: 1.6;
     color: var(--color-text);
     opacity: 0.85;
+}
+
+.list-page-facts .k7-chip {
+    margin-inline-start: var(--space-2);
+    vertical-align: middle;
 }
 
 .list-page-description {
